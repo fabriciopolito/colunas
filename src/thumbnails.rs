@@ -1,0 +1,213 @@
+//! Miniaturas: primeiro procura no cache do freedesktop (~/.cache/thumbnails),
+//! o mesmo que o Nemo usa. Se não houver e o arquivo for uma imagem, gera a
+//! miniatura com gdk-pixbuf numa thread separada e grava no cache.
+
+use std::path::PathBuf;
+
+use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+/// Imagem crua que pode atravessar threads com segurança.
+struct RawImage {
+    bytes: glib::Bytes,
+    has_alpha: bool,
+    width: i32,
+    height: i32,
+    rowstride: i32,
+}
+
+impl RawImage {
+    fn from_pixbuf(pb: &Pixbuf) -> Option<Self> {
+        if pb.colorspace() != Colorspace::Rgb || pb.bits_per_sample() != 8 {
+            return None;
+        }
+        Some(Self {
+            bytes: pb.read_pixel_bytes(),
+            has_alpha: pb.has_alpha(),
+            width: pb.width(),
+            height: pb.height(),
+            rowstride: pb.rowstride(),
+        })
+    }
+
+    fn into_pixbuf(self) -> Pixbuf {
+        Pixbuf::from_bytes(
+            &self.bytes,
+            Colorspace::Rgb,
+            self.has_alpha,
+            8,
+            self.width,
+            self.height,
+            self.rowstride,
+        )
+    }
+}
+
+fn thumbnail_dir(size_name: &str) -> PathBuf {
+    glib::user_cache_dir().join("thumbnails").join(size_name)
+}
+
+fn thumbnail_file_name(uri: &str) -> String {
+    let md5 = glib::compute_checksum_for_data(glib::ChecksumType::Md5, uri.as_bytes())
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    format!("{md5}.png")
+}
+
+/// Redimensiona mantendo a proporção para caber em `max` x `max` (sem ampliar).
+fn fit(pb: &Pixbuf, max: i32) -> Pixbuf {
+    let (w, h) = (pb.width(), pb.height());
+    if w <= max && h <= max {
+        return pb.clone();
+    }
+    let scale = (max as f64 / w as f64).min(max as f64 / h as f64);
+    let nw = ((w as f64 * scale).round() as i32).max(1);
+    let nh = ((h as f64 * scale).round() as i32).max(1);
+    pb.scale_simple(nw, nh, gtk::gdk_pixbuf::InterpType::Bilinear)
+        .unwrap_or_else(|| pb.clone())
+}
+
+/// Procura uma miniatura válida no cache (roda dentro da thread).
+fn from_cache(uri: &str, mtime: i64, extra: Option<PathBuf>, max: i32) -> Option<Pixbuf> {
+    let name = thumbnail_file_name(uri);
+    // Para miniaturas pequenas, o tamanho "normal" (128 px) é mais leve.
+    let order: &[&str] = if max <= 128 {
+        &["normal", "large", "x-large", "xx-large"]
+    } else {
+        &["large", "x-large", "xx-large", "normal"]
+    };
+    let mut candidates: Vec<PathBuf> = order
+        .iter()
+        .map(|d| thumbnail_dir(d).join(&name))
+        .collect();
+    if let Some(p) = extra {
+        candidates.insert(0, p);
+    }
+
+    for path in candidates {
+        if !path.exists() {
+            continue;
+        }
+        let Ok(pb) = Pixbuf::from_file(&path) else {
+            continue;
+        };
+        // Confere se a miniatura é da versão atual do arquivo.
+        if let Some(thumb_mtime) = pb.option("tEXt::Thumb::MTime") {
+            if mtime != 0 && thumb_mtime.parse::<i64>().ok() != Some(mtime) {
+                continue;
+            }
+        }
+        return Some(fit(&pb, max));
+    }
+    None
+}
+
+/// Gera a miniatura de uma imagem local e grava no cache (roda na thread).
+fn generate(path: &std::path::Path, uri: &str, mtime: i64, max: i32) -> Option<Pixbuf> {
+    // Evita arquivos enormes (ex.: fotos panorâmicas de centenas de MB).
+    let meta = std::fs::metadata(path).ok()?;
+    if meta.len() > 150 * 1024 * 1024 {
+        return None;
+    }
+    let (_fmt, w, h) = Pixbuf::file_info(path)?;
+    let pb = if w > 256 || h > 256 {
+        Pixbuf::from_file_at_scale(path, 256, 256, true).ok()?
+    } else {
+        Pixbuf::from_file(path).ok()?
+    };
+    let pb = pb.apply_embedded_orientation().unwrap_or(pb);
+
+    // Só grava no cache se a imagem original for maior que a miniatura.
+    if w > 256 || h > 256 {
+        save_to_cache(&pb, uri, mtime);
+    }
+    Some(fit(&pb, max))
+}
+
+fn save_to_cache(pb: &Pixbuf, uri: &str, mtime: i64) {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+
+    let dir = thumbnail_dir("large");
+    if std::fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(&dir)
+        .is_err()
+    {
+        return;
+    }
+    let final_path = dir.join(thumbnail_file_name(uri));
+    let tmp_path = dir.join(format!(
+        "{}.colunas-{}.tmp",
+        thumbnail_file_name(uri),
+        std::process::id()
+    ));
+    let mtime_str = mtime.to_string();
+    let options = [
+        ("tEXt::Thumb::URI", uri),
+        ("tEXt::Thumb::MTime", mtime_str.as_str()),
+        ("tEXt::Software", "Colunas"),
+    ];
+    if pb.savev(&tmp_path, "png", &options).is_ok() {
+        let _ = std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(0o600));
+        if std::fs::rename(&tmp_path, &final_path).is_err() {
+            let _ = std::fs::remove_file(&tmp_path);
+        }
+    } else {
+        let _ = std::fs::remove_file(&tmp_path);
+    }
+}
+
+/// Retorna uma miniatura de até `max` pixels para o arquivo, sem travar a
+/// interface. `None` se não houver como gerar (o chamador mostra o ícone).
+pub async fn preview_pixbuf(file: gio::File, info: gio::FileInfo, max: i32) -> Option<Pixbuf> {
+    let uri = file.uri().to_string();
+    let mtime = info
+        .modification_date_time()
+        .map(|d| d.to_unix())
+        .unwrap_or(0);
+    let content_type = crate::util::content_type(&info).unwrap_or_default();
+    let extra = info
+        .has_attribute("thumbnail::path")
+        .then(|| info.attribute_byte_string("thumbnail::path"))
+        .flatten()
+        .map(|s| PathBuf::from(s.as_str()));
+    let local_path = file.path();
+
+    let raw = gio::spawn_blocking(move || {
+        let pb = from_cache(&uri, mtime, extra, max).or_else(|| {
+            let path = local_path?;
+            if content_type.starts_with("image/") {
+                generate(&path, &uri, mtime, max)
+            } else {
+                None
+            }
+        })?;
+        RawImage::from_pixbuf(&pb)
+    })
+    .await
+    .ok()
+    .flatten()?;
+
+    Some(raw.into_pixbuf())
+}
+
+/// Imagem grande (até `max` pixels no lado maior), lida numa thread e já
+/// virada conforme a orientação gravada pela câmera.
+pub async fn load_large(path: PathBuf, max: i32) -> Option<Pixbuf> {
+    let raw = gio::spawn_blocking(move || {
+        let (_, w, h) = Pixbuf::file_info(&path)?;
+        let pb = if w > max || h > max {
+            Pixbuf::from_file_at_scale(&path, max, max, true).ok()?
+        } else {
+            Pixbuf::from_file(&path).ok()?
+        };
+        let pb = pb.apply_embedded_orientation().unwrap_or(pb);
+        RawImage::from_pixbuf(&pb)
+    })
+    .await
+    .ok()
+    .flatten()?;
+    Some(raw.into_pixbuf())
+}

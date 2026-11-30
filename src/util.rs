@@ -1,0 +1,383 @@
+//! Funções auxiliares: ordenação natural, formatação de datas e tamanhos,
+//! abertura de arquivos no aplicativo padrão e diálogos de erro.
+
+use std::cmp::Ordering;
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+/// Atributos pedidos ao GIO ao listar uma pasta (leves, para ser rápido).
+pub const LIST_ATTRS: &str = "standard::name,standard::display-name,standard::type,\
+standard::icon,standard::is-hidden,standard::is-backup,standard::size,\
+standard::fast-content-type,standard::target-uri,time::modified,\
+xattr::xdg.origin.url";
+
+/// Atributos completos usados no painel de pré-visualização.
+pub const PREVIEW_ATTRS: &str = "standard::*,time::modified,time::created,\
+thumbnail::path,thumbnail::is-valid,xattr::xdg.origin.url,xattr::xdg.referrer.url";
+
+/// Troca letras acentuadas pela letra sem acento, para que "Ácaro" fique
+/// junto de "abacate" na ordenação (pensado para português).
+fn fold_char(c: char) -> char {
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ç' => 'c',
+        'ñ' => 'n',
+        other => other,
+    }
+}
+
+fn normalize(s: &str) -> Vec<char> {
+    s.chars()
+        .flat_map(|c| c.to_lowercase())
+        .map(fold_char)
+        .collect()
+}
+
+/// Texto em minúsculas e sem acentos, para comparar na busca.
+pub fn fold_for_search(s: &str) -> String {
+    normalize(s).into_iter().collect()
+}
+
+/// Chave de ordenação natural pré-calculada: comparar duas chaves como
+/// texto dá o mesmo resultado que `natural_cmp`, mas muito mais rápido
+/// (sem refazer minúsculas, acentos e números a cada comparação).
+/// Números viram 20 dígitos com zeros à esquerda: "arquivo2" →
+/// "arquivo00000000000000000002".
+pub fn natural_key(s: &str) -> String {
+    let chars = normalize(s);
+    let mut out = String::with_capacity(chars.len() + 8);
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() {
+            let start = i;
+            while i < chars.len() && chars[i].is_ascii_digit() {
+                i += 1;
+            }
+            let digits: String = chars[start..i].iter().collect();
+            let trimmed = digits.trim_start_matches('0');
+            if trimmed.len() < 20 {
+                out.extend(std::iter::repeat('0').take(20 - trimmed.len()));
+            }
+            out.push_str(trimmed);
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Ordenação natural, sem diferenciar maiúsculas e acentos:
+/// "arquivo2" vem antes de "arquivo10".
+pub fn natural_cmp(a: &str, b: &str) -> Ordering {
+    let a_chars = normalize(a);
+    let b_chars = normalize(b);
+    let (mut i, mut j) = (0usize, 0usize);
+
+    while i < a_chars.len() && j < b_chars.len() {
+        let ca = a_chars[i];
+        let cb = b_chars[j];
+
+        if ca.is_ascii_digit() && cb.is_ascii_digit() {
+            let start_i = i;
+            while i < a_chars.len() && a_chars[i].is_ascii_digit() {
+                i += 1;
+            }
+            let start_j = j;
+            while j < b_chars.len() && b_chars[j].is_ascii_digit() {
+                j += 1;
+            }
+            let num_a: String = a_chars[start_i..i].iter().collect();
+            let num_b: String = b_chars[start_j..j].iter().collect();
+            let ta = num_a.trim_start_matches('0');
+            let tb = num_b.trim_start_matches('0');
+            let ord = ta.len().cmp(&tb.len()).then_with(|| ta.cmp(tb));
+            if ord != Ordering::Equal {
+                return ord;
+            }
+        } else {
+            if ca != cb {
+                return ca.cmp(&cb);
+            }
+            i += 1;
+            j += 1;
+        }
+    }
+
+    (a_chars.len() - i)
+        .cmp(&(b_chars.len() - j))
+        .then_with(|| a.cmp(b))
+}
+
+/// Data no formato brasileiro: 21/11/2026 às 14:05
+pub fn format_date(dt: &glib::DateTime) -> String {
+    let local = dt.to_local().unwrap_or_else(|_| dt.clone());
+    local
+        .format("%d/%m/%Y às %H:%M")
+        .map(|s| s.to_string())
+        .unwrap_or_else(|_| "—".to_string())
+}
+
+/// Fuso horário local e o "hoje"/"ontem", guardados para não reler a
+/// configuração do sistema a cada linha da lista (era um gargalo).
+struct DateCache {
+    tz: glib::TimeZone,
+    today: (i32, i32),
+    yesterday: (i32, i32),
+    checked_at: i64,
+}
+
+thread_local! {
+    static DATE_CACHE: std::cell::RefCell<Option<DateCache>> = const { std::cell::RefCell::new(None) };
+    static TYPE_NAMES: std::cell::RefCell<std::collections::HashMap<String, String>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+fn with_date_cache<R>(f: impl FnOnce(&DateCache) -> R) -> R {
+    DATE_CACHE.with(|c| {
+        let now_us = glib::monotonic_time();
+        let mut cache = c.borrow_mut();
+        // Revalida a cada minuto (o dia pode virar com o programa aberto).
+        let stale = cache.as_ref().map(|d| now_us - d.checked_at > 60_000_000).unwrap_or(true);
+        if stale {
+            let tz = glib::TimeZone::local();
+            let now = glib::DateTime::now(&tz).ok();
+            let day = |d: Option<glib::DateTime>| d.map(|d| (d.year(), d.day_of_year())).unwrap_or((0, 0));
+            let yesterday = now.as_ref().and_then(|n| n.add_days(-1).ok());
+            *cache = Some(DateCache {
+                today: day(now.clone()),
+                yesterday: day(yesterday),
+                tz,
+                checked_at: now_us,
+            });
+        }
+        f(cache.as_ref().unwrap())
+    })
+}
+
+/// Data curta para a visualização em Lista: "Hoje às 14:05",
+/// "Ontem às 09:30" ou "21/11/2026".
+pub fn format_date_short(dt: &glib::DateTime) -> String {
+    with_date_cache(|cache| {
+        let local = dt.to_timezone(&cache.tz).unwrap_or_else(|_| dt.clone());
+        let day = (local.year(), local.day_of_year());
+        let time = || local.format("%H:%M").map(|s| s.to_string()).unwrap_or_default();
+        if day == cache.today {
+            format!("Hoje às {}", time())
+        } else if day == cache.yesterday {
+            format!("Ontem às {}", time())
+        } else {
+            local
+                .format("%d/%m/%Y")
+                .map(|s| s.to_string())
+                .unwrap_or_else(|_| "—".to_string())
+        }
+    })
+}
+
+/// Tamanho legível (ex.: "2,3 MB"), usando a formatação do GLib.
+pub fn format_size(size: u64) -> String {
+    glib::format_size(size).to_string()
+}
+
+/// Descrição do tipo de arquivo ("Imagem PNG", "Documento PDF"...).
+pub fn type_description(info: &gio::FileInfo) -> String {
+    if info.file_type() == gio::FileType::Directory {
+        return "Pasta".to_string();
+    }
+    match content_type(info) {
+        // Guardado por tipo: numa pasta grande o mesmo tipo se repete muito.
+        Some(ct) => TYPE_NAMES.with(|names| {
+            names
+                .borrow_mut()
+                .entry(ct.clone())
+                .or_insert_with(|| gio::content_type_get_description(&ct).to_string())
+                .clone()
+        }),
+        None => "Arquivo".to_string(),
+    }
+}
+
+/// Tipo MIME do arquivo, usando o tipo exato se já foi lido ou o rápido
+/// (baseado na extensão) caso contrário.
+pub fn content_type(info: &gio::FileInfo) -> Option<String> {
+    for attr in ["standard::content-type", "standard::fast-content-type"] {
+        if info.has_attribute(attr) {
+            if let Some(ct) = info.attribute_string(attr) {
+                return Some(ct.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Nome amigável de uma pasta para o título da janela.
+pub fn friendly_dir_name(file: &gio::File) -> String {
+    if file.uri() == "trash:///" {
+        return "Lixeira".to_string();
+    }
+    if let Some(path) = file.path() {
+        if path == glib::home_dir() {
+            return "Pasta pessoal".to_string();
+        }
+        if path.as_os_str() == "/" {
+            return "Sistema de arquivos".to_string();
+        }
+    }
+    file.basename()
+        .map(|b| b.to_string_lossy().to_string())
+        .unwrap_or_else(|| file.uri().to_string())
+}
+
+/// Mostra uma janela de erro simples.
+pub fn show_error(parent: Option<&gtk::Window>, primary: &str, secondary: &str) {
+    let dialog = gtk::MessageDialog::new(
+        parent,
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        gtk::MessageType::Error,
+        gtk::ButtonsType::Close,
+        primary,
+    );
+    dialog.set_secondary_text(Some(secondary));
+    dialog.connect_response(|d, _| d.close());
+    dialog.show();
+}
+
+/// Abre um arquivo no aplicativo padrão do sistema (sem travar a interface).
+pub fn open_with_default_app(file: &gio::File, widget: &impl IsA<gtk::Widget>) {
+    let uri = file.uri().to_string();
+    let display = widget.as_ref().display();
+    let ctx = display.app_launch_context();
+    let parent = widget
+        .as_ref()
+        .toplevel()
+        .and_then(|w| w.downcast::<gtk::Window>().ok());
+    let name = file
+        .basename()
+        .map(|b| b.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    // Entra na lista de "Recentes" do sistema (como faz o Nemo).
+    if let Some(recent) = gtk::RecentManager::default() {
+        recent.add_item(&uri);
+    }
+    glib::MainContext::default().spawn_local(async move {
+        if let Err(err) = gio::AppInfo::launch_default_for_uri_future(&uri, ctx.as_ref()).await {
+            show_error(
+                parent.as_ref(),
+                &format!("Não foi possível abrir “{name}”"),
+                err.message(),
+            );
+        }
+    });
+}
+
+/// Ativa uma ação da janela ("win.copy", etc.) a partir de qualquer widget
+/// dentro dela. É assim que as visualizações pedem operações à janela.
+pub fn activate_action(widget: &impl IsA<gtk::Widget>, name: &str, param: Option<&glib::Variant>) {
+    let Some(window) = widget
+        .as_ref()
+        .toplevel()
+        .and_then(|w| w.downcast::<gtk::ApplicationWindow>().ok())
+    else {
+        return;
+    };
+    if let Some(action) = window.lookup_action(name) {
+        if action.is_enabled() {
+            action.activate(param);
+        }
+    }
+}
+
+/// Janela que contém o widget (para usar como "pai" de diálogos).
+pub fn parent_window(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Window> {
+    widget
+        .as_ref()
+        .toplevel()
+        .and_then(|w| w.downcast::<gtk::Window>().ok())
+}
+
+/// Nome do arquivo (o nome real no disco, não o de exibição).
+pub fn file_name(file: &gio::File) -> String {
+    file.basename()
+        .map(|b| b.to_string_lossy().to_string())
+        .unwrap_or_else(|| file.uri().to_string())
+}
+
+/// Separa "foto.final.jpg" em ("foto.final", ".jpg"). Pastas e arquivos
+/// começando com ponto sem outra extensão não têm extensão. Trata ".tar.gz",
+/// ".tar.xz" etc. como uma extensão só.
+pub fn split_extension(name: &str, is_dir: bool) -> (String, String) {
+    if is_dir {
+        return (name.to_string(), String::new());
+    }
+    for double in [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"] {
+        if name.len() > double.len() && name.to_lowercase().ends_with(double) {
+            let cut = name.len() - double.len();
+            return (name[..cut].to_string(), name[cut..].to_string());
+        }
+    }
+    match name.rfind('.') {
+        Some(0) | None => (name.to_string(), String::new()),
+        Some(i) => (name[..i].to_string(), name[i..].to_string()),
+    }
+}
+
+/// Primeiro nome livre na pasta. `first` é o primeiro candidato; os
+/// seguintes são gerados por `numbered(n)` (n = 2, 3, ...).
+pub fn unique_child(dir: &gio::File, first: &str, numbered: impl Fn(u32) -> String) -> gio::File {
+    let candidate = dir.child(first);
+    if !candidate.query_exists(gio::Cancellable::NONE) {
+        return candidate;
+    }
+    let mut n = 2;
+    loop {
+        let candidate = dir.child(numbered(n));
+        if !candidate.query_exists(gio::Cancellable::NONE) || n > 9999 {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
+/// Quantos caracteres selecionar ao renomear (o nome sem a extensão).
+pub fn stem_char_count(name: &str, is_dir: bool) -> i32 {
+    split_extension(name, is_dir).0.chars().count() as i32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chave_natural_igual_a_comparacao() {
+        let mut nomes = vec!["arquivo10", "Arquivo2", "arquivo1", "Ácaro", "abacate", "zebra", "a0010", "a9"];
+        let mut por_chave = nomes.clone();
+        nomes.sort_by(|a, b| natural_cmp(a, b));
+        por_chave.sort_by_key(|n| natural_key(n));
+        assert_eq!(nomes, por_chave);
+    }
+
+    #[test]
+    fn extensoes() {
+        assert_eq!(split_extension("foto.jpg", false), ("foto".into(), ".jpg".into()));
+        assert_eq!(split_extension("pacote.tar.gz", false), ("pacote".into(), ".tar.gz".into()));
+        assert_eq!(split_extension(".bashrc", false), (".bashrc".into(), "".into()));
+        assert_eq!(split_extension("pasta.v2", true), ("pasta.v2".into(), "".into()));
+    }
+
+    #[test]
+    fn ordem_natural() {
+        let mut v = vec!["arquivo10", "Arquivo2", "arquivo1", "Ácaro", "abacate", "zebra"];
+        v.sort_by(|a, b| natural_cmp(a, b));
+        assert_eq!(
+            v,
+            vec!["abacate", "Ácaro", "arquivo1", "Arquivo2", "arquivo10", "zebra"]
+        );
+    }
+}

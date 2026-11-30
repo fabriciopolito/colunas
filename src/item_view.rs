@@ -1,0 +1,230 @@
+//! Comportamentos comuns às visualizações (Colunas, Lista e Ícones):
+//! teclas de operação, menu de contexto e renomear no próprio lugar.
+
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib};
+
+use crate::file_ops;
+use crate::util;
+
+/// Item selecionado numa visualização.
+#[derive(Clone)]
+pub struct Selected {
+    pub file: gio::File,
+    pub info: gio::FileInfo,
+}
+
+impl Selected {
+    pub fn is_dir(&self) -> bool {
+        self.info.file_type() == gio::FileType::Directory
+    }
+}
+
+/// Teclas de operação tratadas dentro das listas (e não como atalhos da
+/// janela, para não atrapalhar campos de texto): Enter, Delete,
+/// Ctrl+Backspace, Ctrl+C/X/V e Espaço.
+pub fn handle_operation_keys(widget: &impl IsA<gtk::Widget>, event: &gdk::EventKey) -> bool {
+    use gdk::keys::constants as key;
+    let keyval = event.keyval();
+    let state = event.state() & gtk::accelerator_get_default_mod_mask();
+    let ctrl = state == gdk::ModifierType::CONTROL_MASK;
+    let plain = state.is_empty();
+
+    let action = if plain && (keyval == key::Return || keyval == key::KP_Enter || keyval == key::ISO_Enter) {
+        "rename"
+    } else if plain && (keyval == key::Delete || keyval == key::KP_Delete) {
+        "trash"
+    } else if ctrl && keyval == key::BackSpace {
+        "trash"
+    } else if ctrl && (keyval == key::c || keyval == key::C) {
+        "copy"
+    } else if ctrl && (keyval == key::x || keyval == key::X) {
+        "cut"
+    } else if ctrl && (keyval == key::v || keyval == key::V) {
+        "paste"
+    } else if plain && keyval == key::space {
+        "quicklook"
+    } else {
+        return false;
+    };
+    util::activate_action(widget, action, None);
+    true
+}
+
+fn item(label: &str, action: &str, accel: Option<&str>) -> gio::MenuItem {
+    let item = gio::MenuItem::new(Some(label), Some(action));
+    if let Some(accel) = accel {
+        item.set_attribute_value("accel", Some(&accel.to_variant()));
+    }
+    item
+}
+
+/// Mostra o menu de contexto. Com itens selecionados, mostra as ações
+/// sobre eles; clicando no vazio, as ações da pasta.
+pub fn popup_context_menu(
+    widget: &impl IsA<gtk::Widget>,
+    event: &gdk::Event,
+    selection: &[Selected],
+    location: Option<&gio::File>,
+) {
+    let menu = gio::Menu::new();
+    let in_trash = location.map(crate::trash::is_trash).unwrap_or(false)
+        || selection.first().map(|s| crate::trash::is_trash(&s.file)).unwrap_or(false);
+
+    if in_trash {
+        // Na Lixeira: "Colocar de volta" e "Esvaziar".
+        let section = gio::Menu::new();
+        if !selection.is_empty() {
+            section.append_item(&item("Colocar de volta", "win.restore", None));
+            section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+        }
+        menu.append_section(None, &section);
+        let section = gio::Menu::new();
+        section.append_item(&item("Esvaziar Lixeira…", "win.empty-trash", Some("<Control><Shift>Delete")));
+        menu.append_section(None, &section);
+    } else if selection.is_empty() {
+        let section = gio::Menu::new();
+        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n")));
+        menu.append_section(None, &section);
+        let section = gio::Menu::new();
+        section.append_item(&item("Colar", "win.paste", Some("<Control>v")));
+        menu.append_section(None, &section);
+        let section = gio::Menu::new();
+        section.append_item(&item("Abrir no terminal", "win.open-terminal", None));
+        section.append_item(&item("Comparar esta pasta com…", "win.compare-folders", None));
+        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+        menu.append_section(None, &section);
+    } else {
+        let section = gio::Menu::new();
+        section.append_item(&item("Abrir", "win.open", Some("<Control>Down")));
+        if let [one] = selection {
+            if one.is_dir() {
+                let entry = gio::MenuItem::new(Some("Abrir em nova aba"), None);
+                entry.set_action_and_target_value(
+                    Some("win.open-in-new-tab"),
+                    Some(&one.file.uri().to_string().to_variant()),
+                );
+                section.append_item(&entry);
+            }
+        }
+
+        // "Abrir com": aplicativos para o tipo (se todos forem do mesmo tipo).
+        let types: Vec<String> = selection
+            .iter()
+            .filter_map(|s| util::content_type(&s.info))
+            .collect();
+        let same_type = types.len() == selection.len()
+            && types.windows(2).all(|w| w[0] == w[1]);
+        let open_with = gio::Menu::new();
+        if same_type && !types.is_empty() {
+            for app in file_ops::apps_for_type(&types[0]).iter().take(12) {
+                if let Some(id) = app.id() {
+                    let entry = gio::MenuItem::new(Some(&app.display_name()), None);
+                    entry.set_action_and_target_value(
+                        Some("win.open-with"),
+                        Some(&id.to_string().to_variant()),
+                    );
+                    entry.set_icon(&app.icon().unwrap_or_else(|| {
+                        gio::ThemedIcon::new("application-x-executable").upcast()
+                    }));
+                    open_with.append_item(&entry);
+                }
+            }
+        }
+        let other = gio::Menu::new();
+        other.append(Some("Outro aplicativo…"), Some("win.open-with-other"));
+        open_with.append_section(None, &other);
+        section.append_submenu(Some("Abrir com"), &open_with);
+        menu.append_section(None, &section);
+
+        let section = gio::Menu::new();
+        let rename_label = if selection.len() > 1 {
+            format!("Renomear {} itens…", selection.len())
+        } else {
+            "Renomear…".to_string()
+        };
+        section.append_item(&item(&rename_label, "win.rename", Some("Return")));
+        section.append_item(&item("Duplicar", "win.duplicate", Some("<Control>d")));
+        // "Extrair aqui" quando todos os selecionados são arquivos comprimidos.
+        let all_archives = selection
+            .iter()
+            .all(|s| !s.is_dir() && crate::archive::is_archive_name(&util::file_name(&s.file)));
+        if all_archives {
+            section.append_item(&item("Extrair aqui", "win.extract", None));
+        }
+        section.append_item(&item("Comprimir em .zip", "win.compress", None));
+        let dirs = selection.iter().filter(|s| s.is_dir()).count();
+        if dirs == selection.len() && dirs == 2 {
+            section.append_item(&item("Comparar pastas", "win.compare-folders", None));
+        } else if dirs == selection.len() && dirs == 1 {
+            section.append_item(&item("Comparar com…", "win.compare-folders", None));
+        }
+        menu.append_section(None, &section);
+
+        let section = gio::Menu::new();
+        section.append_item(&item("Copiar", "win.copy", Some("<Control>c")));
+        section.append_item(&item("Recortar", "win.cut", Some("<Control>x")));
+        section.append_item(&item("Colar", "win.paste", Some("<Control>v")));
+        section.append_item(&item("Adicionar à Prateleira", "win.add-to-shelf", Some("<Control><Shift>b")));
+        menu.append_section(None, &section);
+
+        let section = gio::Menu::new();
+        section.append_item(&item("Mover para a lixeira", "win.trash", Some("Delete")));
+        // Ocultar com ".hidden" (só em pastas deste computador).
+        let local = selection.iter().all(|s| s.file.is_native());
+        let hideable = selection
+            .iter()
+            .any(|s| !s.info.is_hidden() && !util::file_name(&s.file).starts_with('.'));
+        let unhideable = selection
+            .iter()
+            .any(|s| s.info.is_hidden() && !util::file_name(&s.file).starts_with('.'));
+        if local && hideable {
+            section.append_item(&item("Ocultar", "win.hide-items", None));
+        }
+        if local && unhideable {
+            section.append_item(&item("Deixar de ocultar", "win.unhide-items", None));
+        }
+        menu.append_section(None, &section);
+
+        let section = gio::Menu::new();
+        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n")));
+        section.append_item(&item(
+            &format!("Nova pasta com seleção ({} {})", selection.len(), if selection.len() == 1 { "item" } else { "itens" }),
+            "win.new-folder-with-selection",
+            Some("<Control><Alt>n"),
+        ));
+        section.append_item(&item("Abrir no terminal", "win.open-terminal", None));
+        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+        menu.append_section(None, &section);
+    }
+
+    let popup = gtk::Menu::from_model(&menu);
+    popup.set_attach_widget(Some(widget.as_ref()));
+    popup.popup_at_pointer(Some(event));
+}
+
+/// Prepara um CellRendererText para renomear no próprio lugar. Ao terminar,
+/// chama `on_done(caminho da linha, novo nome)`.
+/// `renaming_dir` diz se o item sendo renomeado é uma pasta (pastas não têm
+/// extensão, então o nome inteiro fica selecionado).
+pub fn setup_inline_rename(
+    renderer: &gtk::CellRendererText,
+    renaming_dir: std::rc::Rc<std::cell::Cell<bool>>,
+    on_done: impl Fn(gtk::TreePath, String) + 'static,
+) {
+    renderer.connect_editing_started(move |_, editable, _| {
+        if let Ok(entry) = editable.clone().downcast::<gtk::Entry>() {
+            // Seleciona só o nome, sem a extensão.
+            let name = entry.text().to_string();
+            let count = util::stem_char_count(&name, renaming_dir.get());
+            glib::idle_add_local_once(move || {
+                entry.select_region(0, count);
+            });
+        }
+    });
+    renderer.connect_edited(move |r, path, new_text| {
+        r.set_editable(false);
+        on_done(path, new_text.to_string());
+    });
+    renderer.connect_editing_canceled(|r| r.set_editable(false));
+}

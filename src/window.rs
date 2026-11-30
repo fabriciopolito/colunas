@@ -1,0 +1,1225 @@
+//! Janela principal: barra de ferramentas, barra lateral e as abas.
+//! Aqui ficam as ações da janela ("win.copy", "win.paste"...) e os atalhos.
+//!
+//! Usa a barra de título tradicional e uma barra de ferramentas
+//! "primary-toolbar", como o Nemo e as XApps.
+
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::file_ops::{self, TransferKind};
+use crate::palette::Palette;
+use crate::shelf::{self, ShelfPanel};
+use crate::properties;
+use crate::quicklook::QuickLook;
+use crate::settings::{self, Settings};
+use crate::sidebar::Sidebar;
+use crate::tab::{Tab, ViewMode};
+use crate::trash;
+use crate::undo;
+use crate::util;
+
+/// Atalhos de teclado das ações da janela. (Enter, Delete, Ctrl+C/X/V e
+/// Espaço são tratados dentro das listas, para não atrapalhar campos de
+/// texto.)
+pub fn set_accels(app: &gtk::Application) {
+    let accels: &[(&str, &[&str])] = &[
+        ("win.view-mode::icons", &["<Control>1"]),
+        ("win.view-mode::list", &["<Control>2"]),
+        ("win.view-mode::columns", &["<Control>3"]),
+        ("win.view-mode::gallery", &["<Control>4"]),
+        ("win.back", &["<Alt>Left", "<Control>bracketleft"]),
+        ("win.forward", &["<Alt>Right", "<Control>bracketright"]),
+        (
+            "win.show-hidden",
+            &["<Control><Shift>period", "<Control><Shift>greater", "<Control>h"],
+        ),
+        ("win.new-folder", &["<Control><Shift>n"]),
+        ("win.duplicate", &["<Control>d"]),
+        ("win.properties", &["<Control>i"]),
+        ("win.find", &["<Control>f"]),
+        ("win.new-tab", &["<Control>t"]),
+        ("win.close-tab", &["<Control>w"]),
+        ("win.next-tab", &["<Control>Page_Down", "<Control>Tab"]),
+        ("win.prev-tab", &["<Control>Page_Up", "<Control><Shift>ISO_Left_Tab"]),
+        ("win.location", &["<Control>l"]),
+        ("win.new-window", &["<Control>n"]),
+        ("win.show-preview", &["<Control><Shift>p"]),
+        ("win.show-sidebar", &["<Control><Alt>s"]),
+        ("win.show-pathbar", &["<Control><Alt>p"]),
+        ("win.show-statusbar", &["<Control>slash"]),
+        ("win.undo", &["<Control>z"]),
+        ("win.redo", &["<Control><Shift>z", "<Control>y"]),
+        ("win.empty-trash", &["<Control><Shift>Delete"]),
+        ("win.new-folder-with-selection", &["<Control><Alt>n"]),
+        // Atalhos para ir direto às pastas pessoais.
+        ("win.go-home", &["<Control><Shift>h"]),
+        ("win.go-documents", &["<Control><Shift>o"]),
+        ("win.go-downloads", &["<Control><Alt>l"]),
+        ("win.go-desktop", &["<Control><Shift>d"]),
+        ("win.go-to-folder", &["<Control><Shift>g"]),
+        ("win.open", &["<Control>o"]),
+        ("win.connect-server", &["<Control>k"]),
+        ("win.palette", &["<Control>p"]),
+        ("win.show-shelf", &["<Control><Alt>b"]),
+        ("win.add-to-shelf", &["<Control><Shift>b"]),
+    ];
+    for (action, keys) in accels {
+        app.set_accels_for_action(action, keys);
+    }
+}
+
+pub struct ColunasWindow {
+    window: gtk::ApplicationWindow,
+    notebook: gtk::Notebook,
+    paned: gtk::Paned,
+    sidebar: Rc<Sidebar>,
+    shelf: Rc<ShelfPanel>,
+    palette: Rc<Palette>,
+    search_entry: gtk::SearchEntry,
+    /// Evita laço ao atualizar o campo de busca por código.
+    syncing_search: Cell<bool>,
+    quicklook: Rc<QuickLook>,
+    settings: RefCell<Settings>,
+    tabs: RefCell<Vec<Rc<Tab>>>,
+    show_hidden: Cell<bool>,
+    column_width: Cell<i32>,
+    back_action: gio::SimpleAction,
+    forward_action: gio::SimpleAction,
+    view_mode_action: gio::SimpleAction,
+    me: Weak<ColunasWindow>,
+}
+
+thread_local! {
+    /// Janelas abertas (para salvar a sessão ao fechar).
+    static WINDOWS: RefCell<Vec<Weak<ColunasWindow>>> = const { RefCell::new(Vec::new()) };
+    static SESSION_SAVE_PENDING: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Salva a sessão um segundo depois da última mudança (assim ela sobrevive
+/// mesmo se o programa for encerrado à força).
+fn schedule_session_save() {
+    if SESSION_SAVE_PENDING.with(|p| p.replace(true)) {
+        return;
+    }
+    glib::timeout_add_local_once(std::time::Duration::from_secs(1), || {
+        SESSION_SAVE_PENDING.with(|p| p.set(false));
+        let windows: Vec<settings::SavedWindow> = WINDOWS.with(|w| {
+            w.borrow()
+                .iter()
+                .filter_map(|x| x.upgrade())
+                .map(|x| x.snapshot())
+                .filter(|s| !s.tabs.is_empty())
+                .collect()
+        });
+        if !windows.is_empty() {
+            settings::save_session(&windows);
+        }
+    });
+}
+
+/// Reabre as janelas e abas da última vez. Retorna `false` se não havia
+/// nada salvo.
+pub fn restore_session(app: &gtk::Application) -> bool {
+    let mut opened = false;
+    for saved in settings::load_session() {
+        let tabs: Vec<(gio::File, Option<ViewMode>)> = saved
+            .tabs
+            .iter()
+            .map(|(uri, mode)| (gio::File::for_uri(uri), ViewMode::from_id(mode)))
+            // Só reabre locais que ainda existem (pendrive removido, etc.).
+            .filter(|(f, _)| trash::is_trash(f) || (f.is_native() && f.query_exists(gio::Cancellable::NONE)))
+            .collect();
+        if tabs.is_empty() {
+            continue;
+        }
+        let active = saved.active.min(tabs.len() - 1);
+        build_with_tabs(app, tabs, active).present();
+        opened = true;
+    }
+    opened
+}
+
+pub fn build(app: &gtk::Application, initial: Option<gio::File>) -> gtk::ApplicationWindow {
+    let start = initial.unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
+    build_with_tabs(app, vec![(start, None)], 0)
+}
+
+pub fn build_with_tabs(
+    app: &gtk::Application,
+    tabs: Vec<(gio::File, Option<ViewMode>)>,
+    active: usize,
+) -> gtk::ApplicationWindow {
+    let prefs = settings::load();
+    let window = gtk::ApplicationWindow::new(app);
+    window.set_title("Colunas");
+    window.set_icon_name(Some("system-file-manager"));
+    window.set_default_size(prefs.width, prefs.height);
+    if prefs.maximized {
+        window.maximize();
+    }
+
+    let sidebar = Sidebar::new();
+    let notebook = gtk::Notebook::new();
+    notebook.set_show_border(false);
+    notebook.set_show_tabs(false);
+    notebook.set_scrollable(true);
+
+    let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
+    paned.pack1(&sidebar.widget, false, false);
+    paned.pack2(&notebook, true, false);
+    paned.set_position(prefs.sidebar_width);
+
+    // Prateleira à direita (Ctrl+Alt+B).
+    let shelf_panel = ShelfPanel::new();
+    let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    body.pack_start(&paned, true, true, 0);
+    body.pack_start(&shelf_panel.widget, false, false, 0);
+
+    let (toolbar, search_entry, undo_section) = build_toolbar();
+    let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    outer.pack_start(&toolbar, false, false, 0);
+    outer.pack_start(&body, true, true, 0);
+    window.add(&outer);
+    // Paleta de comandos (Ctrl+P), saindo do alto do conteúdo.
+    let palette = Palette::new(&window, &notebook);
+
+    let back_action = gio::SimpleAction::new("back", None);
+    let forward_action = gio::SimpleAction::new("forward", None);
+    let view_mode_action = gio::SimpleAction::new_stateful(
+        "view-mode",
+        Some(glib::VariantTy::STRING),
+        &prefs.view_mode.to_variant(),
+    );
+    let quicklook = QuickLook::new(&window);
+
+    let this = Rc::new_cyclic(|me| ColunasWindow {
+        window: window.clone(),
+        notebook,
+        paned,
+        sidebar: sidebar.clone(),
+        shelf: shelf_panel,
+        palette,
+        search_entry,
+        syncing_search: Cell::new(false),
+        quicklook,
+        settings: RefCell::new(prefs.clone()),
+        tabs: RefCell::new(Vec::new()),
+        show_hidden: Cell::new(prefs.show_hidden),
+        column_width: Cell::new(prefs.column_width),
+        back_action,
+        forward_action,
+        view_mode_action,
+        me: me.clone(),
+    });
+
+    this.setup_actions();
+    this.setup_shelf();
+
+    // Barra lateral: abre o local na aba atual, começando as colunas nele.
+    let weak = this.me.clone();
+    sidebar.connect_open(move |file| {
+        if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+            tab.navigate_to(file, None, true, true);
+            tab.focus();
+        }
+    });
+
+    let weak = this.me.clone();
+    this.notebook.connect_switch_page(move |_, _, _| {
+        if let Some(this) = weak.upgrade() {
+            // O Notebook troca de página logo depois deste sinal.
+            let weak = this.me.clone();
+            glib::idle_add_local_once(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.sync_toolbar();
+                }
+            });
+        }
+    });
+
+    this.setup_search();
+    this.setup_window_events();
+
+    // Disco, pendrive ou servidor desconectado: abas que estavam nele voltam
+    // para a pasta pessoal.
+    let weak = this.me.clone();
+    gio::VolumeMonitor::get().connect_mount_removed(move |_, mount| {
+        let Some(this) = weak.upgrade() else { return };
+        let root = mount.root();
+        for tab in this.tabs.borrow().iter() {
+            if let Some(dir) = tab.current() {
+                if dir.equal(&root) || dir.has_prefix(&root) {
+                    tab.navigate_to(gio::File::for_path(glib::home_dir()), None, false, true);
+                }
+            }
+        }
+    });
+    this.setup_undo(undo_section);
+
+    window.show_all();
+    this.sidebar.widget.set_visible(prefs.show_sidebar);
+    this.shelf.widget.set_reveal_child(prefs.show_shelf);
+    crate::audio::set_autoplay(prefs.autoplay);
+    let default_mode = ViewMode::from_id(&prefs.view_mode).unwrap_or(ViewMode::Columns);
+    for (location, mode) in tabs {
+        this.new_tab(location, mode.unwrap_or(default_mode));
+    }
+    this.notebook.set_current_page(Some(active as u32));
+    if let Some(tab) = this.current_tab() {
+        tab.focus();
+    }
+    WINDOWS.with(|w| w.borrow_mut().push(this.me.clone()));
+
+    // Mantém o estado da janela vivo enquanto ela existir.
+    let keep = (this.clone(), sidebar);
+    window.connect_destroy(move |_| {
+        let _ = &keep;
+    });
+    window
+}
+
+/// Barra de ferramentas: [◀][▶] ........ [Ícones|Lista|Colunas] [Buscar] [≡]
+fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
+    let toolbar = gtk::Toolbar::new();
+    toolbar.style_context().add_class("primary-toolbar");
+    toolbar.set_icon_size(gtk::IconSize::SmallToolbar);
+
+    // Voltar / Avançar
+    let nav = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    nav.style_context().add_class("linked");
+    for (action, icon, tip) in [
+        ("win.back", "go-previous-symbolic", "Voltar (Alt+←)"),
+        ("win.forward", "go-next-symbolic", "Avançar (Alt+→)"),
+    ] {
+        let button = gtk::Button::from_icon_name(Some(icon), gtk::IconSize::SmallToolbar);
+        button.set_action_name(Some(action));
+        button.set_tooltip_text(Some(tip));
+        nav.pack_start(&button, false, false, 0);
+    }
+    let item = gtk::ToolItem::new();
+    item.add(&nav);
+    toolbar.insert(&item, -1);
+
+    let spacer = gtk::SeparatorToolItem::new();
+    spacer.set_draw(false);
+    ToolItemExt::set_expand(&spacer, true);
+    toolbar.insert(&spacer, -1);
+
+    // Seletor de visualização. O ícone de colunas não existe em todos os
+    // temas, então damos alternativas: o GTK usa a primeira que encontrar.
+    let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    views.style_context().add_class("linked");
+    let options: [(ViewMode, &[&str], &str); 4] = [
+        (ViewMode::Icons, &["view-grid-symbolic"], "Ícones (Ctrl+1)"),
+        (ViewMode::List, &["view-list-symbolic"], "Lista (Ctrl+2)"),
+        (
+            ViewMode::Columns,
+            &["view-column-symbolic", "xsi-view-column-symbolic", "view-dual-symbolic"],
+            "Colunas (Ctrl+3)",
+        ),
+        (
+            ViewMode::Gallery,
+            &["view-paged-symbolic", "xsi-view-paged-symbolic", "image-x-generic-symbolic"],
+            "Galeria (Ctrl+4)",
+        ),
+    ];
+    for (mode, icon_names, tip) in options {
+        let button = gtk::ToggleButton::new();
+        let icon = gio::ThemedIcon::from_names(icon_names);
+        button.set_image(Some(&gtk::Image::from_gicon(&icon, gtk::IconSize::SmallToolbar)));
+        button.set_action_name(Some("win.view-mode"));
+        button.set_action_target_value(Some(&mode.id().to_variant()));
+        button.set_tooltip_text(Some(tip));
+        views.pack_start(&button, false, false, 0);
+    }
+    let item = gtk::ToolItem::new();
+    item.add(&views);
+    toolbar.insert(&item, -1);
+
+    // Campo de busca (Ctrl+F)
+    let search_entry = gtk::SearchEntry::new();
+    search_entry.set_placeholder_text(Some("Buscar"));
+    search_entry.set_width_chars(22);
+    search_entry.set_tooltip_text(Some("Buscar nesta pasta e nas subpastas (Ctrl+F)"));
+    search_entry.set_margin_start(6);
+    let item = gtk::ToolItem::new();
+    item.add(&search_entry);
+    toolbar.insert(&item, -1);
+
+    // Menu
+    let menu = gio::Menu::new();
+    let section = gio::Menu::new();
+    section.append(Some("Nova janela"), Some("win.new-window"));
+    section.append(Some("Nova aba"), Some("win.new-tab"));
+    section.append(Some("Nova pasta"), Some("win.new-folder"));
+    section.append(Some("Nova pasta com seleção"), Some("win.new-folder-with-selection"));
+    menu.append_section(None, &section);
+    // Desfazer/Refazer: os rótulos mudam ("Desfazer Renomear"...).
+    let undo_section = gio::Menu::new();
+    menu.append_section(None, &undo_section);
+    let go_menu = gio::Menu::new();
+    let places = gio::Menu::new();
+    places.append(Some("Pasta pessoal"), Some("win.go-home"));
+    places.append(Some("Documentos"), Some("win.go-documents"));
+    places.append(Some("Downloads"), Some("win.go-downloads"));
+    places.append(Some("Área de trabalho"), Some("win.go-desktop"));
+    go_menu.append_section(None, &places);
+    let more = gio::Menu::new();
+    more.append(Some("Paleta de comandos…"), Some("win.palette"));
+    more.append(Some("Ir para pasta…"), Some("win.go-to-folder"));
+    more.append(Some("Conectar a servidor…"), Some("win.connect-server"));
+    more.append(Some("Buscar"), Some("win.find"));
+    go_menu.append_section(None, &more);
+    let view_menu = gio::Menu::new();
+    let view_section = gio::Menu::new();
+    view_section.append(Some("Como ícones"), Some("win.view-mode::icons"));
+    view_section.append(Some("Como lista"), Some("win.view-mode::list"));
+    view_section.append(Some("Como colunas"), Some("win.view-mode::columns"));
+    view_section.append(Some("Como galeria"), Some("win.view-mode::gallery"));
+    view_menu.append_section(None, &view_section);
+    let panels = gio::Menu::new();
+    panels.append(Some("Barra lateral"), Some("win.show-sidebar"));
+    panels.append(Some("Barra de caminho"), Some("win.show-pathbar"));
+    panels.append(Some("Barra de status"), Some("win.show-statusbar"));
+    panels.append(Some("Painel de pré-visualização"), Some("win.show-preview"));
+    panels.append(Some("Prateleira"), Some("win.show-shelf"));
+    panels.append(Some("Tocar músicas ao selecionar"), Some("win.autoplay"));
+    view_menu.append_section(None, &panels);
+    let options_section = gio::Menu::new();
+    options_section.append(Some("Arquivos ocultos"), Some("win.show-hidden"));
+    options_section.append(Some("Calcular tamanho das pastas"), Some("win.folder-sizes"));
+    view_menu.append_section(None, &options_section);
+    let section = gio::Menu::new();
+    section.append_submenu(Some("Exibir"), &view_menu);
+    section.append_submenu(Some("Ir"), &go_menu);
+    menu.append_section(None, &section);
+
+    let menu_button = gtk::MenuButton::new();
+    menu_button.set_use_popover(false);
+    menu_button.set_menu_model(Some(&menu));
+    menu_button.set_image(Some(&gtk::Image::from_icon_name(
+        Some("open-menu-symbolic"),
+        gtk::IconSize::SmallToolbar,
+    )));
+    menu_button.set_tooltip_text(Some("Menu"));
+    menu_button.set_margin_start(6);
+    let item = gtk::ToolItem::new();
+    item.add(&menu_button);
+    toolbar.insert(&item, -1);
+
+    let section = gio::Menu::new();
+    section.append(Some("Esvaziar Lixeira…"), Some("win.empty-trash"));
+    menu.append_section(None, &section);
+
+    (toolbar, search_entry, undo_section)
+}
+
+impl ColunasWindow {
+    fn parent(&self) -> Option<gtk::Window> {
+        Some(self.window.clone().upcast())
+    }
+
+    pub fn current_tab(&self) -> Option<Rc<Tab>> {
+        let page = self.notebook.current_page()?;
+        let widget = self.notebook.nth_page(Some(page))?;
+        self.tabs.borrow().iter().find(|t| t.widget == widget).cloned()
+    }
+
+    // ------------------------------------------------------------------
+    // Abas
+    // ------------------------------------------------------------------
+
+    fn new_tab(&self, location: gio::File, mode: ViewMode) -> Rc<Tab> {
+        let tab = Tab::new(mode, self.show_hidden.get(), self.column_width.get());
+        {
+            let prefs = self.settings.borrow();
+            tab.set_show_preview(prefs.show_preview);
+            tab.set_bars_visible(prefs.show_pathbar, prefs.show_statusbar);
+            tab.set_folder_sizes(prefs.folder_sizes);
+        }
+
+        let weak = self.me.clone();
+        tab.connect_state_changed(move || {
+            if let Some(this) = weak.upgrade() {
+                this.sync_toolbar();
+            }
+        });
+        let weak = self.me.clone();
+        tab.columns.connect_width_changed(move |width| {
+            if let Some(this) = weak.upgrade() {
+                this.column_width.set(width);
+                for t in this.tabs.borrow().iter() {
+                    t.set_column_width(width);
+                }
+                this.save_settings();
+            }
+        });
+
+        let weak = self.me.clone();
+        let weak_tab = Rc::downgrade(&tab);
+        tab.connect_selection_changed(move || {
+            let (Some(this), Some(tab)) = (weak.upgrade(), weak_tab.upgrade()) else { return };
+            let is_current = this.current_tab().map(|t| Rc::ptr_eq(&t, &tab)).unwrap_or(false);
+            if is_current && this.quicklook.is_open() {
+                if let Some(item) = tab.selection().into_iter().next() {
+                    this.quicklook.show_item(&item);
+                }
+            }
+        });
+
+        // Orelha da aba: nome da pasta + botão de fechar. Clique do meio fecha.
+        let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
+        close.set_relief(gtk::ReliefStyle::None);
+        close.set_focus_on_click(false);
+        close.set_tooltip_text(Some("Fechar aba (Ctrl+W)"));
+        let weak = self.me.clone();
+        let weak_tab = Rc::downgrade(&tab);
+        close.connect_clicked(move |_| {
+            if let (Some(this), Some(tab)) = (weak.upgrade(), weak_tab.upgrade()) {
+                this.close_tab(&tab);
+            }
+        });
+        tab.label.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+        tab.label.set_width_chars(12);
+        tab.label.set_max_width_chars(24);
+        let label_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        label_box.pack_start(&tab.label, true, true, 0);
+        label_box.pack_start(&close, false, false, 0);
+        let event_box = gtk::EventBox::new();
+        event_box.set_visible_window(false);
+        event_box.add(&label_box);
+        let weak = self.me.clone();
+        let weak_tab = Rc::downgrade(&tab);
+        event_box.connect_button_press_event(move |_, event| {
+            if event.button() == 2 {
+                if let (Some(this), Some(tab)) = (weak.upgrade(), weak_tab.upgrade()) {
+                    this.close_tab(&tab);
+                }
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        event_box.show_all();
+
+        let index = self.notebook.append_page(&tab.widget, Some(&event_box));
+        self.notebook.set_tab_reorderable(&tab.widget, true);
+        self.tabs.borrow_mut().push(tab.clone());
+        self.notebook.set_show_tabs(self.tabs.borrow().len() > 1);
+        tab.navigate_to(location, None, false, true);
+        self.notebook.set_current_page(Some(index));
+        tab.focus();
+        tab
+    }
+
+    fn close_tab(&self, tab: &Rc<Tab>) {
+        if self.tabs.borrow().len() <= 1 {
+            self.window.close();
+            return;
+        }
+        if let Some(page) = self.notebook.page_num(&tab.widget) {
+            self.notebook.remove_page(Some(page));
+        }
+        self.tabs.borrow_mut().retain(|t| !Rc::ptr_eq(t, tab));
+        self.notebook.set_show_tabs(self.tabs.borrow().len() > 1);
+        if let Some(current) = self.current_tab() {
+            current.focus();
+        }
+        self.sync_toolbar();
+    }
+
+    /// Atualiza título, Voltar/Avançar e o seletor de visualização com os
+    /// dados da aba atual.
+    fn sync_toolbar(&self) {
+        let Some(tab) = self.current_tab() else { return };
+        self.window.set_title(&tab.title());
+        if let Some(location) = tab.current() {
+            self.sidebar.set_location(&location);
+        }
+        schedule_session_save();
+        self.back_action.set_enabled(tab.can_go_back());
+        self.forward_action.set_enabled(tab.can_go_forward());
+        self.view_mode_action.set_state(&tab.mode().id().to_variant());
+        // O campo de busca mostra a busca da aba atual.
+        let query = tab.search_query();
+        // Compara sem espaços nas pontas: assim um espaço recém-digitado
+        // ("nota fiscal") não é apagado.
+        if self.search_entry.text().trim() != query.trim() {
+            self.syncing_search.set(true);
+            self.search_entry.set_text(&query);
+            self.syncing_search.set(false);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Busca, Quick Look e preferências
+    // ------------------------------------------------------------------
+
+    fn setup_search(&self) {
+        let weak = self.me.clone();
+        self.search_entry.connect_search_changed(move |entry| {
+            let Some(this) = weak.upgrade() else { return };
+            if this.syncing_search.get() {
+                return;
+            }
+            if let Some(tab) = this.current_tab() {
+                tab.search(&entry.text());
+            }
+        });
+        // Esc no campo: limpa a busca e volta para a pasta.
+        let weak = self.me.clone();
+        self.search_entry.connect_stop_search(move |entry| {
+            entry.set_text("");
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.end_search();
+                tab.focus();
+            }
+        });
+        // Enter ou seta ↓ no campo: vai para os resultados.
+        let weak = self.me.clone();
+        self.search_entry.connect_key_press_event(move |_, event| {
+            use gtk::gdk::keys::constants as key;
+            let k = event.keyval();
+            if k == key::Down || k == key::Return || k == key::KP_Enter {
+                if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                    if tab.is_searching() {
+                        tab.focus();
+                        return glib::Propagation::Stop;
+                    }
+                }
+            }
+            glib::Propagation::Proceed
+        });
+    }
+
+    fn toggle_quicklook(&self) {
+        if self.quicklook.is_open() {
+            self.quicklook.close();
+            return;
+        }
+        let Some(tab) = self.current_tab() else { return };
+        if let Some(item) = tab.selection().into_iter().next() {
+            self.quicklook.show_item(&item);
+        }
+    }
+
+    fn setup_window_events(&self) {
+        // Esc fecha o Quick Look (o teclado fica na janela principal).
+        let weak = self.me.clone();
+        self.window.connect_key_press_event(move |_, event| {
+            if event.keyval() == gtk::gdk::keys::constants::Escape {
+                if let Some(this) = weak.upgrade() {
+                    if this.quicklook.is_open() {
+                        this.quicklook.close();
+                        return glib::Propagation::Stop;
+                    }
+                }
+            }
+            glib::Propagation::Proceed
+        });
+
+        // Ao voltar para a janela, a Prateleira confere se os itens dela
+        // ainda existem (podem ter sido movidos por outro programa).
+        self.window.connect_focus_in_event(|_, _| {
+            shelf::prune_missing();
+            glib::Propagation::Proceed
+        });
+
+        // Guarda tamanho e preferências ao fechar.
+        let weak = self.me.clone();
+        self.window.connect_delete_event(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                this.quicklook.close();
+                this.save_settings();
+                this.save_session_on_close();
+            }
+            glib::Propagation::Proceed
+        });
+    }
+
+    /// Como esta janela está agora (abas e aba ativa).
+    fn snapshot(&self) -> settings::SavedWindow {
+        let mut tabs = Vec::new();
+        let mut active = 0;
+        let current = self.current_tab();
+        for page in 0..self.notebook.n_pages() {
+            let Some(widget) = self.notebook.nth_page(Some(page)) else { continue };
+            let tab = self.tabs.borrow().iter().find(|t| t.widget == widget).cloned();
+            if let Some(tab) = tab {
+                if let Some(dir) = tab.current() {
+                    if current.as_ref().map(|c| Rc::ptr_eq(c, &tab)).unwrap_or(false) {
+                        active = tabs.len();
+                    }
+                    tabs.push((dir.uri().to_string(), tab.mode().id().to_string()));
+                }
+            }
+        }
+        settings::SavedWindow { tabs, active }
+    }
+
+    /// Ao fechar: se é a última janela, salva ela; senão, salva as outras
+    /// (assim a sessão guarda o que estava aberto quando o app foi fechado).
+    fn save_session_on_close(&self) {
+        let others: Vec<Rc<ColunasWindow>> = WINDOWS.with(|w| {
+            let mut list = w.borrow_mut();
+            list.retain(|x| x.upgrade().is_some());
+            list.iter()
+                .filter_map(|x| x.upgrade())
+                .filter(|x| x.window != self.window)
+                .collect()
+        });
+        let windows: Vec<settings::SavedWindow> = if others.is_empty() {
+            vec![self.snapshot()]
+        } else {
+            others.iter().map(|w| w.snapshot()).collect()
+        };
+        settings::save_session(&windows);
+        WINDOWS.with(|w| w.borrow_mut().retain(|x| x.upgrade().map(|x| x.window != self.window).unwrap_or(false)));
+    }
+
+    fn save_settings(&self) {
+        let mut s = self.settings.borrow_mut();
+        s.maximized = self.window.is_maximized();
+        if !s.maximized {
+            let (w, h) = self.window.size();
+            s.width = w;
+            s.height = h;
+        }
+        s.sidebar_width = self.paned.position();
+        if let Some(tab) = self.current_tab() {
+            s.view_mode = tab.mode().id().to_string();
+        }
+        s.show_hidden = self.show_hidden.get();
+        s.column_width = self.column_width.get();
+        settings::save(&s);
+    }
+
+    // ------------------------------------------------------------------
+    // Ações
+    // ------------------------------------------------------------------
+
+    fn add_action(&self, name: &str, f: impl Fn(&ColunasWindow) + 'static) {
+        let action = gio::SimpleAction::new(name, None);
+        let weak = self.me.clone();
+        action.connect_activate(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                f(&this);
+            }
+        });
+        self.window.add_action(&action);
+    }
+
+    /// Ação liga/desliga guardada nas preferências.
+    fn add_toggle(
+        &self,
+        name: &str,
+        field: fn(&mut Settings) -> &mut bool,
+        apply: impl Fn(&ColunasWindow, bool) + 'static,
+    ) {
+        let initial = *field(&mut self.settings.borrow_mut());
+        let action = gio::SimpleAction::new_stateful(name, None, &initial.to_variant());
+        let weak = self.me.clone();
+        action.connect_activate(move |action, _| {
+            let on = !action.state().and_then(|s| s.get::<bool>()).unwrap_or(false);
+            action.set_state(&on.to_variant());
+            if let Some(this) = weak.upgrade() {
+                *field(&mut this.settings.borrow_mut()) = on;
+                apply(&this, on);
+                this.save_settings();
+            }
+        });
+        self.window.add_action(&action);
+    }
+
+    fn apply_bars(&self) {
+        let (path, status) = {
+            let s = self.settings.borrow();
+            (s.show_pathbar, s.show_statusbar)
+        };
+        for tab in self.tabs.borrow().iter() {
+            tab.set_bars_visible(path, status);
+        }
+    }
+
+    fn setup_actions(&self) {
+        self.setup_phase4_actions();
+        let weak = self.me.clone();
+        self.back_action.connect_activate(move |_, _| {
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.go_back();
+            }
+        });
+        self.window.add_action(&self.back_action);
+
+        let weak = self.me.clone();
+        self.forward_action.connect_activate(move |_, _| {
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.go_forward();
+            }
+        });
+        self.window.add_action(&self.forward_action);
+
+        let weak = self.me.clone();
+        self.view_mode_action.connect_activate(move |action, param| {
+            let Some(id) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+            let Some(mode) = ViewMode::from_id(&id) else { return };
+            action.set_state(&id.to_variant());
+            if let Some(this) = weak.upgrade() {
+                if let Some(tab) = this.current_tab() {
+                    tab.set_mode(mode);
+                }
+                this.save_settings();
+            }
+        });
+        self.window.add_action(&self.view_mode_action);
+
+        let show_hidden =
+            gio::SimpleAction::new_stateful("show-hidden", None, &self.show_hidden.get().to_variant());
+        let weak = self.me.clone();
+        show_hidden.connect_activate(move |action, _| {
+            let new_state = !action.state().and_then(|s| s.get::<bool>()).unwrap_or(false);
+            action.set_state(&new_state.to_variant());
+            if let Some(this) = weak.upgrade() {
+                this.show_hidden.set(new_state);
+                for tab in this.tabs.borrow().iter() {
+                    tab.set_show_hidden(new_state);
+                }
+                this.save_settings();
+            }
+        });
+        self.window.add_action(&show_hidden);
+
+        // ---- Menu Exibir: painéis e barras ----
+        self.add_toggle("show-preview", |s| &mut s.show_preview, |w, on| {
+            for tab in w.tabs.borrow().iter() {
+                tab.set_show_preview(on);
+            }
+        });
+        self.add_toggle("show-sidebar", |s| &mut s.show_sidebar, |w, on| {
+            w.sidebar.widget.set_visible(on);
+        });
+        self.add_toggle("show-pathbar", |s| &mut s.show_pathbar, |w, _| w.apply_bars());
+        self.add_toggle("show-statusbar", |s| &mut s.show_statusbar, |w, _| w.apply_bars());
+        self.add_toggle("folder-sizes", |s| &mut s.folder_sizes, |w, on| {
+            for tab in w.tabs.borrow().iter() {
+                tab.set_folder_sizes(on);
+            }
+        });
+
+        // ---- Operações de arquivo ----
+        self.add_action("open", |w| w.open_selection());
+        self.add_action("rename", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let sel = tab.selection();
+            if sel.len() == 1 {
+                tab.start_rename(&sel[0].file);
+            } else if sel.len() > 1 {
+                // Vários itens: renomear em lote a partir de um exemplo.
+                let in_trash = sel.iter().any(|s| trash::is_trash(&s.file));
+                if in_trash {
+                    return;
+                }
+                let weak = Rc::downgrade(&tab);
+                crate::batch_rename::show(w.parent().as_ref(), sel, move |renamed| {
+                    if let Some(tab) = weak.upgrade() {
+                        tab.reveal_files(&renamed, false);
+                    }
+                });
+            }
+        });
+        self.add_action("copy", |w| w.to_clipboard(false));
+        self.add_action("cut", |w| w.to_clipboard(true));
+        self.add_action("paste", |w| w.paste());
+        self.add_action("trash", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab
+                .selection()
+                .into_iter()
+                .map(|s| s.file)
+                .filter(|f| !trash::is_trash(f)) // já está na Lixeira
+                .collect();
+            file_ops::trash(w.parent(), files, |_| {});
+        });
+        self.add_action("duplicate", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            let weak = Rc::downgrade(&tab);
+            file_ops::duplicate(w.parent(), files, move |created| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&created, false);
+                }
+            });
+        });
+        self.add_action("new-folder", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let Some(dir) = tab.active_dir() else { return };
+            let weak = Rc::downgrade(&tab);
+            file_ops::new_folder(w.parent(), dir, move |folder| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&[folder], true);
+                }
+            });
+        });
+        self.add_action("compress", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            let Some(dir) = files.first().and_then(|f| f.parent()) else { return };
+            let weak = Rc::downgrade(&tab);
+            file_ops::compress(w.parent(), dir, files, move |created| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&created, false);
+                }
+            });
+        });
+        // Extrair aqui: cada arquivo comprimido selecionado, na pasta dele.
+        self.add_action("extract", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let archives: Vec<gio::File> = tab
+                .selection()
+                .into_iter()
+                .filter(|s| !s.is_dir() && crate::archive::is_archive_name(&util::file_name(&s.file)))
+                .map(|s| s.file)
+                .collect();
+            if archives.is_empty() {
+                return;
+            }
+            let weak = Rc::downgrade(&tab);
+            file_ops::extract(w.parent(), archives, move |created| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&created, false);
+                }
+            });
+        });
+        self.add_action("open-terminal", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let sel = tab.selection();
+            let dir = match sel.as_slice() {
+                [one] if one.is_dir() => Some(one.file.clone()),
+                _ => tab.active_dir(),
+            };
+            if let Some(dir) = dir {
+                file_ops::open_terminal(w.parent(), &dir);
+            }
+        });
+        self.add_action("properties", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let sel = tab.selection();
+            if sel.is_empty() {
+                if let Some(dir) = tab.active_dir() {
+                    properties::show(w.parent().as_ref(), &dir);
+                }
+            }
+            for item in sel.iter().take(10) {
+                properties::show(w.parent().as_ref(), &item.file);
+            }
+        });
+
+        // "Abrir com" um aplicativo da lista (o parâmetro é o id do app).
+        let open_with = gio::SimpleAction::new("open-with", Some(glib::VariantTy::STRING));
+        let weak = self.me.clone();
+        open_with.connect_activate(move |_, param| {
+            let Some(id) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+            let Some(this) = weak.upgrade() else { return };
+            let Some(tab) = this.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            if let Some(app) = gio::AppInfo::all().into_iter().find(|a| a.id().as_deref() == Some(id.as_str())) {
+                file_ops::open_with_app(&this.window, &app, &files);
+            }
+        });
+        self.window.add_action(&open_with);
+
+        self.add_action("open-with-other", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            let Some(first) = files.first() else { return };
+            let dialog = gtk::AppChooserDialog::new(
+                w.parent().as_ref(),
+                gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+                first,
+            );
+            let window = w.window.clone();
+            dialog.connect_response(move |d, response| {
+                if response == gtk::ResponseType::Ok {
+                    if let Some(app) = d.app_info() {
+                        file_ops::open_with_app(&window, &app, &files);
+                    }
+                }
+                d.close();
+            });
+            dialog.show();
+        });
+    }
+
+    /// Prateleira e paleta de comandos.
+    fn setup_shelf(&self) {
+        let weak = self.me.clone();
+        let current_dir = Rc::new(move || weak.upgrade().and_then(|w| w.current_tab()).and_then(|t| t.active_dir()));
+        let weak = self.me.clone();
+        let reveal = Rc::new(move |file: &gio::File| {
+            let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) else { return };
+            let Some(parent) = file.parent() else { return };
+            tab.navigate_to(parent, Some(util::file_name(file)), true, true);
+            tab.focus();
+        });
+        self.shelf.set_handlers(current_dir, reveal);
+
+        // Tocar músicas ao selecionar (vale a partir da próxima música).
+        self.add_toggle("autoplay", |s| &mut s.autoplay, |_, on| crate::audio::set_autoplay(on));
+        self.add_toggle("show-shelf", |s| &mut s.show_shelf, |w, on| {
+            w.shelf.widget.set_reveal_child(on);
+        });
+        self.add_action("add-to-shelf", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            if files.is_empty() {
+                return;
+            }
+            shelf::add(&files);
+            // Mostra a Prateleira, se estiver escondida.
+            if !w.shelf.widget.reveals_child() {
+                if let Some(action) = w.window.lookup_action("show-shelf") {
+                    action.activate(None);
+                }
+            }
+        });
+        self.add_action("palette", |w| w.palette.show());
+
+        // Comparar pastas: duas selecionadas → compara; uma (ou nenhuma,
+        // usando a pasta aberta) → pergunta com qual comparar.
+        self.add_action("compare-folders", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let dirs: Vec<gio::File> = tab
+                .selection()
+                .into_iter()
+                .filter(|s| s.is_dir())
+                .map(|s| s.file)
+                .collect();
+            match dirs.as_slice() {
+                [a, b] => crate::compare::show(w.parent().as_ref(), a, b),
+                [one] => crate::compare::choose_and_show(w.parent().as_ref(), one.clone()),
+                _ => {
+                    if let Some(dir) = tab.active_dir() {
+                        crate::compare::choose_and_show(w.parent().as_ref(), dir);
+                    }
+                }
+            }
+        });
+
+        // Ir para um endereço na aba atual (usado pela paleta).
+        let go = gio::SimpleAction::new("go-to-uri", Some(glib::VariantTy::STRING));
+        let weak = self.me.clone();
+        go.connect_activate(move |_, param| {
+            let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.navigate_to(gio::File::for_uri(&uri), None, true, true);
+                tab.focus();
+            }
+        });
+        self.window.add_action(&go);
+    }
+
+    fn go_to(&self, dir: Option<std::path::PathBuf>) {
+        let Some(dir) = dir.filter(|d| d.is_dir()) else { return };
+        if let Some(tab) = self.current_tab() {
+            tab.navigate_to(gio::File::for_path(dir), None, true, true);
+            tab.focus();
+        }
+    }
+
+    fn setup_phase4_actions(&self) {
+        // Abrir uma pasta numa aba nova (clique do meio ou menu de contexto).
+        let open_tab = gio::SimpleAction::new("open-in-new-tab", Some(glib::VariantTy::STRING));
+        let weak = self.me.clone();
+        open_tab.connect_activate(move |_, param| {
+            let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+            if let Some(this) = weak.upgrade() {
+                let mode = this.current_tab().map(|t| t.mode()).unwrap_or(ViewMode::Columns);
+                this.new_tab(gio::File::for_uri(&uri), mode);
+            }
+        });
+        self.window.add_action(&open_tab);
+
+        for (name, hide) in [("hide-items", true), ("unhide-items", false)] {
+            self.add_action(name, move |w| {
+                let Some(tab) = w.current_tab() else { return };
+                let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+                file_ops::set_hidden(w.parent(), &files, hide);
+                // Lê a pasta de novo para o item sumir (ou ficar normal).
+                tab.reveal_files(&files, false);
+            });
+        }
+        self.add_action("go-home", |w| w.go_to(Some(glib::home_dir())));
+        self.add_action("go-documents", |w| w.go_to(glib::user_special_dir(glib::UserDirectory::Documents)));
+        self.add_action("go-downloads", |w| w.go_to(glib::user_special_dir(glib::UserDirectory::Downloads)));
+        self.add_action("go-desktop", |w| w.go_to(glib::user_special_dir(glib::UserDirectory::Desktop)));
+        self.add_action("connect-server", |w| {
+            let weak = w.me.clone();
+            crate::connect_server::show(&w.window, move |folder| {
+                if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                    tab.navigate_to(folder, None, true, true);
+                    tab.focus();
+                }
+            });
+        });
+        self.add_action("go-to-folder", |w| {
+            if let Some(tab) = w.current_tab() {
+                tab.show_location_entry();
+            }
+        });
+        self.add_action("quicklook", |w| w.toggle_quicklook());
+        self.add_action("find", |w| {
+            w.search_entry.grab_focus();
+            w.search_entry.select_region(0, -1);
+        });
+        self.add_action("location", |w| {
+            if let Some(tab) = w.current_tab() {
+                tab.show_location_entry();
+            }
+        });
+        self.add_action("new-tab", |w| {
+            let (location, mode) = match w.current_tab() {
+                Some(tab) => (tab.current(), tab.mode()),
+                None => (None, ViewMode::Columns),
+            };
+            let location = location.unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
+            w.new_tab(location, mode);
+        });
+        self.add_action("close-tab", |w| {
+            if let Some(tab) = w.current_tab() {
+                w.close_tab(&tab);
+            }
+        });
+        self.add_action("next-tab", |w| {
+            let n = w.notebook.n_pages();
+            if let Some(page) = w.notebook.current_page() {
+                w.notebook.set_current_page(Some((page + 1) % n.max(1)));
+            }
+        });
+        self.add_action("prev-tab", |w| {
+            let n = w.notebook.n_pages();
+            if let Some(page) = w.notebook.current_page() {
+                w.notebook.set_current_page(Some((page + n.max(1) - 1) % n.max(1)));
+            }
+        });
+        self.add_action("new-window", |w| {
+            if let Some(app) = w.window.application() {
+                let location = w.current_tab().and_then(|t| t.current());
+                w.save_settings();
+                build(&app, location).present();
+            }
+        });
+    }
+
+    fn setup_undo(&self, section: gio::Menu) {
+        let undo_action = gio::SimpleAction::new("undo", None);
+        let redo_action = gio::SimpleAction::new("redo", None);
+        let weak = self.me.clone();
+        undo_action.connect_activate(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                // Num campo de texto, Ctrl+Z não mexe nos arquivos.
+                if this.window.focused_widget().map(|f| f.is::<gtk::Entry>()).unwrap_or(false) {
+                    return;
+                }
+                undo::undo(this.parent());
+            }
+        });
+        let weak = self.me.clone();
+        redo_action.connect_activate(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                if this.window.focused_widget().map(|f| f.is::<gtk::Entry>()).unwrap_or(false) {
+                    return;
+                }
+                undo::redo(this.parent());
+            }
+        });
+        self.window.add_action(&undo_action);
+        self.window.add_action(&redo_action);
+
+        let update = {
+            let (u, r) = (undo_action.downgrade(), redo_action.downgrade());
+            move || {
+                if let (Some(u), Some(r)) = (u.upgrade(), r.upgrade()) {
+                    u.set_enabled(undo::can_undo());
+                    r.set_enabled(undo::can_redo());
+                }
+                let (undo_label, redo_label) = undo::menu_labels();
+                section.remove_all();
+                section.append(Some(&undo_label), Some("win.undo"));
+                section.append(Some(&redo_label), Some("win.redo"));
+            }
+        };
+        update();
+        undo::connect_changed(update);
+
+        // Lixeira
+        self.add_action("restore", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let items: Vec<gio::File> = tab
+                .selection()
+                .into_iter()
+                .map(|s| s.file)
+                .filter(trash::is_trash)
+                .collect();
+            file_ops::restore_from_trash(w.parent(), items, |_| {});
+        });
+        self.add_action("empty-trash", |w| file_ops::empty_trash(w.parent()));
+
+        self.add_action("new-folder-with-selection", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let Some(dir) = tab.active_dir() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            let weak = Rc::downgrade(&tab);
+            file_ops::new_folder_with(w.parent(), dir, files, move |folder| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&[folder], true);
+                }
+            });
+        });
+    }
+
+    fn open_selection(&self) {
+        let Some(tab) = self.current_tab() else { return };
+        let sel = tab.selection();
+        let mut folder = None;
+        for item in &sel {
+            if item.is_dir() {
+                folder.get_or_insert_with(|| item.file.clone());
+            } else {
+                util::open_with_default_app(&item.file, &self.window);
+            }
+        }
+        if let Some(folder) = folder {
+            tab.navigate_to(folder, None, true, false);
+        }
+    }
+
+    fn to_clipboard(&self, cut: bool) {
+        let Some(tab) = self.current_tab() else { return };
+        let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+        file_ops::copy_to_clipboard(&files, cut);
+    }
+
+    fn paste(&self) {
+        let Some(tab) = self.current_tab() else { return };
+        let Some(dir) = tab.active_dir() else { return };
+        let parent = self.parent();
+        let weak = Rc::downgrade(&tab);
+        file_ops::read_clipboard(move |files, cut| {
+            if files.is_empty() {
+                return;
+            }
+            let kind = if cut { TransferKind::Move } else { TransferKind::Copy };
+            file_ops::transfer(parent, files, dir, kind, move |created| {
+                if cut {
+                    file_ops::clear_clipboard();
+                }
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&created, false);
+                }
+            });
+        });
+    }
+}

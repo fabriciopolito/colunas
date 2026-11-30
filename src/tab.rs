@@ -1,0 +1,964 @@
+//! Uma aba do navegador de arquivos: as três visualizações (Ícones, Lista,
+//! Colunas), a lista de resultados da busca, a barra de caminho, a barra de
+//! status e o histórico de navegação (Voltar/Avançar).
+
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::column_view::ColumnView;
+use crate::file_ops;
+use crate::folder_view::{FolderView, Mode};
+use crate::item_view::Selected;
+use crate::pathbar::PathBar;
+use crate::preview;
+use crate::search;
+use crate::transition::{Direction, Slide};
+use crate::util;
+
+/// Resultados de busca mostrados por vez (a cada 60 ms).
+const RESULTS_PER_TICK: usize = 300;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ViewMode {
+    Icons,
+    List,
+    Columns,
+    Gallery,
+}
+
+impl ViewMode {
+    pub fn id(self) -> &'static str {
+        match self {
+            ViewMode::Icons => "icons",
+            ViewMode::List => "list",
+            ViewMode::Columns => "columns",
+            ViewMode::Gallery => "gallery",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        match id {
+            "icons" => Some(ViewMode::Icons),
+            "list" => Some(ViewMode::List),
+            "columns" => Some(ViewMode::Columns),
+            "gallery" => Some(ViewMode::Gallery),
+            _ => None,
+        }
+    }
+}
+
+pub struct Tab {
+    /// Conteúdo da aba (vai dentro do Notebook da janela).
+    pub widget: gtk::Box,
+    stack: gtk::Stack,
+    pub columns: Rc<ColumnView>,
+    list: Rc<FolderView>,
+    icons: Rc<FolderView>,
+    gallery: Rc<FolderView>,
+    pathbar: Rc<PathBar>,
+    /// Alterna entre a barra de caminho e o campo "digitar caminho" (Ctrl+L).
+    path_stack: gtk::Stack,
+    location_entry: gtk::Entry,
+    status: gtk::Label,
+    /// Texto da orelha da aba.
+    pub label: gtk::Label,
+    preview_holder: gtk::Box,
+    show_preview: Cell<bool>,
+    preview_pending: Cell<bool>,
+    path_separator: gtk::Separator,
+    status_separator: gtk::Separator,
+    trash_bar: gtk::InfoBar,
+    slide: Rc<Slide>,
+    /// Há um deslizar esperando a pasta nova ficar pronta.
+    slide_pending: Cell<bool>,
+    /// Direção imposta por Voltar/Avançar.
+    forced_direction: Cell<Option<Direction>>,
+
+    search_view: Rc<FolderView>,
+    search: RefCell<Option<search::Search>>,
+    search_query: RefCell<String>,
+    searching: Cell<bool>,
+
+    mode: Cell<ViewMode>,
+    show_hidden: Cell<bool>,
+    /// Pasta atual (a que aparece na barra de caminho).
+    current: RefCell<Option<gio::File>>,
+    back: RefCell<Vec<gio::File>>,
+    forward: RefCell<Vec<gio::File>>,
+    /// Destino de uma navegação em andamento. Enquanto ela não termina, as
+    /// pastas intermediárias não entram no histórico.
+    expected: RefCell<Option<gio::File>>,
+
+    state_changed: RefCell<Option<Rc<dyn Fn()>>>,
+    selection_changed: RefCell<Option<Rc<dyn Fn()>>>,
+    me: Weak<Tab>,
+}
+
+impl Tab {
+    pub fn new(mode: ViewMode, show_hidden: bool, column_width: i32) -> Rc<Self> {
+        let columns = ColumnView::new();
+        columns.set_default_width(column_width);
+        let list = FolderView::new(Mode::List);
+        let icons = FolderView::new(Mode::Icons);
+        let gallery = FolderView::new(Mode::Gallery);
+        let search_view = FolderView::new(Mode::Search);
+        let pathbar = PathBar::new();
+
+        let stack = gtk::Stack::new();
+        stack.set_transition_type(gtk::StackTransitionType::None);
+        // Mede só a visualização visível. (Por padrão o GTK mede todas, e uma
+        // visualização escondida com milhares de ícones deixava tudo lento.)
+        stack.set_hhomogeneous(false);
+        stack.set_vhomogeneous(false);
+        stack.add_named(&icons.widget, ViewMode::Icons.id());
+        stack.add_named(&list.widget, ViewMode::List.id());
+        stack.add_named(&columns.widget, ViewMode::Columns.id());
+        stack.add_named(&gallery.widget, ViewMode::Gallery.id());
+        stack.add_named(&search_view.widget, "search");
+
+        // Campo para digitar um caminho (Ctrl+L), no lugar da barra de caminho.
+        let location_entry = gtk::Entry::new();
+        location_entry.set_placeholder_text(Some("Digite um caminho, ex.: ~/Documentos"));
+        location_entry.set_margin_start(6);
+        location_entry.set_margin_end(6);
+        location_entry.set_margin_top(3);
+        location_entry.set_margin_bottom(3);
+        let path_stack = gtk::Stack::new();
+        path_stack.add_named(&pathbar.widget, "bar");
+        path_stack.add_named(&location_entry, "entry");
+        path_stack.set_vhomogeneous(false);
+
+        // Barra de status: "12 itens, 35,2 GB livres"
+        let status = gtk::Label::new(None);
+        status.set_margin_top(3);
+        status.set_margin_bottom(3);
+        status.set_ellipsize(gtk::pango::EllipsizeMode::End);
+        status.style_context().add_class("dim-label");
+
+        // Painel de pré-visualização à direita (Ícones e Lista, Ctrl+Shift+P).
+        let preview_holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        preview_holder.set_size_request(280, -1);
+        let content_paned = gtk::Paned::new(gtk::Orientation::Horizontal);
+        // Efeito de deslizar ao entrar/voltar de pastas (por cima da pilha).
+        let (slide, slide_overlay) = Slide::new(&stack);
+        content_paned.pack1(&slide_overlay, true, false);
+        content_paned.pack2(&preview_holder, false, false);
+
+        let path_separator = gtk::Separator::new(gtk::Orientation::Horizontal);
+        let status_separator = gtk::Separator::new(gtk::Orientation::Horizontal);
+        // Faixa da Lixeira: Colocar de volta / Esvaziar.
+        let trash_bar = gtk::InfoBar::new();
+        trash_bar.set_message_type(gtk::MessageType::Other);
+        let trash_label = gtk::Label::new(None);
+        trash_label.set_markup("<b>Lixeira</b>");
+        trash_label.set_xalign(0.0);
+        trash_bar.content_area().add(&trash_label);
+        let restore_button = gtk::Button::with_label("Colocar de volta");
+        restore_button.set_action_name(Some("win.restore"));
+        trash_bar.add_action_widget(&restore_button, gtk::ResponseType::None);
+        let empty_button = gtk::Button::with_label("Esvaziar Lixeira…");
+        empty_button.set_action_name(Some("win.empty-trash"));
+        trash_bar.add_action_widget(&empty_button, gtk::ResponseType::None);
+
+        let widget = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        widget.pack_start(&trash_bar, false, false, 0);
+        widget.pack_start(&content_paned, true, true, 0);
+        widget.pack_start(&path_separator, false, false, 0);
+        widget.pack_start(&path_stack, false, false, 0);
+        widget.pack_start(&status_separator, false, false, 0);
+        widget.pack_start(&status, false, false, 0);
+
+        let tab = Rc::new_cyclic(|me| Tab {
+            widget,
+            stack,
+            columns,
+            list,
+            icons,
+            gallery,
+            pathbar,
+            path_stack,
+            location_entry,
+            status,
+            label: gtk::Label::new(None),
+            preview_holder,
+            show_preview: Cell::new(false),
+            preview_pending: Cell::new(false),
+            path_separator,
+            status_separator,
+            trash_bar,
+            slide,
+            slide_pending: Cell::new(false),
+            forced_direction: Cell::new(None),
+            search_view,
+            search: RefCell::new(None),
+            search_query: RefCell::new(String::new()),
+            searching: Cell::new(false),
+            mode: Cell::new(mode),
+            show_hidden: Cell::new(show_hidden),
+            current: RefCell::new(None),
+            back: RefCell::new(Vec::new()),
+            forward: RefCell::new(Vec::new()),
+            expected: RefCell::new(None),
+            state_changed: RefCell::new(None),
+            selection_changed: RefCell::new(None),
+            me: me.clone(),
+        });
+        tab.columns.set_show_hidden(show_hidden);
+        tab.list.set_show_hidden(show_hidden);
+        tab.icons.set_show_hidden(show_hidden);
+        tab.gallery.set_show_hidden(show_hidden);
+        tab.connect_views();
+        tab.setup_location_entry();
+        tab.widget.show_all();
+        tab.stack.set_visible_child_name(mode.id());
+        tab.path_stack.set_visible_child_name("bar");
+        tab.preview_holder.set_no_show_all(true);
+        tab.preview_holder.hide();
+        tab.trash_bar.set_no_show_all(true);
+        tab.trash_bar.hide();
+        tab
+    }
+
+    /// Chamado quando muda algo que a janela mostra (título, Voltar...).
+    pub fn connect_state_changed<F: Fn() + 'static>(&self, f: F) {
+        *self.state_changed.borrow_mut() = Some(Rc::new(f));
+    }
+
+    pub fn connect_selection_changed<F: Fn() + 'static>(&self, f: F) {
+        *self.selection_changed.borrow_mut() = Some(Rc::new(f));
+    }
+
+    fn emit_state_changed(&self) {
+        let cb = self.state_changed.borrow().clone();
+        if let Some(cb) = cb {
+            cb();
+        }
+    }
+
+    fn emit_selection_changed(&self) {
+        self.schedule_preview();
+        let cb = self.selection_changed.borrow().clone();
+        if let Some(cb) = cb {
+            cb();
+        }
+    }
+
+    pub fn current(&self) -> Option<gio::File> {
+        self.current.borrow().clone()
+    }
+
+    pub fn title(&self) -> String {
+        self.current()
+            .map(|d| util::friendly_dir_name(&d))
+            .unwrap_or_else(|| "Colunas".to_string())
+    }
+
+    pub fn can_go_back(&self) -> bool {
+        !self.back.borrow().is_empty()
+    }
+
+    pub fn can_go_forward(&self) -> bool {
+        !self.forward.borrow().is_empty()
+    }
+
+    pub fn mode(&self) -> ViewMode {
+        self.mode.get()
+    }
+
+    fn connect_views(&self) {
+        // Barra de caminho
+        let weak = self.me.clone();
+        self.pathbar.connect_clicked(move |file| {
+            if let Some(this) = weak.upgrade() {
+                this.navigate_to(file, None, true, false);
+            }
+        });
+
+        // Colunas: a pasta atual muda conforme o usuário seleciona pastas.
+        let weak = self.me.clone();
+        self.columns.connect_location_changed(move |dir, count| {
+            if let Some(this) = weak.upgrade() {
+                this.on_view_location(ViewMode::Columns, dir, count);
+            }
+        });
+        let weak = self.me.clone();
+        self.columns.connect_rename_requested(move |file, name| {
+            if let Some(this) = weak.upgrade() {
+                this.rename(file, name);
+            }
+        });
+        let weak = self.me.clone();
+        self.columns.connect_selection_changed(move || {
+            if let Some(this) = weak.upgrade() {
+                this.emit_selection_changed();
+            }
+        });
+
+        // Resultados da busca: abrir uma pasta sai da busca e vai até ela.
+        let weak = self.me.clone();
+        self.search_view.connect_navigate(move |dir, select| {
+            if let Some(this) = weak.upgrade() {
+                this.navigate_to(dir, select, true, false);
+            }
+        });
+        let weak = self.me.clone();
+        self.search_view.connect_rename_requested(move |file, name| {
+            if let Some(this) = weak.upgrade() {
+                this.rename(file, name);
+            }
+        });
+        let weak = self.me.clone();
+        self.search_view.connect_selection_changed(move || {
+            if let Some(this) = weak.upgrade() {
+                this.emit_selection_changed();
+            }
+        });
+
+        // Lista e Ícones
+        for (view, mode) in [
+            (&self.list, ViewMode::List),
+            (&self.icons, ViewMode::Icons),
+            (&self.gallery, ViewMode::Gallery),
+        ] {
+            let weak = self.me.clone();
+            view.connect_loaded(move |dir, count| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_view_location(mode, dir, count);
+                }
+            });
+            let weak = self.me.clone();
+            view.connect_navigate(move |dir, select| {
+                if let Some(this) = weak.upgrade() {
+                    this.navigate_to(dir, select, true, false);
+                }
+            });
+            let weak = self.me.clone();
+            view.connect_rename_requested(move |file, name| {
+                if let Some(this) = weak.upgrade() {
+                    this.rename(file, name);
+                }
+            });
+            let weak = self.me.clone();
+            view.connect_selection_changed(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.emit_selection_changed();
+                }
+            });
+        }
+    }
+
+    fn folder_view(&self, mode: ViewMode) -> Option<&Rc<FolderView>> {
+        match mode {
+            ViewMode::List => Some(&self.list),
+            ViewMode::Icons => Some(&self.icons),
+            ViewMode::Gallery => Some(&self.gallery),
+            ViewMode::Columns => None,
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Navegação e histórico
+    // ------------------------------------------------------------------
+
+    /// Vai para uma pasta.
+    /// - `select`: item a selecionar ao chegar (ex.: ao subir com Ctrl+↑);
+    /// - `record`: guarda a pasta atual no histórico (Voltar);
+    /// - `new_root`: na visualização em colunas, começa as colunas nela.
+    pub fn navigate_to(&self, dir: gio::File, select: Option<String>, record: bool, new_root: bool) {
+        // Deslizar: para dentro de uma pasta vem da direita; para cima, da
+        // esquerda. Saltos sem relação (ex.: pela barra lateral) não animam.
+        let forced = self.forced_direction.take();
+        let direction = forced.or_else(|| {
+            let old = self.current()?;
+            if dir.has_prefix(&old) {
+                Some(Direction::Forward)
+            } else if old.has_prefix(&dir) {
+                Some(Direction::Back)
+            } else {
+                None
+            }
+        });
+        let next_mode = crate::settings::folder_view(&dir.uri())
+            .and_then(|m| ViewMode::from_id(&m))
+            .unwrap_or(self.mode.get());
+        let animate = !self.searching.get()
+            && self.mode.get() != ViewMode::Columns
+            && next_mode != ViewMode::Columns
+            && self.current().map(|c| !c.equal(&dir)).unwrap_or(false);
+        if let (Some(direction), true) = (direction, animate) {
+            self.slide.begin(direction);
+            self.slide_pending.set(true);
+        }
+
+        self.end_search();
+        if record {
+            let current = self.current();
+            if let Some(cur) = current {
+                if !cur.equal(&dir) {
+                    self.back.borrow_mut().push(cur);
+                    self.forward.borrow_mut().clear();
+                }
+            }
+        }
+        // A pasta tem uma visualização própria (escolhida antes)? Usa ela.
+        let saved = crate::settings::folder_view(&dir.uri()).and_then(|m| ViewMode::from_id(&m));
+        // "Recentes" abre em Lista (ordenada pela data).
+        let saved = saved.or_else(|| crate::listing::is_recent(&dir).then_some(ViewMode::List));
+        if let Some(saved) = saved {
+            if saved != self.mode.get() {
+                self.mode.set(saved);
+                self.stack.set_visible_child_name(saved.id());
+            }
+        }
+        *self.expected.borrow_mut() = Some(dir.clone());
+        self.set_current(&dir);
+        self.show_in_view(&dir, select, new_root);
+    }
+
+    pub fn go_back(&self) {
+        let Some(previous) = self.back.borrow_mut().pop() else { return };
+        self.forced_direction.set(Some(Direction::Back));
+        if let Some(cur) = self.current() {
+            self.forward.borrow_mut().push(cur);
+        }
+        self.navigate_to(previous, None, false, false);
+    }
+
+    pub fn go_forward(&self) {
+        let Some(next) = self.forward.borrow_mut().pop() else { return };
+        self.forced_direction.set(Some(Direction::Forward));
+        if let Some(cur) = self.current() {
+            self.back.borrow_mut().push(cur);
+        }
+        self.navigate_to(next, None, false, false);
+    }
+
+    /// Mostra a pasta na visualização ativa.
+    fn show_in_view(&self, dir: &gio::File, select: Option<String>, new_root: bool) {
+        match self.mode.get() {
+            ViewMode::Columns => {
+                let already_there = !new_root
+                    && self.columns.current_dir().map(|d| d.equal(dir)).unwrap_or(false);
+                if already_there {
+                    self.columns.emit_location_changed();
+                } else {
+                    self.columns.show_location(dir, new_root);
+                }
+            }
+            mode => {
+                let view = self.folder_view(mode).expect("lista ou ícones");
+                view.ensure_location(dir, select);
+            }
+        }
+    }
+
+    /// Recebe das visualizações a pasta que está sendo mostrada.
+    fn on_view_location(&self, mode: ViewMode, dir: &gio::File, count: usize) {
+        if mode != self.mode.get() {
+            return; // veio de uma visualização escondida
+        }
+        let expected = self.expected.borrow().clone();
+        match expected {
+            Some(target) if target.equal(dir) => {
+                *self.expected.borrow_mut() = None;
+                // A pasta nova está na tela: hora de deslizar.
+                if self.slide_pending.replace(false) {
+                    self.slide.finish();
+                }
+            }
+            Some(target) if target.has_prefix(dir) => {
+                return; // passo intermediário a caminho do destino
+            }
+            _ => {
+                // O próprio usuário mudou de pasta (ex.: clicou numa coluna).
+                *self.expected.borrow_mut() = None;
+                let current = self.current();
+                let changed = current.as_ref().map(|c| !c.equal(dir)).unwrap_or(true);
+                if changed {
+                    if let Some(cur) = current {
+                        self.back.borrow_mut().push(cur);
+                        self.forward.borrow_mut().clear();
+                    }
+                    self.set_current(dir);
+                }
+            }
+        }
+        update_status(&self.status, dir, count);
+    }
+
+    fn set_current(&self, dir: &gio::File) {
+        *self.current.borrow_mut() = Some(dir.clone());
+        // Memória de pastas da paleta (Ctrl+P).
+        crate::frecency::visited(dir);
+        self.pathbar.set_location(dir);
+        self.label.set_text(&self.title());
+        let in_trash = crate::trash::is_trash(dir);
+        self.trash_bar.set_no_show_all(!in_trash);
+        if in_trash {
+            self.trash_bar.show_all();
+        } else {
+            self.trash_bar.hide();
+        }
+        self.schedule_preview();
+        self.emit_state_changed();
+    }
+
+    // ------------------------------------------------------------------
+    // Painel de pré-visualização e barras
+    // ------------------------------------------------------------------
+
+    pub fn set_show_preview(&self, show: bool) {
+        self.show_preview.set(show);
+        self.columns.set_show_preview(show);
+        self.schedule_preview();
+    }
+
+    /// Mostra ou esconde a barra de caminho e a barra de status.
+    pub fn set_bars_visible(&self, pathbar: bool, statusbar: bool) {
+        self.path_separator.set_visible(pathbar);
+        self.path_stack.set_visible(pathbar);
+        self.status_separator.set_visible(statusbar);
+        self.status.set_visible(statusbar);
+    }
+
+    /// Atualiza o painel depois que a seleção "assenta" (ao segurar uma seta,
+    /// não refaz o painel a cada linha).
+    fn schedule_preview(&self) {
+        if self.preview_pending.replace(true) {
+            return;
+        }
+        let weak = self.me.clone();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(60), move || {
+            if let Some(this) = weak.upgrade() {
+                this.preview_pending.set(false);
+                this.update_preview();
+            }
+        });
+    }
+
+    fn update_preview(&self) {
+        // Nas Colunas o painel é a última coluna; aqui é só para Ícones/Lista.
+        let wanted = self.show_preview.get() && (self.searching.get() || self.mode.get() != ViewMode::Columns);
+        if !wanted {
+            self.preview_holder.hide();
+            return;
+        }
+        for child in self.preview_holder.children() {
+            self.preview_holder.remove(&child);
+        }
+        self.preview_holder.show();
+        let sel = self.selection();
+        match sel.len() {
+            0 => {
+                // Nada selecionado: mostra a própria pasta.
+                let Some(dir) = self.current() else { return };
+                let holder = self.preview_holder.clone();
+                glib::MainContext::default().spawn_local(async move {
+                    if let Ok(info) = dir
+                        .query_info_future(crate::util::PREVIEW_ATTRS, gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT)
+                        .await
+                    {
+                        if holder.children().is_empty() {
+                            let panel = preview::build(&dir, &info);
+                            holder.pack_start(&panel, true, true, 0);
+                            panel.show_all();
+                        }
+                    }
+                });
+            }
+            1 => {
+                let panel = preview::build(&sel[0].file, &sel[0].info);
+                self.preview_holder.pack_start(&panel, true, true, 0);
+                panel.show_all();
+            }
+            _ => {
+                let panel = preview::build_multi(&sel);
+                self.preview_holder.pack_start(&panel, true, true, 0);
+                panel.show_all();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Visualizações e arquivos ocultos
+    // ------------------------------------------------------------------
+
+    pub fn set_mode(&self, mode: ViewMode) {
+        let was_searching = self.searching.get();
+        self.end_search();
+        if self.mode.get() == mode {
+            if was_searching {
+                self.focus();
+                self.emit_state_changed();
+            }
+            return;
+        }
+        self.mode.set(mode);
+        self.stack.set_visible_child_name(mode.id());
+        self.schedule_preview();
+        // Esta pasta passa a abrir sempre nesta visualização.
+        if let Some(dir) = self.current() {
+            crate::settings::set_folder_view(&dir.uri(), mode.id());
+        }
+        if let Some(dir) = self.current() {
+            *self.expected.borrow_mut() = Some(dir.clone());
+            self.show_in_view(&dir, None, false);
+        }
+        self.focus();
+        self.emit_state_changed();
+    }
+
+    pub fn set_show_hidden(&self, show: bool) {
+        if self.show_hidden.replace(show) == show {
+            return;
+        }
+        *self.expected.borrow_mut() = self.current();
+        self.columns.set_show_hidden(show);
+        self.list.set_show_hidden(show);
+        self.icons.set_show_hidden(show);
+        self.gallery.set_show_hidden(show);
+        // A visualização visível é recarregada já; as outras, ao serem abertas.
+        if let Some(view) = self.folder_view(self.mode.get()) {
+            view.reload();
+        }
+    }
+
+    /// Calcular o tamanho das pastas na Lista.
+    pub fn set_folder_sizes(&self, on: bool) {
+        self.list.set_compute_sizes(on);
+    }
+
+    pub fn set_column_width(&self, width: i32) {
+        self.columns.set_default_width(width);
+    }
+
+    pub fn focus(&self) {
+        if self.searching.get() {
+            self.search_view.grab_focus();
+            return;
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.grab_focus(),
+            None => self.columns.grab_focus(),
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Informações para as operações de arquivo
+    // ------------------------------------------------------------------
+
+    /// Pasta onde colar / criar pasta / abrir terminal.
+    pub fn active_dir(&self) -> Option<gio::File> {
+        if self.searching.get() {
+            return None; // nos resultados da busca não há "pasta atual"
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.location(),
+            None => self.columns.active_dir(),
+        }
+    }
+
+    /// Itens selecionados na visualização ativa.
+    pub fn selection(&self) -> Vec<Selected> {
+        if self.searching.get() {
+            return self.search_view.selection();
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.selection(),
+            None => self.columns.selection(),
+        }
+    }
+
+    pub fn start_rename(&self, file: &gio::File) {
+        if self.searching.get() {
+            self.search_view.start_rename(file);
+            return;
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.start_rename(file),
+            None => self.columns.start_rename(file),
+        }
+    }
+
+    /// Atualiza a pasta `dir` e seleciona `names` (ex.: itens colados).
+    pub fn reveal(&self, dir: &gio::File, names: Vec<String>, then_rename: bool) {
+        if self.searching.get() {
+            // Atualiza os resultados (ex.: depois de renomear).
+            let query = self.search_query.borrow().clone();
+            self.search(&query);
+            return;
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.reveal(dir, names, then_rename),
+            None => self.columns.reveal(dir, names, then_rename),
+        }
+    }
+
+    /// Mostra os itens que acabaram de ser criados (se estiverem todos na
+    /// mesma pasta).
+    pub fn reveal_files(&self, files: &[gio::File], then_rename: bool) {
+        let Some(dir) = files.first().and_then(|f| f.parent()) else { return };
+        if files.iter().all(|f| f.parent().map(|p| p.equal(&dir)).unwrap_or(false)) {
+            let names = files.iter().map(util::file_name).collect();
+            self.reveal(&dir, names, then_rename);
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Busca
+    // ------------------------------------------------------------------
+
+    pub fn is_searching(&self) -> bool {
+        self.searching.get()
+    }
+
+    pub fn search_query(&self) -> String {
+        self.search_query.borrow().clone()
+    }
+
+    /// Busca `query` na pasta atual e em todas as subpastas.
+    pub fn search(&self, query: &str) {
+        let query = query.trim().to_string();
+        if query.is_empty() {
+            self.end_search();
+            return;
+        }
+        let Some(root) = self.current() else { return };
+        *self.search_query.borrow_mut() = query.clone();
+        self.searching.set(true);
+        self.stack.set_visible_child_name("search");
+        self.search_view.begin_results();
+        let folder = util::friendly_dir_name(&root);
+
+        let Some(root_path) = root.path() else {
+            *self.search.borrow_mut() = None;
+            self.search_view.finish_results("A busca só funciona em pastas deste computador.");
+            self.status.set_text("");
+            self.emit_state_changed();
+            return;
+        };
+        self.status.set_text(&format!("Buscando “{query}” em “{folder}”…"));
+        *self.search.borrow_mut() = Some(search::start(&root_path, &query, self.show_hidden.get()));
+        self.emit_state_changed();
+
+        // Recolhe os resultados aos poucos, sem travar a interface.
+        let weak = self.me.clone();
+        let waiting: RefCell<std::collections::VecDeque<search::Hit>> = RefCell::new(Default::default());
+        glib::timeout_add_local(std::time::Duration::from_millis(60), move || {
+            let Some(this) = weak.upgrade() else { return glib::ControlFlow::Break };
+            let mut search = this.search.borrow_mut();
+            let Some(job) = search.as_mut() else { return glib::ControlFlow::Break };
+            if *this.search_query.borrow() != query {
+                return glib::ControlFlow::Break; // outra busca começou
+            }
+            let finished = job.is_finished();
+            // Junta o que a busca achou, mas mostra no máximo um lote por vez
+            // para a tela continuar respondendo (mesmo com milhares de itens).
+            while let Ok(batch) = job.receiver.try_recv() {
+                waiting.borrow_mut().extend(batch);
+            }
+            drop(search);
+            let take = waiting.borrow().len().min(RESULTS_PER_TICK);
+            let items: Vec<(gio::File, gio::FileInfo)> = waiting
+                .borrow_mut()
+                .drain(..take)
+                .map(search::Hit::into_item)
+                .collect();
+            let finished = finished && waiting.borrow().is_empty();
+            this.search_view.append_results(&items);
+            let n = this.search_view.result_count();
+            let count = match n {
+                0 => "Nenhum resultado".to_string(),
+                1 => "1 resultado".to_string(),
+                n => format!("{n} resultados"),
+            };
+            if finished {
+                this.search_view.finish_results("Nenhum resultado");
+                this.status.set_text(&format!("{count} para “{query}” em “{folder}” e subpastas"));
+                *this.search.borrow_mut() = None;
+                return glib::ControlFlow::Break;
+            }
+            this.status.set_text(&format!("Buscando… {count}"));
+            glib::ControlFlow::Continue
+        });
+    }
+
+    /// Sai da busca e volta para a visualização normal.
+    pub fn end_search(&self) {
+        if !self.searching.replace(false) {
+            return;
+        }
+        *self.search.borrow_mut() = None;
+        self.search_query.borrow_mut().clear();
+        self.stack.set_visible_child_name(self.mode.get().id());
+        if let Some(dir) = self.current() {
+            *self.expected.borrow_mut() = Some(dir.clone());
+            self.show_in_view(&dir, None, false);
+        }
+        self.emit_state_changed();
+    }
+
+    // ------------------------------------------------------------------
+    // Digitar um caminho (Ctrl+L)
+    // ------------------------------------------------------------------
+
+    pub fn show_location_entry(&self) {
+        let text = self
+            .current()
+            .map(|d| {
+                let name = d.parse_name().to_string();
+                // Mostra a pasta pessoal como "~" (mais curto).
+                let home = glib::home_dir().to_string_lossy().to_string();
+                match name.strip_prefix(&home) {
+                    Some(rest) if rest.is_empty() || rest.starts_with('/') => format!("~{rest}"),
+                    _ => name,
+                }
+            })
+            .unwrap_or_default();
+        self.location_entry.set_text(&text);
+        self.location_entry.style_context().remove_class("error");
+        self.path_stack.set_visible_child_name("entry");
+        self.location_entry.grab_focus();
+        self.location_entry.select_region(0, -1);
+    }
+
+    fn hide_location_entry(&self) {
+        if self.path_stack.visible_child_name().as_deref() == Some("entry") {
+            self.path_stack.set_visible_child_name("bar");
+        }
+    }
+
+    fn setup_location_entry(&self) {
+        // Completa nomes de pastas enquanto digita.
+        let completion = gtk::EntryCompletion::new();
+        let model = gtk::ListStore::new(&[glib::Type::STRING]);
+        completion.set_model(Some(&model));
+        completion.set_text_column(0);
+        completion.set_minimum_key_length(1);
+        completion.set_popup_single_match(false);
+        self.location_entry.set_completion(Some(&completion));
+        self.location_entry.connect_changed(move |entry| {
+            fill_completion(&model, &entry.text());
+        });
+
+        let weak = self.me.clone();
+        self.location_entry.connect_activate(move |entry| {
+            let Some(this) = weak.upgrade() else { return };
+            let file = parse_location(&entry.text());
+            match file.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE) {
+                gio::FileType::Directory => {
+                    this.hide_location_entry();
+                    this.navigate_to(file, None, true, false);
+                    this.focus();
+                }
+                gio::FileType::Unknown => entry.style_context().add_class("error"),
+                _ => {
+                    // Um arquivo: abre a pasta dele com ele selecionado.
+                    if let Some(parent) = file.parent() {
+                        this.hide_location_entry();
+                        this.navigate_to(parent, Some(util::file_name(&file)), true, false);
+                        this.focus();
+                    }
+                }
+            }
+        });
+        let weak = self.me.clone();
+        self.location_entry.connect_key_press_event(move |_, event| {
+            if event.keyval() == gtk::gdk::keys::constants::Escape {
+                if let Some(this) = weak.upgrade() {
+                    this.hide_location_entry();
+                    this.focus();
+                }
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        let weak = self.me.clone();
+        self.location_entry.connect_focus_out_event(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                // Espera um instante: o clique pode ter sido na lista de sugestões.
+                let weak = this.me.clone();
+                glib::timeout_add_local_once(std::time::Duration::from_millis(150), move || {
+                    if let Some(this) = weak.upgrade() {
+                        if !this.location_entry.has_focus() {
+                            this.hide_location_entry();
+                        }
+                    }
+                });
+            }
+            glib::Propagation::Proceed
+        });
+    }
+
+    fn rename(&self, file: gio::File, new_name: String) {
+        let weak = self.me.clone();
+        file_ops::rename(util::parent_window(&self.widget), file, new_name, move |renamed| {
+            if let Some(this) = weak.upgrade() {
+                this.reveal_files(&[renamed], false);
+                this.focus();
+            }
+        });
+    }
+}
+
+fn update_status(label: &gtk::Label, dir: &gio::File, count: usize) {
+    let items = match count {
+        0 => "Nenhum item".to_string(),
+        1 => "1 item".to_string(),
+        n => format!("{n} itens"),
+    };
+    label.set_text(&items);
+
+    let label = label.clone();
+    let dir = dir.clone();
+    glib::MainContext::default().spawn_local(async move {
+        if let Ok(info) = dir
+            .query_filesystem_info_future("filesystem::free", glib::Priority::DEFAULT)
+            .await
+        {
+            if info.has_attribute("filesystem::free") {
+                let free = info.attribute_uint64("filesystem::free");
+                // Só atualiza se o texto ainda for o desta pasta.
+                if label.text() == items {
+                    label.set_text(&format!("{items}, {} livres", util::format_size(free)));
+                }
+            }
+        }
+    });
+}
+
+/// "~/Documentos", "/etc", "sftp://servidor/pasta" → gio::File
+fn parse_location(text: &str) -> gio::File {
+    let text = text.trim();
+    let expanded = if text == "~" {
+        glib::home_dir().to_string_lossy().to_string()
+    } else if let Some(rest) = text.strip_prefix("~/") {
+        glib::home_dir().join(rest).to_string_lossy().to_string()
+    } else {
+        text.to_string()
+    };
+    gio::File::for_parse_name(&expanded)
+}
+
+/// Sugestões de pastas para o que já foi digitado (só pastas locais).
+fn fill_completion(model: &gtk::ListStore, text: &str) {
+    model.clear();
+    let Some(slash) = text.rfind('/') else { return };
+    let typed_dir = &text[..=slash];
+    let dir = parse_location(typed_dir);
+    let Some(path) = dir.path() else { return };
+    let Ok(entries) = std::fs::read_dir(path) else { return };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().is_dir())
+        .map(|e| e.file_name().to_string_lossy().to_string())
+        .filter(|n| !n.starts_with('.'))
+        .collect();
+    names.sort_by(|a, b| util::natural_cmp(a, b));
+    for name in names.into_iter().take(200) {
+        model.insert_with_values(None, &[(0, &format!("{typed_dir}{name}/"))]);
+    }
+}

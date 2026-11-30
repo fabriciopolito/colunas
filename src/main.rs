@@ -1,0 +1,70 @@
+//! Colunas — gerenciador de arquivos com visualização em colunas e a cara
+//! do Linux Mint (GTK3, tema e ícones do sistema).
+
+mod archive;
+mod audio;
+mod batch_rename;
+mod column_view;
+mod compare;
+mod connect_server;
+mod dnd;
+mod file_ops;
+mod item_view;
+mod properties;
+mod provenance;
+mod quicklook;
+mod render;
+mod search;
+mod settings;
+mod folder_view;
+mod frecency;
+mod listing;
+mod palette;
+mod pathbar;
+mod photo_info;
+mod preview;
+mod shelf;
+mod sidebar;
+mod tab;
+mod thumbnails;
+mod transition;
+mod trash;
+mod undo;
+mod util;
+mod window;
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+const APP_ID: &str = "org.colunas.Colunas";
+
+fn main() -> glib::ExitCode {
+    let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::HANDLES_OPEN);
+
+    app.connect_startup(|app| {
+        window::set_accels(app);
+        // Depois de mover, renomear ou apagar algo, a Prateleira confere
+        // se os itens dela ainda estão no lugar.
+        undo::connect_changed(shelf::prune_missing);
+    });
+
+    // Abrir pelo menu: uma janela na pasta pessoal.
+    // Na primeira vez reabre as janelas e abas da última sessão; depois
+    // (ex.: clicar de novo no menu), abre uma janela nova na pasta pessoal.
+    let first = std::cell::Cell::new(true);
+    app.connect_activate(move |app| {
+        if first.replace(false) && window::restore_session(app) {
+            return;
+        }
+        window::build(app, None).present();
+    });
+
+    // Abrir com uma pasta: `colunas ~/Documentos`
+    app.connect_open(|app, files, _hint| {
+        for file in files {
+            window::build(app, Some(file.clone())).present();
+        }
+    });
+
+    app.run()
+}

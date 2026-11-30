@@ -1,0 +1,786 @@
+//! Painel de pré-visualização que aparece na última coluna quando um arquivo
+//! é selecionado: miniatura grande ou trecho de texto, nome,
+//! tipo, tamanho e datas.
+
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib, pango};
+
+use crate::thumbnails;
+use crate::util;
+
+const PREVIEW_SIZE: i32 = 256;
+const TEXT_SNIPPET_BYTES: usize = 32 * 1024;
+const TEXT_SNIPPET_LINES: usize = 400;
+/// Altura do trecho de texto antes da primeira conta de espaço.
+const TEXT_START_HEIGHT: i32 = 240;
+/// O trecho de texto encolhe para as informações caberem, até mais ou
+/// menos duas linhas; abaixo disso o painel inteiro rola.
+const TEXT_MIN_HEIGHT: i32 = 48;
+/// Margens de cima e de baixo do conteúdo do painel.
+const CONTENT_MARGIN: i32 = 18;
+
+/// Cria o painel. Os dados mais lentos (tipo exato, miniatura, texto) são
+/// carregados de forma assíncrona e preenchidos quando chegam.
+pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
+    let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+    scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scrolled.set_shadow_type(gtk::ShadowType::None);
+    scrolled.set_size_request(280, -1);
+    scrolled.set_hexpand(true);
+    scrolled.set_vexpand(true);
+
+    // Fundo igual ao das listas (classe "view" do tema).
+    let background = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    background.style_context().add_class("view");
+    background.set_vexpand(true);
+
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    content.set_margin_top(CONTENT_MARGIN);
+    content.set_margin_bottom(CONTENT_MARGIN);
+    content.set_margin_start(CONTENT_MARGIN);
+    content.set_margin_end(CONTENT_MARGIN);
+    content.set_valign(gtk::Align::Start);
+    background.pack_start(&content, false, false, 0);
+    scrolled.add(&background);
+
+    // Ícone grande (substituído pela miniatura quando houver).
+    let image = gtk::Image::new();
+    match fast_info.icon() {
+        Some(icon) => image.set_from_gicon(&icon, gtk::IconSize::Dialog),
+        None => image.set_from_icon_name(Some("text-x-generic"), gtk::IconSize::Dialog),
+    }
+    image.set_pixel_size(128);
+    image.set_size_request(-1, 160);
+    image.set_halign(gtk::Align::Center);
+    content.pack_start(&image, false, false, 0);
+
+    // Trecho de texto (só aparece para arquivos de texto/código).
+    let text_frame = gtk::Frame::new(None);
+    // Caixa de código do GtkSourceView (a mesma do Xed): pinta a sintaxe
+    // aos poucos, nos momentos livres, sem travar a interface.
+    let text_view = sourceview4::View::new();
+    text_view.set_editable(false);
+    text_view.set_cursor_visible(false);
+    text_view.set_monospace(true);
+    text_view.set_wrap_mode(gtk::WrapMode::WordChar);
+    text_view.set_left_margin(6);
+    text_view.set_right_margin(6);
+    text_view.set_top_margin(6);
+    text_view.set_bottom_margin(6);
+    // A altura acompanha o texto (texto curto = caixa curta) até o limite
+    // do espaço livre, calculado em fit_text_preview(); passando disso, a
+    // caixa ganha rolagem própria.
+    let text_scroll = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+    // "External" na horizontal: a largura mínima da caixa não depende do
+    // texto. (No GTK3, um texto com quebra de linha passa a exigir a
+    // largura que acabou de ter, e isso impedia o painel de voltar ao
+    // tamanho original depois de alargar.)
+    text_scroll.set_policy(gtk::PolicyType::External, gtk::PolicyType::Automatic);
+    text_scroll.set_min_content_width(120);
+    text_scroll.set_propagate_natural_height(true);
+    text_scroll.set_max_content_height(TEXT_START_HEIGHT);
+    text_scroll.add(&text_view);
+    text_frame.add(&text_scroll);
+    text_frame.set_no_show_all(true);
+    content.pack_start(&text_frame, false, false, 0);
+    // Passando o mouse sobre o texto, o painel se alarga para o texto ficar
+    // com até 900 px (ver hover_expand).
+    hover_expand(&text_view, &text_scroll, &text_frame, &scrolled);
+
+    // Refaz a conta quando o painel muda de tamanho ou quando o conteúdo
+    // muda (seções que chegam depois, como "Origem").
+    let pending = std::rc::Rc::new(std::cell::Cell::new(false));
+    let schedule = {
+        let (scrolled, content, frame, text_scroll) =
+            (scrolled.downgrade(), content.downgrade(), text_frame.downgrade(), text_scroll.downgrade());
+        let pending = pending.clone();
+        move || {
+            if pending.replace(true) {
+                return;
+            }
+            let (scrolled, content, frame, text_scroll) =
+                (scrolled.clone(), content.clone(), frame.clone(), text_scroll.clone());
+            let pending = pending.clone();
+            // Fora do size-allocate: mudar tamanhos durante a alocação não vale.
+            glib::idle_add_local_once(move || {
+                pending.set(false);
+                if let (Some(s), Some(c), Some(f), Some(t)) =
+                    (scrolled.upgrade(), content.upgrade(), frame.upgrade(), text_scroll.upgrade())
+                {
+                    fit_text_preview(&s, &c, &f, &t);
+                }
+            });
+        }
+    };
+    let schedule = std::rc::Rc::new(schedule);
+    let sch = schedule.clone();
+    scrolled.connect_size_allocate(move |_, _| sch());
+    let sch = schedule.clone();
+    content.connect_size_allocate(move |_, _| sch());
+
+    // Nome do arquivo.
+    let name_label = gtk::Label::new(None);
+    name_label.set_markup(&format!(
+        "<b>{}</b>",
+        glib::markup_escape_text(fast_info.display_name().as_str())
+    ));
+    name_label.set_line_wrap(true);
+    name_label.set_line_wrap_mode(pango::WrapMode::WordChar);
+    name_label.set_justify(gtk::Justification::Center);
+    name_label.set_max_width_chars(30);
+    name_label.set_selectable(true);
+    name_label.set_margin_top(6);
+    content.pack_start(&name_label, false, false, 0);
+
+    // "Imagem PNG — 2,1 MB"
+    let summary_label = gtk::Label::new(None);
+    summary_label.style_context().add_class("dim-label");
+    summary_label.set_line_wrap(true);
+    summary_label.set_justify(gtk::Justification::Center);
+    summary_label.set_max_width_chars(30);
+    content.pack_start(&summary_label, false, false, 0);
+
+    let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
+    separator.set_margin_top(12);
+    separator.set_margin_bottom(6);
+    content.pack_start(&separator, false, false, 0);
+
+    let info_title = gtk::Label::new(None);
+    info_title.set_markup("<b>Informações</b>");
+    info_title.set_xalign(0.0);
+    content.pack_start(&info_title, false, false, 0);
+
+    let grid = gtk::Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(4);
+    grid.set_margin_top(4);
+    content.pack_start(&grid, false, false, 0);
+
+    let type_value = add_row(&grid, 0, "Tipo");
+    let size_value = add_row(&grid, 1, "Tamanho");
+    let created_value = add_row(&grid, 2, "Criado em");
+    let modified_value = add_row(&grid, 3, "Modificado em");
+
+    // Preenche com os dados rápidos que já temos.
+    let fill = {
+        let summary_label = summary_label.clone();
+        let type_value = type_value.clone();
+        let size_value = size_value.clone();
+        let created_value = created_value.clone();
+        let modified_value = modified_value.clone();
+        move |info: &gio::FileInfo| {
+            let kind = util::type_description(info);
+            type_value.set_text(&kind);
+            if info.file_type() == gio::FileType::Directory {
+                // O "tamanho" de uma pasta no disco não é o do conteúdo.
+                summary_label.set_text(&kind);
+                size_value.set_text("—");
+            } else {
+                let size = util::format_size(info.size().max(0) as u64);
+                summary_label.set_text(&format!("{kind} — {size}"));
+                let bytes = info.size().max(0) as u64;
+                if bytes >= 1000 {
+                    size_value.set_text(&format!("{size} ({} bytes)", group_thousands(bytes)));
+                } else {
+                    size_value.set_text(&size);
+                }
+            }
+            created_value.set_text(
+                &info
+                    .creation_date_time()
+                    .map(|d| util::format_date(&d))
+                    .unwrap_or_else(|| "—".to_string()),
+            );
+            modified_value.set_text(
+                &info
+                    .modification_date_time()
+                    .map(|d| util::format_date(&d))
+                    .unwrap_or_else(|| "—".to_string()),
+            );
+        }
+    };
+    fill(fast_info);
+
+    // Parte assíncrona: informações completas, miniatura e texto.
+    let file = file.clone();
+    let content_box = content.clone();
+    let size_label = size_value.clone();
+    glib::MainContext::default().spawn_local(async move {
+        let info = match file
+            .query_info_future(
+                util::PREVIEW_ATTRS,
+                gio::FileQueryInfoFlags::NONE,
+                glib::Priority::DEFAULT,
+            )
+            .await
+        {
+            Ok(info) => info,
+            Err(_) => return,
+        };
+        fill(&info);
+
+        // De onde veio (site do download) e com quais programas foi aberto.
+        let origin = crate::provenance::rows(&file, &info);
+        if !origin.is_empty() {
+            add_section(&content_box, "Origem", &origin);
+        }
+
+        // Pastas: soma o tamanho do conteúdo em segundo plano.
+        if info.file_type() == gio::FileType::Directory {
+            show_folder_size(&file, &size_label);
+        }
+
+        let content_type = util::content_type(&info).unwrap_or_default();
+
+        // Fotos: dimensões e dados da câmera (EXIF).
+        if content_type.starts_with("image/") {
+            if let Some(path) = file.path() {
+                let rows = gio::spawn_blocking(move || crate::photo_info::read(&path))
+                    .await
+                    .unwrap_or_default();
+                if !rows.is_empty() {
+                    add_section(&content_box, "Detalhes da foto", &rows);
+                }
+            }
+        }
+        // Músicas: player (tocar/pausar, parar, linha do tempo) e etiquetas.
+        if crate::audio::is_audio(&content_type) {
+            crate::audio::attach(&content_box, &image, &file, PREVIEW_SIZE);
+        }
+
+        let is_text =
+            !content_type.is_empty() && gio::content_type_is_a(&content_type, "text/plain");
+
+        if is_text {
+            if let Some(snippet) = read_text_snippet(&file).await {
+                let name = util::file_name(&file);
+                let buffer = highlighted_buffer(&text_view, &name, &content_type);
+                text_view.set_buffer(Some(&buffer));
+                buffer.set_text(&snippet);
+                image.hide();
+                text_frame.set_no_show_all(false);
+                text_frame.show_all();
+                return;
+            }
+        }
+
+        if let Some(pixbuf) =
+            thumbnails::preview_pixbuf(file.clone(), info.clone(), PREVIEW_SIZE).await
+        {
+            image.set_from_pixbuf(Some(&pixbuf));
+            image.set_size_request(-1, -1);
+        }
+    });
+
+    scrolled.upcast()
+}
+
+thread_local! {
+    /// Caixas de texto já preparadas, uma por linguagem (as mais recentes
+    /// primeiro). Preparar uma linguagem custa caro (o PHP, que inclui
+    /// HTML, CSS e JavaScript, leva uns 80 ms); reaproveitando, só o
+    /// primeiro arquivo de cada linguagem paga esse custo.
+    static BUFFERS: std::cell::RefCell<Vec<(String, sourceview4::Buffer)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+const CACHED_LANGUAGES: usize = 6;
+
+/// Caixa de texto com as cores de sintaxe certas para o arquivo. A
+/// linguagem vem do nome e do tipo (PHP, shell, Python, Rust, HTML,
+/// JSON...). Texto comum fica sem cores e sem números de linha.
+fn highlighted_buffer(view: &sourceview4::View, name: &str, content_type: &str) -> sourceview4::Buffer {
+    use sourceview4::prelude::*;
+    let language = sourceview4::LanguageManager::default()
+        .and_then(|m| m.guess_language(Some(name), Some(content_type)))
+        .filter(|l| l.id().map(|id| id != "plain").unwrap_or(true));
+    let is_code = language.is_some();
+    view.set_show_line_numbers(is_code);
+    let key = language.as_ref().and_then(|l| l.id()).map(|id| id.to_string()).unwrap_or_default();
+
+    let cached = BUFFERS.with(|b| {
+        let mut list = b.borrow_mut();
+        let pos = list.iter().position(|(k, _)| *k == key)?;
+        let entry = list.remove(pos);
+        let buffer = entry.1.clone();
+        list.insert(0, entry);
+        Some(buffer)
+    });
+    let buffer = cached.unwrap_or_else(|| {
+        let buffer = sourceview4::Buffer::new(None::<&gtk::TextTagTable>);
+        buffer.set_max_undo_levels(0);
+        buffer.set_highlight_matching_brackets(false);
+        buffer.set_language(language.as_ref());
+        buffer.set_highlight_syntax(is_code);
+        BUFFERS.with(|b| {
+            let mut list = b.borrow_mut();
+            list.insert(0, (key, buffer.clone()));
+            list.truncate(CACHED_LANGUAGES);
+        });
+        buffer
+    });
+    // O esquema pode ter mudado (tema claro/escuro, escolha no Xed).
+    if let Some(scheme) = style_scheme(view) {
+        if buffer.style_scheme().as_ref() != Some(&scheme) {
+            buffer.set_style_scheme(Some(&scheme));
+        }
+    }
+    buffer
+}
+
+/// Esquema de cores: o mesmo escolhido no Xed (Editor de textos do Mint);
+/// se não houver, um claro ou escuro conforme o tema.
+fn style_scheme(view: &sourceview4::View) -> Option<sourceview4::StyleScheme> {
+    use sourceview4::prelude::*;
+    let manager = sourceview4::StyleSchemeManager::default()?;
+    let mut wanted: Vec<String> = Vec::new();
+    // Preferência do Xed, se ele estiver instalado.
+    const XED: &str = "org.x.editor.preferences.editor";
+    if gio::SettingsSchemaSource::default()
+        .and_then(|src| src.lookup(XED, true))
+        .is_some_and(|schema| schema.has_key("scheme"))
+    {
+        wanted.push(gio::Settings::new(XED).string("scheme").to_string());
+    }
+    // Tema escuro: o texto do tema é claro.
+    let fg = view.style_context().color(gtk::StateFlags::NORMAL);
+    let dark = 0.299 * fg.red() + 0.587 * fg.green() + 0.114 * fg.blue() > 0.5;
+    let fallback: &[&str] = if dark {
+        &["Mint-Y-Dark", "mint-y-dark", "oblivion", "cobalt", "solarized-dark"]
+    } else {
+        &["Mint-Y", "mint-y", "classic", "tango", "solarized-light"]
+    };
+    wanted.extend(fallback.iter().map(|s| s.to_string()));
+    wanted.iter().find_map(|id| manager.scheme(id))
+}
+
+// ----------------------------------------------------------------------
+// Alargar o painel ao passar o mouse sobre o texto
+// ----------------------------------------------------------------------
+
+/// Largura que a caixa de texto alcança ao passar o mouse.
+const HOVER_TEXT_WIDTH: i32 = 900;
+/// A lista de arquivos (à esquerda do painel) nunca fica mais estreita que isso.
+const MIN_LIST_WIDTH: i32 = 260;
+/// Duração da animação, em microssegundos.
+const HOVER_DURATION_US: i64 = 180_000;
+
+/// O que foi alargado, para poder voltar.
+enum Expanded {
+    /// Lista/Ícones: o divisor entre a lista e o painel, e a posição dele antes.
+    Paned(glib::WeakRef<gtk::Paned>, i32),
+    /// Colunas: a coluna de pré-visualização, a largura pedida antes e a
+    /// largura que ela ocupava.
+    Column(glib::WeakRef<gtk::Widget>, i32, i32),
+}
+
+thread_local! {
+    static EXPANDED: std::cell::RefCell<Option<Expanded>> = const { std::cell::RefCell::new(None) };
+    /// Animação em andamento (só uma por vez).
+    static ANIMATION: std::cell::RefCell<Option<(gtk::Widget, gtk::TickCallbackId)>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Ao passar o mouse sobre o texto, o painel se alarga suavemente até a
+/// caixa de texto ter 900 px; ao tirar o mouse, volta à largura de antes.
+/// - Lista e Ícones: o divisor entre a lista e o painel desliza para a esquerda.
+/// - Colunas: a coluna de pré-visualização se alarga e a fila rola junto,
+///   para ela continuar inteira à vista.
+///
+/// A chegada do mouse vem da caixa de código e da barra de rolagem (no
+/// GTK3 elas têm janelas próprias, que "escondem" o resto). A saída é
+/// conferida pela posição do ponteiro, a cada 100 ms e só enquanto o
+/// painel está alargado: assim, passar do texto para os números de linha
+/// ou para a barra de rolagem não conta como sair.
+fn hover_expand(
+    view: &sourceview4::View,
+    text_scroll: &gtk::ScrolledWindow,
+    frame: &gtk::Frame,
+    panel: &gtk::ScrolledWindow,
+) {
+    let (f, p) = (frame.downgrade(), panel.downgrade());
+    let on_enter = std::rc::Rc::new(move || {
+        if let (Some(frame), Some(panel)) = (f.upgrade(), p.upgrade()) {
+            if EXPANDED.with(|e| e.borrow().is_none()) {
+                expand_for(&frame, panel.upcast_ref());
+            }
+        }
+    });
+    let sources: Vec<gtk::Widget> = [Some(view.clone().upcast::<gtk::Widget>()), text_scroll.vscrollbar(), text_scroll.hscrollbar()]
+        .into_iter()
+        .flatten()
+        .collect();
+    for widget in sources {
+        let on_enter = on_enter.clone();
+        widget.add_events(gdk::EventMask::ENTER_NOTIFY_MASK);
+        widget.connect_enter_notify_event(move |_, _| {
+            on_enter();
+            glib::Propagation::Proceed
+        });
+    }
+    // A pré-visualização foi trocada com o painel alargado: volta.
+    frame.connect_destroy(|_| collapse());
+}
+
+/// O ponteiro está sobre a caixa de texto?
+fn pointer_inside(frame: &gtk::Frame) -> bool {
+    if !frame.is_mapped() {
+        return false;
+    }
+    let Some(window) = frame.window() else { return false };
+    let Some(pointer) = window.display().default_seat().and_then(|seat| seat.pointer()) else {
+        return false;
+    };
+    let (_, x, y, _) = window.device_position(&pointer);
+    let a = frame.allocation();
+    x >= a.x() && x < a.x() + a.width() && y >= a.y() && y < a.y() + a.height()
+}
+
+/// Enquanto o painel estiver alargado, confere se o mouse ainda está sobre
+/// o texto; quando sair, volta.
+fn watch_pointer(frame: &gtk::Frame) {
+    let f = frame.downgrade();
+    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+        if EXPANDED.with(|e| e.borrow().is_none()) {
+            return glib::ControlFlow::Break;
+        }
+        match f.upgrade() {
+            Some(frame) if pointer_inside(&frame) => glib::ControlFlow::Continue,
+            _ => {
+                collapse();
+                glib::ControlFlow::Break
+            }
+        }
+    });
+}
+
+/// Divisor da Lista/Ícones: o painel fica numa caixa que é o lado direito
+/// de um divisor. (Nas Colunas, o painel fica na fila de colunas.)
+fn preview_paned(panel: &gtk::Widget) -> Option<gtk::Paned> {
+    let holder = panel.parent()?;
+    let paned = holder.parent()?.downcast::<gtk::Paned>().ok()?;
+    (paned.child2().as_ref() == Some(&holder)).then_some(paned)
+}
+
+fn expand_for(frame: &gtk::Frame, panel: &gtk::Widget) {
+    let frame_width = frame.allocated_width();
+    if frame_width <= 1 || frame_width >= HOVER_TEXT_WIDTH {
+        return;
+    }
+    let grow = HOVER_TEXT_WIDTH - frame_width;
+    watch_pointer(frame);
+    // Algo de outra aba ainda alargado: volta primeiro.
+    if EXPANDED.with(|e| e.borrow().is_some()) {
+        collapse();
+    }
+    if let Some(paned) = preview_paned(panel) {
+        let original = paned.position();
+        let target = (original - grow).max(MIN_LIST_WIDTH).min(original);
+        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Paned(paned.downgrade(), original)));
+        let p = paned.clone();
+        animate(paned.upcast_ref(), original, target, move |pos| p.set_position(pos));
+    } else {
+        let (requested, _) = panel.size_request();
+        let width = panel.allocated_width();
+        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Column(panel.downgrade(), requested, width)));
+        let p = panel.clone();
+        animate(panel, width, width + grow, move |w| {
+            p.set_size_request(w, -1);
+            keep_column_in_view(&p);
+        });
+    }
+}
+
+/// Colunas: rola a fila até o fim, para a pré-visualização alargada
+/// continuar inteira à vista.
+fn keep_column_in_view(panel: &gtk::Widget) {
+    if let Some(scroller) = panel
+        .parent()
+        .and_then(|row| row.ancestor(gtk::ScrolledWindow::static_type()))
+        .and_then(|w| w.downcast::<gtk::ScrolledWindow>().ok())
+    {
+        let adj = scroller.hadjustment();
+        adj.set_value(adj.upper() - adj.page_size());
+    }
+}
+
+fn collapse() {
+    let Some(expanded) = EXPANDED.with(|e| e.borrow_mut().take()) else { return };
+    match expanded {
+        Expanded::Paned(paned, original) => {
+            if let Some(paned) = paned.upgrade() {
+                let p = paned.clone();
+                animate(paned.upcast_ref(), paned.position(), original, move |pos| p.set_position(pos));
+            }
+        }
+        Expanded::Column(panel, requested, width) => {
+            let Some(panel) = panel.upgrade() else { return };
+            if panel.parent().is_none() {
+                return; // a pré-visualização já saiu da tela
+            }
+            let p = panel.clone();
+            animate(&panel, panel.allocated_width(), width, move |w| {
+                // No fim, devolve o pedido original (a coluna volta a
+                // ocupar o espaço que sobra, como antes).
+                p.set_size_request(if w == width { requested } else { w }, -1);
+            });
+        }
+    }
+}
+
+/// Vai de `from` até `to` em 180 ms, desacelerando no fim, chamando `apply`
+/// a cada quadro. Com as animações desligadas no Cinnamon, vai direto.
+fn animate(widget: &gtk::Widget, from: i32, to: i32, apply: impl Fn(i32) + 'static) {
+    if let Some((owner, id)) = ANIMATION.with(|a| a.borrow_mut().take()) {
+        if owner.parent().is_some() || owner.is_toplevel() {
+            id.remove();
+        }
+    }
+    let animations = gtk::Settings::default().map(|s| s.is_gtk_enable_animations()).unwrap_or(true);
+    let Some(clock) = widget.frame_clock().filter(|_| animations && from != to) else {
+        apply(to);
+        return;
+    };
+    let start = clock.frame_time();
+    let id = widget.add_tick_callback(move |_, clock| {
+        let t = ((clock.frame_time() - start) as f64 / HOVER_DURATION_US as f64).clamp(0.0, 1.0);
+        let eased = 1.0 - (1.0 - t).powi(3);
+        apply(from + ((to - from) as f64 * eased).round() as i32);
+        if t >= 1.0 {
+            ANIMATION.with(|a| a.borrow_mut().take());
+            glib::ControlFlow::Break
+        } else {
+            glib::ControlFlow::Continue
+        }
+    });
+    ANIMATION.with(|a| *a.borrow_mut() = Some((widget.clone(), id)));
+}
+
+/// Ajusta a altura máxima do trecho de texto ao espaço livre: a altura do
+/// painel menos o que as informações (nome, tamanho, datas, seções extras)
+/// precisam. Assim o texto ocupa o painel e as informações continuam
+/// visíveis logo abaixo dele; com pouco texto, a caixa fica do tamanho do
+/// texto e as informações vêm logo em seguida.
+fn fit_text_preview(
+    panel: &gtk::ScrolledWindow,
+    content: &gtk::Box,
+    frame: &gtk::Frame,
+    text_scroll: &gtk::ScrolledWindow,
+) {
+    if !frame.is_visible() {
+        return;
+    }
+    let width = content.allocated_width();
+    let panel_height = panel.allocated_height();
+    if width <= 1 || panel_height <= 1 {
+        return;
+    }
+    // Altura de tudo menos o trecho de texto, medida pela posição real dos
+    // itens na tela (do topo do primeiro ao fim do último). A estimativa do
+    // GTK3 para a grade de informações sai maior que o desenhado e deixava
+    // um espaço vazio no fim.
+    let mut top = i32::MAX;
+    let mut bottom = i32::MIN;
+    for child in content.children().iter().filter(|c| c.is_visible()) {
+        let a = child.allocation();
+        top = top.min(a.y());
+        bottom = bottom.max(a.y() + a.height());
+    }
+    if top >= bottom {
+        return;
+    }
+    let frame_height = frame.allocated_height();
+    let inner_height = text_scroll.allocated_height();
+    if frame_height <= 1 {
+        return; // ainda não foi desenhado; a conta volta no próximo ajuste
+    }
+    let frame_border = (frame_height - inner_height).max(0);
+    let rest = (bottom - top) - frame_height;
+    let available = panel_height - 2 * CONTENT_MARGIN - rest - frame_border;
+    let max = available.max(TEXT_MIN_HEIGHT);
+    // Só mexe quando muda: evita refazer a conta em laço.
+    if (text_scroll.max_content_height() - max).abs() > 1 {
+        text_scroll.set_max_content_height(max);
+    }
+}
+
+/// Mais uma seção de informações no fim do painel (ex.: "Detalhes da foto").
+pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, String)]) {
+    let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
+    separator.set_margin_top(12);
+    separator.set_margin_bottom(6);
+    content.pack_start(&separator, false, false, 0);
+    let heading = gtk::Label::new(None);
+    heading.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
+    heading.set_xalign(0.0);
+    content.pack_start(&heading, false, false, 0);
+    let grid = gtk::Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(4);
+    grid.set_margin_top(4);
+    for (i, (key, value)) in rows.iter().enumerate() {
+        add_row(&grid, i as i32, key).set_text(value);
+    }
+    content.pack_start(&grid, false, false, 0);
+    content.show_all();
+}
+
+/// "Calculando…" e depois "1,2 GB em 3.456 itens". Para se o painel fechar.
+fn show_folder_size(dir: &gio::File, label: &gtk::Label) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    label.set_text("Calculando…");
+    let cancel = Arc::new(AtomicBool::new(false));
+    let c = cancel.clone();
+    label.connect_destroy(move |_| c.store(true, Ordering::Relaxed));
+    let dir = dir.clone();
+    let label = label.downgrade();
+    glib::MainContext::default().spawn_local(async move {
+        let c = cancel.clone();
+        let result = gio::spawn_blocking(move || crate::listing::folder_size(&dir, &c)).await;
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
+        if let (Ok((bytes, items)), Some(label)) = (result, label.upgrade()) {
+            let items_text = if items == 1 { "1 item".to_string() } else { format!("{} itens", group_thousands(items)) };
+            label.set_text(&format!("{} em {items_text}", util::format_size(bytes)));
+        }
+    });
+}
+
+fn add_row(grid: &gtk::Grid, row: i32, title: &str) -> gtk::Label {
+    let key = gtk::Label::new(Some(title));
+    key.style_context().add_class("dim-label");
+    key.set_xalign(1.0);
+    key.set_valign(gtk::Align::Start);
+    grid.attach(&key, 0, row, 1, 1);
+
+    let value = gtk::Label::new(Some("—"));
+    value.set_xalign(0.0);
+    value.set_hexpand(true);
+    value.set_line_wrap(true);
+    value.set_line_wrap_mode(pango::WrapMode::WordChar);
+    value.set_max_width_chars(28);
+    value.set_selectable(true);
+    grid.attach(&value, 1, row, 1, 1);
+    value
+}
+
+/// 1234567 -> "1.234.567"
+fn group_thousands(n: u64) -> String {
+    let s = n.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// Lê o começo de um arquivo de texto sem travar a interface.
+async fn read_text_snippet(file: &gio::File) -> Option<String> {
+    let stream = file.read_future(glib::Priority::DEFAULT).await.ok()?;
+    let bytes = stream
+        .read_bytes_future(TEXT_SNIPPET_BYTES, glib::Priority::DEFAULT)
+        .await
+        .ok()?;
+    let _ = stream.close_future(glib::Priority::DEFAULT).await;
+
+    let data: &[u8] = &bytes;
+    if data.is_empty() || data.contains(&0) {
+        return None; // parece binário
+    }
+    let text = String::from_utf8_lossy(data);
+    let mut snippet: String = text
+        .lines()
+        .take(TEXT_SNIPPET_LINES)
+        .collect::<Vec<_>>()
+        .join("\n");
+    if data.len() >= TEXT_SNIPPET_BYTES {
+        snippet.push_str("\n…");
+    }
+    Some(snippet)
+}
+
+/// Painel para vários itens selecionados: ícones empilhados,
+/// quantidade e tamanho total.
+pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
+    let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+    scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scrolled.set_shadow_type(gtk::ShadowType::None);
+    scrolled.set_size_request(280, -1);
+    scrolled.set_hexpand(true);
+    scrolled.set_vexpand(true);
+
+    let background = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    background.style_context().add_class("view");
+    background.set_vexpand(true);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    content.set_margin_top(18);
+    content.set_margin_bottom(18);
+    content.set_margin_start(18);
+    content.set_margin_end(18);
+    content.set_valign(gtk::Align::Start);
+    background.pack_start(&content, false, false, 0);
+    scrolled.add(&background);
+
+    // Até 3 ícones, um levemente deslocado sobre o outro.
+    let stack = gtk::Overlay::new();
+    stack.set_halign(gtk::Align::Center);
+    let shown: Vec<_> = items.iter().take(3).collect();
+    let base = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    base.set_size_request(
+        128 + 24 * (shown.len() as i32 - 1),
+        128 + 12 * (shown.len() as i32 - 1),
+    );
+    stack.add(&base);
+    for (i, item) in shown.iter().rev().enumerate() {
+        let image = match item.info.icon() {
+            Some(icon) => gtk::Image::from_gicon(&icon, gtk::IconSize::Dialog),
+            None => gtk::Image::from_icon_name(Some("text-x-generic"), gtk::IconSize::Dialog),
+        };
+        image.set_pixel_size(112);
+        image.set_halign(gtk::Align::Start);
+        image.set_valign(gtk::Align::Start);
+        let offset = (shown.len() - 1 - i) as i32;
+        image.set_margin_start(24 * offset);
+        image.set_margin_top(12 * offset);
+        stack.add_overlay(&image);
+    }
+    content.pack_start(&stack, false, false, 0);
+
+    let title = gtk::Label::new(None);
+    title.set_markup(&format!("<b>{} itens</b>", items.len()));
+    title.set_margin_top(10);
+    content.pack_start(&title, false, false, 0);
+
+    let files: Vec<_> = items.iter().filter(|i| !i.is_dir()).collect();
+    let folders = items.len() - files.len();
+    let bytes: u64 = files.iter().map(|i| i.info.size().max(0) as u64).sum();
+    let mut summary = Vec::new();
+    if !files.is_empty() {
+        summary.push(format!(
+            "{} {} — {}",
+            files.len(),
+            if files.len() == 1 {
+                "arquivo"
+            } else {
+                "arquivos"
+            },
+            util::format_size(bytes)
+        ));
+    }
+    if folders > 0 {
+        summary.push(format!(
+            "{folders} {}",
+            if folders == 1 { "pasta" } else { "pastas" }
+        ));
+    }
+    let detail = gtk::Label::new(Some(&summary.join("\n")));
+    detail.style_context().add_class("dim-label");
+    detail.set_justify(gtk::Justification::Center);
+    content.pack_start(&detail, false, false, 0);
+
+    scrolled.upcast()
+}

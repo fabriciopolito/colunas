@@ -1,0 +1,22 @@
+[package]
+name = "colunas"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+gtk = "0.18"
+gio = { version = "0.18", features = ["v2_74"] }
+glib = "0.18"
+# Cores de sintaxe no preview de código (a mesma biblioteca do Xed)
+sourceview4 = "0.5"
+# Tocar músicas no preview (o motor de som do Mint)
+gstreamer = "0.21"
+gdk-pixbuf = "0.18"
+kamadak-exif = "0.6"
+# Comprimir (zip) e extrair (zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2, .xz)
+zip = { version = "2", default-features = false, features = ["deflate", "deflate64", "bzip2"] }
+tar = "0.4"
+flate2 = "1"
+bzip2 = "0.5"
+xz2 = { version = "0.1", features = ["static"] }

@@ -1,0 +1,320 @@
+# Colunas - Gerenciador de arquivos com visualização em colunas e muito mais
+
+**Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
+Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
+coluna à direita) e respeita a aparência do sistema: tema, ícones e cores do Linux.
+
+Além das colunas, ele tem visualizações em Ícones, Lista e Galeria, abas,
+painel de pré-visualização (fotos, código com cores de sintaxe, músicas),
+pré-visualização rápida com a barra de espaço, paleta de comandos,
+renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
+arquivos, comprimir/extrair e desfazer/refazer.
+
+## Capturas de tela
+
+### Navegação em colunas
+![Navegação em colunas](prints/0_navegacao.png)
+
+### Pré-visualização de código
+![Pré-visualização de código com cores de sintaxe](prints/1_preview_code.png)
+
+### Pré-visualização de textos
+![Pré-visualização de textos](prints/2_preview_textos.png)
+
+### Pré-visualização de imagens
+![Pré-visualização de imagens com dados da foto](prints/3_preview_imagens.png)
+
+### Player de música
+![Player de música no painel de pré-visualização](prints/4_preview_musica.png)
+
+### Comparar pastas
+![Comparar e sincronizar pastas](prints/5_comparar_pastas.png)
+
+### Renomear em lote
+![Renomear vários arquivos a partir de um exemplo](prints/6_renomear_em_lote.png)
+
+### Paleta de comandos
+![Paleta de comandos (Ctrl+P)](prints/7_paleta_comandos.png)
+
+### Prateleira (área temporária)
+![Prateleira para juntar arquivos de pastas diferentes](prints/8_prateleira_area_temporaria.png)
+
+### Conectar a servidor remoto
+![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/9_conectar_servidor_remoto.png)
+
+### Busca
+![Busca na pasta atual e subpastas](prints/10_busca.png)
+
+## Como foi feito
+
+Eu fiz o Colunas com *vibe coding*, com o
+[Claude](https://claude.ai). A ideia, as
+decisões e o jeito de usar são meus: eu escolhi o que entra no programa,
+como cada coisa deve se comportar, os atalhos e os detalhes de aparência, e
+testei tudo no meu dia a dia. O Claude me ajudou a transformar essas ideias
+em código Rust. O resultado é o gerenciador de arquivos que eu sempre quis
+usar no Linux.
+
+## Requisitos
+
+- Linux com GTK3. Feito e testado no **Linux Mint (Cinnamon)**; deve
+  funcionar em outras distribuições baseadas em Debian/Ubuntu.
+- Rust (instalado pelo rustup).
+- Bibliotecas de desenvolvimento do GTK3, GtkSourceView 4 e GStreamer.
+
+## Instalação
+
+### 1. Instalar as dependências (uma vez só)
+
+```bash
+sudo apt update
+sudo apt install build-essential pkg-config libgtk-3-dev libgtksourceview-4-dev libgstreamer1.0-dev curl
+```
+
+Instale o Rust pelo rustup (aceite a opção padrão, “1”):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+source "$HOME/.cargo/env"
+```
+
+Opcional, para extrair 7z, rar e outros formatos:
+
+```bash
+sudo apt install file-roller p7zip-full
+```
+
+### 2. Baixar o código
+
+```bash
+git clone https://github.com/fabriciopolito/colunas.git
+cd colunas
+```
+
+### 3. Compilar e testar
+
+```bash
+cargo run
+```
+
+### 4. Instalar no menu
+
+```bash
+./install.sh
+```
+
+O script compila em modo release, instala o programa em `~/.local/bin/colunas`
+e cria o atalho no menu do Cinnamon (não precisa de `sudo`). Depois, procure
+por **Colunas** no menu ou rode `~/.local/bin/colunas`.
+
+Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo.
+
+### Desinstalar
+
+```bash
+rm ~/.local/bin/colunas ~/.local/share/applications/colunas.desktop
+rm -r ~/.config/colunas   # opcional: apaga as preferências
+```
+
+## Atalhos e comportamentos
+
+### Navegação
+| Ação | Como |
+|---|---|
+| Entrar numa pasta (Colunas) | Clique nela, ou seta → |
+| Voltar para a coluna anterior | Seta ← |
+| Abrir arquivo / entrar na pasta | Duplo clique, Ctrl+↓ ou Ctrl+O |
+| Ir para a pasta pai | Ctrl+↑ |
+| Voltar / Avançar | Alt+← / Alt+→ (ou Ctrl+[ / Ctrl+]) |
+| Digitar um caminho | Ctrl+L (aceita `~/Documentos`) |
+| Selecionar pelo nome | Digite as primeiras letras |
+| Ícones / Lista / Colunas / Galeria | Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4 (cada pasta lembra a sua) |
+| Abrir/fechar pasta dentro da Lista | Clique no triângulo, ou setas → / ← |
+| Abrir pasta numa aba nova | Clique do meio (nas listas, barra lateral e barra de caminho) ou menu de contexto |
+| Conectar a servidor (Windows/SMB, SSH/SFTP, FTP, WebDAV) | Ctrl+K |
+| Mostrar/ocultar arquivos ocultos | Ctrl+Shift+. ou Ctrl+H (os ocultos aparecem esmaecidos) |
+| Ocultar / deixar de ocultar um item | Menu de contexto (usa o arquivo `.hidden`, igual ao Nemo) |
+| Pasta pessoal / Documentos / Downloads / Área de trabalho | Ctrl+Shift+H / Ctrl+Shift+O / Ctrl+Alt+L / Ctrl+Shift+D |
+| Ir para pasta | Ctrl+Shift+G (ou Ctrl+L) |
+| Paleta de comandos: ir para qualquer pasta ou rodar um comando | Ctrl+P (Enter abre aqui, Ctrl+Enter numa aba nova) |
+
+### Arquivos
+| Ação | Como |
+|---|---|
+| Renomear | Enter (o nome fica selecionado sem a extensão) |
+| Renomear vários de uma vez | Selecione os itens e aperte Enter |
+| Comparar pastas | Selecione duas pastas › menu de contexto › Comparar pastas (ou “Comparar com…” numa só) |
+| Mover para a lixeira | Delete ou Ctrl+Backspace (nunca apaga direto) |
+| Copiar / Recortar / Colar | Ctrl+C / Ctrl+X / Ctrl+V (compatível com o Nemo) |
+| Nova pasta | Ctrl+Shift+N |
+| Nova pasta com os itens selecionados | Ctrl+Alt+N |
+| Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z (copiar, mover, renomear, lixeira, nova pasta) |
+| Esvaziar a Lixeira | Ctrl+Shift+Delete (pede confirmação) |
+| Colocar de volta (na Lixeira) | Botão na faixa da Lixeira ou menu de contexto |
+| Duplicar | Ctrl+D (“nome cópia.txt”) |
+| Propriedades | Ctrl+I |
+| Menu de contexto | Botão direito (Abrir, Abrir com…, Renomear, Duplicar, Comprimir, Copiar, Recortar, Colar, Lixeira, Nova pasta, Abrir no terminal, Propriedades) |
+| Pôr na Prateleira | Ctrl+Shift+B, menu de contexto, ou arraste para a Prateleira |
+| Arrastar e soltar | Move no mesmo disco, copia para outro disco. Segure Ctrl para copiar, Shift para mover, Ctrl+Shift para criar atalho |
+
+### Janela
+| Ação | Como |
+|---|---|
+| Pré-visualização rápida | Espaço (as setas trocam o arquivo; Espaço ou Esc fecham) |
+| Buscar na pasta atual e subpastas | Ctrl+F (Esc limpa) |
+| Nova aba / fechar aba | Ctrl+T / Ctrl+W (clique do meio na aba também fecha) |
+| Próxima / anterior aba | Ctrl+PageDown / Ctrl+PageUp |
+| Nova janela | Ctrl+N |
+| Painel de pré-visualização | Ctrl+Shift+P |
+| Barra lateral / de caminho / de status | Ctrl+Alt+S / Ctrl+Alt+P / Ctrl+/ |
+| Mostrar/esconder a Prateleira | Ctrl+Alt+B |
+
+## Recursos
+
+**Recentes** (barra lateral) mostra os arquivos usados ultimamente, os mais
+novos primeiro. O painel de pré-visualização mostra os **dados das fotos**
+(dimensões, câmera, lente, data, exposição, abertura, ISO, local) e o
+**tamanho das pastas**; na Lista, o tamanho das pastas também é calculado
+(desligue em ≡ › Exibir › Calcular tamanho das pastas).
+
+Ao entrar numa pasta (Ícones, Lista e Galeria), o conteúdo novo **desliza**
+da direita; ao voltar, da esquerda. O efeito segue a opção
+“Ativar animações” das Preferências do Cinnamon.
+
+**Paleta de comandos (Ctrl+P).** Digite parte do nome de uma pasta (“notas
+fisc” acha `~/Documentos/Financeiro/2026/Notas fiscais`) ou de um comando
+(“ocultos”, “nova aba”, “galeria”). As pastas que você mais usa e usou por
+último aparecem primeiro; as outras pastas da pasta pessoal também são
+encontradas, mesmo que você nunca as tenha aberto. Termos separados
+precisam aparecer na ordem do caminho, e o último precisa estar no nome da
+pasta. Começando com `/` ou `~`, oferece ir direto para o caminho digitado.
+
+**Prateleira (Ctrl+Alt+B).** Uma bandeja à direita para juntar arquivos de
+pastas diferentes enquanto navega. Arraste arquivos para ela (ou use
+Ctrl+Shift+B); depois arraste-os para o destino, ou abra a pasta de destino e
+clique em **Copiar aqui** ou **Mover aqui** (com itens selecionados na
+Prateleira, só eles vão). Pôr ou tirar algo da Prateleira nunca mexe no
+arquivo. Ela é a mesma em todas as janelas, continua lá depois de fechar o
+Colunas e tira sozinha os itens que foram movidos ou apagados. Duplo clique
+num item mostra ele na pasta; Delete tira da Prateleira.
+
+**Renomear em lote.** Com vários itens selecionados, Enter abre a janela de
+renomear: você renomeia o primeiro como exemplo e o Colunas deduz a regra
+para os outros, mostrando todos os novos nomes antes de aplicar. Exemplos:
+“IMG_4821” → “Praia_4821” troca “IMG” por “Praia” em todos; “IMG_4821” →
+“Praia 01” numera 01, 02, 03…; “relatorio” → “2023 relatorio” põe “2023 ”
+antes de cada nome. Em **Avançado** dá para escrever a regra com as marcas
+`{nome}`, `{n}` (ou `{n:3}` para 001), `{num}` (o número que já está no
+nome), `{data}` e `{hora}` (da foto, ou da modificação), `{camera}` e
+`{pasta}`, e ordenar por nome ou por data. A extensão de cada arquivo é
+mantida, conflitos aparecem com um aviso antes de aplicar, e um único
+Ctrl+Z desfaz tudo.
+
+**De onde veio o arquivo.** O painel de pré-visualização mostra a seção
+**Origem**: o site de onde o arquivo foi baixado, o endereço e a página, e
+com quais programas ele já foi aberto (quantas vezes e quando). O site é
+gravado no arquivo pelo Chrome, Chromium, Brave e Edge (e pelo `wget --xattr`
+e `curl --xattr`); o Firefox nem sempre grava. Em **Downloads**, a Lista
+ganha a coluna **Origem**: clique no título dela para agrupar os downloads
+por site.
+
+**Pré-visualização de código.** Arquivos de texto aparecem no painel com
+as cores de sintaxe do Editor de textos do Mint (Xed) — PHP, shell, Python,
+Rust, JavaScript, HTML, CSS, JSON, SQL, Markdown e muitas outras — e com
+números de linha. O esquema de cores é o mesmo escolhido no Xed (ou um
+claro/escuro conforme o tema). O trecho ocupa o espaço livre do painel, e as
+informações do arquivo ficam logo abaixo dele. Passando o mouse sobre o
+texto, o painel se alarga suavemente até o texto ter 900 px de largura (se
+a janela tiver espaço), e volta ao tamanho de antes quando o mouse sai.
+
+**Músicas.** Arquivos MP3 (e outros formatos de áudio que o sistema toca)
+ganham um player no painel: tocar/pausar, parar (volta ao início), linha do
+tempo para avançar ou voltar e o tempo atual e total. A capa do álbum
+aparece no lugar do ícone e a seção **Música** mostra título, artista,
+álbum, ano e gênero. Com **Exibir › Tocar músicas ao selecionar** ligado,
+a música começa sozinha ao selecionar o arquivo. Só uma toca por vez, e ela
+para ao trocar de arquivo.
+
+**Comprimir e extrair.** “Comprimir em .zip” (menu de contexto ou paleta)
+cria um .zip padrão, com os nomes em UTF-8: acentos aparecem certos em
+qualquer sistema e descompactador. “Extrair aqui” aparece
+quando os itens selecionados são arquivos comprimidos: zip, tar, tar.gz
+(tgz), tar.bz2, tar.xz, .gz, .bz2 e .xz são extraídos pelo próprio Colunas;
+se o conteúdo for um item só, ele vai direto para a pasta, senão vai para
+uma pasta com o nome do arquivo (nada é substituído: se o nome já existir,
+ganha um número). Para 7z, rar e outros, o Colunas usa o Gerenciador de
+compactação do Mint (`sudo apt install file-roller p7zip-full`). As duas
+operações rodam em segundo plano, com barra de progresso e Cancelar, e
+Ctrl+Z manda o resultado para a Lixeira.
+
+**Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
+diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
+sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
+trocar ou para não fazer nada. **Sincronizar…** faz as cópias. Nada é
+apagado: um arquivo que vai ser substituído vai antes para a Lixeira (se não
+der, ele não é substituído).
+
+As pastas se atualizam sozinhas quando algo muda. Nas Colunas, o caminho
+selecionado fica em cinza e só a coluna ativa usa a cor de destaque. Na
+barra lateral, passe o mouse num título para ocultar/mostrar a seção.
+
+## Configurações
+
+O Colunas guarda em `~/.config/colunas/`:
+
+- `colunas.ini` — tamanho da janela, barra lateral, visualização padrão,
+  largura das colunas, painéis visíveis, arquivos ocultos;
+- `pastas.ini` — a visualização escolhida em cada pasta;
+- `sessao.ini` — janelas e abas abertas (reabertas ao iniciar);
+- `frequentes.tsv` — pastas que você abriu, quantas vezes e quando (paleta);
+- `prateleira.txt` — itens da Prateleira.
+
+Pode apagar qualquer um desses arquivos para voltar ao padrão.
+
+## Desempenho
+
+- Os resultados da busca entram em lotes (300 a cada 60 ms) e a ordenação fica
+  suspensa até a busca terminar, então a janela continua respondendo enquanto você digita.
+- A ordenação usa uma chave natural pré-calculada ("foto2" vem antes de "foto10").
+- Miniaturas e tamanhos de pastas são aplicados em lotes, não um por um.
+- Limite conhecido: nas visualizações Ícones e Galeria, pastas com cerca de
+  10 mil itens ainda levam uns 3 segundos para montar a grade.
+
+## Estrutura do projeto
+
+- `src/main.rs` — inicia o aplicativo
+- `src/window.rs` — janela, barra de ferramentas, abas, ações e atalhos
+- `src/tab.rs` — uma aba: visualizações, histórico, busca, Ctrl+L, status
+- `src/sidebar.rs` — Favoritos, Dispositivos, Lixeira
+- `src/column_view.rs` — visualização em colunas
+- `src/folder_view.rs` — visualizações Lista (com triângulos), Ícones e Galeria (e resultados da busca)
+- `src/item_view.rs` — teclas, menu de contexto e renomear (comum às visualizações)
+- `src/pathbar.rs` — barra de caminho clicável
+- `src/preview.rs` — painel de pré-visualização
+- `src/audio.rs` — player de música do painel de pré-visualização
+- `src/quicklook.rs` — pré-visualização rápida (barra de espaço)
+- `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
+- `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
+- `src/compare.rs` — comparar e sincronizar pastas
+- `src/provenance.rs` — de onde veio o arquivo e com o que foi aberto
+- `src/palette.rs` — paleta de comandos (Ctrl+P)
+- `src/frecency.rs` — memória de pastas e índice da pasta pessoal (para a paleta)
+- `src/shelf.rs` — Prateleira
+- `src/search.rs` — busca por nome
+- `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
+- `src/dnd.rs` — arrastar e soltar
+- `src/properties.rs` — janela de propriedades
+- `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf)
+- `src/render.rs` — cores do tema para a seleção cinza, a seta ">" e as miniaturas
+- `src/undo.rs` — desfazer/refazer
+- `src/trash.rs` — Lixeira: colocar de volta e esvaziar
+- `src/transition.rs` — efeito de deslizar ao entrar/voltar de pastas
+- `src/settings.rs` — preferências, visualização por pasta, sessão e servidores recentes
+- `src/photo_info.rs` — dados das fotos (EXIF)
+- `src/connect_server.rs` — Conectar a Servidor
+- `src/listing.rs`, `src/util.rs` — leitura de pastas e funções auxiliares
+- `colunas.desktop` e `install.sh` — atalho no menu e instalação
+
+## Licença
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
