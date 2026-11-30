@@ -85,6 +85,36 @@ fn item(label: &str, action: &str, accel: Option<&str>, icon: &str) -> gio::Menu
     with_icon(item, icon)
 }
 
+
+fn trim_left_margin(menu: &gtk::Menu) {
+    thread_local! {
+        static CSS_READY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    if !CSS_READY.with(|r| r.replace(true)) {
+        let provider = gtk::CssProvider::new();
+        let _ = provider.load_from_data(b"menu.colunas-context menuitem { padding-left: 14px; }");
+        if let Some(screen) = gdk::Screen::default() {
+            gtk::StyleContext::add_provider_for_screen(
+                &screen,
+                &provider,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+    }
+    menu.set_reserve_toggle_size(false);
+    menu.style_context().add_class("colunas-context");
+    // Submenus (como "Abrir com") são menus separados: ajusta cada um também.
+    for child in menu.children() {
+        if let Some(sub) = child
+            .downcast_ref::<gtk::MenuItem>()
+            .and_then(|i| i.submenu())
+            .and_then(|s| s.downcast::<gtk::Menu>().ok())
+        {
+            trim_left_margin(&sub);
+        }
+    }
+}
+
 /// Mostra o menu de contexto. Com itens selecionados, mostra as ações
 /// sobre eles; clicando no vazio, as ações da pasta.
 pub fn popup_context_menu(
@@ -234,6 +264,7 @@ pub fn popup_context_menu(
     }
 
     let popup = gtk::Menu::from_model(&menu);
+    trim_left_margin(&popup);
     popup.set_attach_widget(Some(widget.as_ref()));
     popup.popup_at_pointer(Some(event));
 }
