@@ -41,6 +41,7 @@ const COMMANDS: &[Command] = &[
     Command { label: "Barra lateral", action: "show-sidebar", target: None, icon: "view-left-pane-symbolic", keywords: "mostrar ocultar" },
     Command { label: "Barra de caminho", action: "show-pathbar", target: None, icon: "view-continuous-symbolic", keywords: "mostrar ocultar" },
     Command { label: "Barra de status", action: "show-statusbar", target: None, icon: "view-continuous-symbolic", keywords: "mostrar ocultar" },
+    Command { label: "Ícones no menu de contexto", action: "menu-icons", target: None, icon: "view-list-symbolic", keywords: "icones menu contexto botao direito" },
     Command { label: "Calcular tamanho das pastas", action: "folder-sizes", target: None, icon: "drive-harddisk-symbolic", keywords: "espaco" },
     Command { label: "Ver como ícones", action: "view-mode", target: Some("icons"), icon: "view-grid-symbolic", keywords: "visualizacao exibir" },
     Command { label: "Ver como lista", action: "view-mode", target: Some("list"), icon: "view-list-symbolic", keywords: "visualizacao exibir" },

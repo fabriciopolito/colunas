@@ -264,6 +264,7 @@ pub fn build_with_tabs(
     this.sidebar.widget.set_visible(prefs.show_sidebar);
     this.shelf.widget.set_reveal_child(prefs.show_shelf);
     crate::audio::set_autoplay(prefs.autoplay);
+    crate::item_view::set_menu_icons(prefs.menu_icons);
     let default_mode = ViewMode::from_id(&prefs.view_mode).unwrap_or(ViewMode::Columns);
     for (location, mode) in tabs {
         this.new_tab(location, mode.unwrap_or(default_mode));
@@ -392,6 +393,7 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     let options_section = gio::Menu::new();
     options_section.append(Some("Arquivos ocultos"), Some("win.show-hidden"));
     options_section.append(Some("Calcular tamanho das pastas"), Some("win.folder-sizes"));
+    options_section.append(Some("Ícones no menu de contexto"), Some("win.menu-icons"));
     view_menu.append_section(None, &options_section);
     let section = gio::Menu::new();
     section.append_submenu(Some("Exibir"), &view_menu);
@@ -973,6 +975,8 @@ impl ColunasWindow {
 
         // Tocar músicas ao selecionar (vale a partir da próxima música).
         self.add_toggle("autoplay", |s| &mut s.autoplay, |_, on| crate::audio::set_autoplay(on));
+        // Ícones no menu de contexto (vale a partir do próximo menu aberto).
+        self.add_toggle("menu-icons", |s| &mut s.menu_icons, |_, on| crate::item_view::set_menu_icons(on));
         self.add_toggle("show-shelf", |s| &mut s.show_shelf, |w, on| {
             w.shelf.widget.set_reveal_child(on);
         });

@@ -54,12 +54,35 @@ pub fn handle_operation_keys(widget: &impl IsA<gtk::Widget>, event: &gdk::EventK
     true
 }
 
-fn item(label: &str, action: &str, accel: Option<&str>) -> gio::MenuItem {
+thread_local! {
+    /// Ligado em "Exibir › Ícones no menu de contexto".
+    static MENU_ICONS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Liga ou desliga os ícones no menu de contexto (vale a partir do próximo
+/// menu aberto).
+pub fn set_menu_icons(on: bool) {
+    MENU_ICONS.with(|m| m.set(on));
+}
+
+fn menu_icons() -> bool {
+    MENU_ICONS.with(|m| m.get())
+}
+
+/// Põe o ícone na opção, se o usuário escolheu ver ícones no menu.
+fn with_icon(item: gio::MenuItem, icon: &str) -> gio::MenuItem {
+    if menu_icons() {
+        item.set_icon(&gio::ThemedIcon::new(icon));
+    }
+    item
+}
+
+fn item(label: &str, action: &str, accel: Option<&str>, icon: &str) -> gio::MenuItem {
     let item = gio::MenuItem::new(Some(label), Some(action));
     if let Some(accel) = accel {
         item.set_attribute_value("accel", Some(&accel.to_variant()));
     }
-    item
+    with_icon(item, icon)
 }
 
 /// Mostra o menu de contexto. Com itens selecionados, mostra as ações
@@ -78,29 +101,29 @@ pub fn popup_context_menu(
         // Na Lixeira: "Colocar de volta" e "Esvaziar".
         let section = gio::Menu::new();
         if !selection.is_empty() {
-            section.append_item(&item("Colocar de volta", "win.restore", None));
-            section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete")));
-            section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+            section.append_item(&item("Colocar de volta", "win.restore", None, "edit-undo-symbolic"));
+            section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
+            section.append_item(&item("Propriedades", "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         }
         menu.append_section(None, &section);
         let section = gio::Menu::new();
-        section.append_item(&item("Esvaziar Lixeira…", "win.empty-trash", Some("<Control><Shift>Delete")));
+        section.append_item(&item("Esvaziar Lixeira…", "win.empty-trash", Some("<Control><Shift>Delete"), "user-trash-full-symbolic"));
         menu.append_section(None, &section);
     } else if selection.is_empty() {
         let section = gio::Menu::new();
-        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n")));
+        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
         menu.append_section(None, &section);
         let section = gio::Menu::new();
-        section.append_item(&item("Colar", "win.paste", Some("<Control>v")));
+        section.append_item(&item("Colar", "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
         menu.append_section(None, &section);
         let section = gio::Menu::new();
-        section.append_item(&item("Abrir no terminal", "win.open-terminal", None));
-        section.append_item(&item("Comparar esta pasta com…", "win.compare-folders", None));
-        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+        section.append_item(&item("Abrir no terminal", "win.open-terminal", None, "utilities-terminal-symbolic"));
+        section.append_item(&item("Comparar esta pasta com…", "win.compare-folders", None, "edit-find-replace-symbolic"));
+        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         menu.append_section(None, &section);
     } else {
         let section = gio::Menu::new();
-        section.append_item(&item("Abrir", "win.open", Some("<Control>Down")));
+        section.append_item(&item("Abrir", "win.open", Some("<Control>Down"), "document-open-symbolic"));
         if let [one] = selection {
             if one.is_dir() {
                 let entry = gio::MenuItem::new(Some("Abrir em nova aba"), None);
@@ -108,7 +131,7 @@ pub fn popup_context_menu(
                     Some("win.open-in-new-tab"),
                     Some(&one.file.uri().to_string().to_variant()),
                 );
-                section.append_item(&entry);
+                section.append_item(&with_icon(entry, "tab-new-symbolic"));
             }
         }
 
@@ -136,9 +159,15 @@ pub fn popup_context_menu(
             }
         }
         let other = gio::Menu::new();
-        other.append(Some("Outro aplicativo…"), Some("win.open-with-other"));
+        other.append_item(&with_icon(
+            gio::MenuItem::new(Some("Outro aplicativo…"), Some("win.open-with-other")),
+            "application-x-executable-symbolic",
+        ));
         open_with.append_section(None, &other);
-        section.append_submenu(Some("Abrir com"), &open_with);
+        section.append_item(&with_icon(
+            gio::MenuItem::new_submenu(Some("Abrir com"), &open_with),
+            "system-run-symbolic",
+        ));
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
@@ -147,34 +176,34 @@ pub fn popup_context_menu(
         } else {
             "Renomear…".to_string()
         };
-        section.append_item(&item(&rename_label, "win.rename", Some("Return")));
-        section.append_item(&item("Duplicar", "win.duplicate", Some("<Control>d")));
+        section.append_item(&item(&rename_label, "win.rename", Some("Return"), "document-edit-symbolic"));
+        section.append_item(&item("Duplicar", "win.duplicate", Some("<Control>d"), "edit-copy-symbolic"));
         // "Extrair aqui" quando todos os selecionados são arquivos comprimidos.
         let all_archives = selection
             .iter()
             .all(|s| !s.is_dir() && crate::archive::is_archive_name(&util::file_name(&s.file)));
         if all_archives {
-            section.append_item(&item("Extrair aqui", "win.extract", None));
+            section.append_item(&item("Extrair aqui", "win.extract", None, "package-x-generic-symbolic"));
         }
-        section.append_item(&item("Comprimir em .zip", "win.compress", None));
+        section.append_item(&item("Comprimir em .zip", "win.compress", None, "package-x-generic-symbolic"));
         let dirs = selection.iter().filter(|s| s.is_dir()).count();
         if dirs == selection.len() && dirs == 2 {
-            section.append_item(&item("Comparar pastas", "win.compare-folders", None));
+            section.append_item(&item("Comparar pastas", "win.compare-folders", None, "edit-find-replace-symbolic"));
         } else if dirs == selection.len() && dirs == 1 {
-            section.append_item(&item("Comparar com…", "win.compare-folders", None));
+            section.append_item(&item("Comparar com…", "win.compare-folders", None, "edit-find-replace-symbolic"));
         }
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item("Copiar", "win.copy", Some("<Control>c")));
-        section.append_item(&item("Recortar", "win.cut", Some("<Control>x")));
-        section.append_item(&item("Colar", "win.paste", Some("<Control>v")));
-        section.append_item(&item("Adicionar à Prateleira", "win.add-to-shelf", Some("<Control><Shift>b")));
+        section.append_item(&item("Copiar", "win.copy", Some("<Control>c"), "edit-copy-symbolic"));
+        section.append_item(&item("Recortar", "win.cut", Some("<Control>x"), "edit-cut-symbolic"));
+        section.append_item(&item("Colar", "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        section.append_item(&item("Adicionar à Prateleira", "win.add-to-shelf", Some("<Control><Shift>b"), "user-bookmarks-symbolic"));
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item("Mover para a lixeira", "win.trash", Some("Delete")));
-        section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete")));
+        section.append_item(&item("Mover para a lixeira", "win.trash", Some("Delete"), "user-trash-symbolic"));
+        section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
         // Ocultar com ".hidden" (só em pastas deste computador).
         let local = selection.iter().all(|s| s.file.is_native());
         let hideable = selection
@@ -184,22 +213,23 @@ pub fn popup_context_menu(
             .iter()
             .any(|s| s.info.is_hidden() && !util::file_name(&s.file).starts_with('.'));
         if local && hideable {
-            section.append_item(&item("Ocultar", "win.hide-items", None));
+            section.append_item(&item("Ocultar", "win.hide-items", None, "view-conceal-symbolic"));
         }
         if local && unhideable {
-            section.append_item(&item("Deixar de ocultar", "win.unhide-items", None));
+            section.append_item(&item("Deixar de ocultar", "win.unhide-items", None, "view-reveal-symbolic"));
         }
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n")));
+        section.append_item(&item("Nova pasta", "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
         section.append_item(&item(
             &format!("Nova pasta com seleção ({} {})", selection.len(), if selection.len() == 1 { "item" } else { "itens" }),
             "win.new-folder-with-selection",
             Some("<Control><Alt>n"),
+            "folder-new-symbolic",
         ));
-        section.append_item(&item("Abrir no terminal", "win.open-terminal", None));
-        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
+        section.append_item(&item("Abrir no terminal", "win.open-terminal", None, "utilities-terminal-symbolic"));
+        section.append_item(&item("Propriedades", "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         menu.append_section(None, &section);
     }
 

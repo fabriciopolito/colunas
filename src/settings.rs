@@ -23,6 +23,8 @@ pub struct Settings {
     pub show_shelf: bool,
     /// Tocar músicas ao selecionar (no painel de pré-visualização).
     pub autoplay: bool,
+    /// Mostrar ícones ao lado das opções do menu de contexto.
+    pub menu_icons: bool,
 }
 
 impl Default for Settings {
@@ -42,6 +44,7 @@ impl Default for Settings {
             folder_sizes: true,
             show_shelf: false,
             autoplay: false,
+            menu_icons: true,
         }
     }
 }
@@ -76,6 +79,7 @@ pub fn load() -> Settings {
     s.folder_sizes = flag("tamanho-das-pastas");
     s.show_shelf = file.boolean("exibir", "prateleira").unwrap_or(false);
     s.autoplay = file.boolean("exibir", "tocar-ao-selecionar").unwrap_or(false);
+    s.menu_icons = file.boolean("exibir", "icones-no-menu").unwrap_or(true);
     s
 }
 
@@ -126,6 +130,7 @@ pub fn save(s: &Settings) {
     file.set_boolean("exibir", "tamanho-das-pastas", s.folder_sizes);
     file.set_boolean("exibir", "prateleira", s.show_shelf);
     file.set_boolean("exibir", "tocar-ao-selecionar", s.autoplay);
+    file.set_boolean("exibir", "icones-no-menu", s.menu_icons);
     write(&file);
 }
 
