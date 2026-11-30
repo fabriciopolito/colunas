@@ -59,6 +59,7 @@ const COMMANDS: &[Command] = &[
     Command { label: "Recortar", action: "cut", target: None, icon: "edit-cut-symbolic", keywords: "mover" },
     Command { label: "Colar", action: "paste", target: None, icon: "edit-paste-symbolic", keywords: "" },
     Command { label: "Mover para a lixeira", action: "trash", target: None, icon: "user-trash-symbolic", keywords: "apagar excluir deletar remover" },
+    Command { label: "Excluir permanentemente…", action: "delete", target: None, icon: "edit-delete-symbolic", keywords: "apagar excluir deletar remover definitivo shift" },
     Command { label: "Esvaziar Lixeira…", action: "empty-trash", target: None, icon: "user-trash-full-symbolic", keywords: "apagar limpar" },
     Command { label: "Propriedades", action: "properties", target: None, icon: "document-properties-symbolic", keywords: "informacoes detalhes permissoes" },
     Command { label: "Desfazer", action: "undo", target: None, icon: "edit-undo-symbolic", keywords: "voltar" },

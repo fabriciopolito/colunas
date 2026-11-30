@@ -843,6 +843,11 @@ impl ColunasWindow {
                 .collect();
             file_ops::trash(w.parent(), files, |_| {});
         });
+        self.add_action("delete", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            file_ops::delete_permanently(w.parent(), files, |_| {});
+        });
         self.add_action("duplicate", |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();

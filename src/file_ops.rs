@@ -4,7 +4,8 @@
 //!
 //! As operações demoradas rodam numa thread separada. Se passarem de meio
 //! segundo, aparece uma janelinha de progresso com o botão Cancelar.
-//! Nada é apagado de verdade: excluir sempre manda para a Lixeira.
+//! Excluir (Delete) manda para a Lixeira. Apagar de vez só com Shift+Delete,
+//! e sempre depois de confirmar.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -48,6 +49,8 @@ pub enum JobKind {
     Restore,
     /// Apagar tudo o que está na Lixeira (só depois de confirmar).
     EmptyTrash,
+    /// Apagar permanentemente, sem passar pela Lixeira (só depois de confirmar).
+    Delete,
 }
 
 /// Estado compartilhado entre a thread de trabalho e a interface.
@@ -285,6 +288,7 @@ pub fn run_pairs(
         JobKind::Trash => "Movendo para a Lixeira",
         JobKind::Restore => "Colocando de volta",
         JobKind::EmptyTrash => "Esvaziando a Lixeira",
+        JobKind::Delete => "Excluindo permanentemente",
     };
     let title = format!("{title} {}", count_text(pairs.len()));
     let items = pairs.into_iter().map(|(src, dst)| Item { src, dst, replace: false }).collect();
@@ -318,6 +322,53 @@ pub fn empty_trash(parent: Option<gtk::Window>) {
             let root = gio::File::for_uri("trash:///");
             run_pairs(parent.clone(), JobKind::EmptyTrash, vec![(root.clone(), root)], |_| {});
         }
+    });
+    dialog.show();
+}
+
+/// Apaga permanentemente (Shift+Delete), sem passar pela Lixeira, depois
+/// de pedir confirmação. Não entra no Desfazer: não há como desfazer.
+pub fn delete_permanently(
+    parent: Option<gtk::Window>,
+    files: Vec<gio::File>,
+    on_done: impl FnOnce(Vec<gio::File>) + 'static,
+) {
+    if files.is_empty() {
+        return;
+    }
+    let primary = if let [one] = files.as_slice() {
+        format!("Excluir “{}” permanentemente?", util::file_name(one))
+    } else {
+        format!("Excluir {} itens permanentemente?", files.len())
+    };
+    let dialog = gtk::MessageDialog::new(
+        parent.as_ref(),
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        gtk::MessageType::Warning,
+        gtk::ButtonsType::None,
+        &primary,
+    );
+    dialog.set_secondary_text(Some(
+        "Os itens não vão para a Lixeira: serão apagados de vez.\nEsta ação não pode ser desfeita.",
+    ));
+    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
+    if let Some(button) = dialog.add_button("Excluir", gtk::ResponseType::Accept).downcast_ref::<gtk::Button>() {
+        button.style_context().add_class("destructive-action");
+    }
+    dialog.set_default_response(gtk::ResponseType::Cancel);
+    let pending = RefCell::new(Some((files, on_done)));
+    dialog.connect_response(move |d, response| {
+        d.close();
+        let Some((files, on_done)) = pending.borrow_mut().take() else { return };
+        if response != gtk::ResponseType::Accept {
+            return;
+        }
+        let title = format!("Excluindo {} permanentemente", count_text(files.len()));
+        let items = files
+            .into_iter()
+            .map(|f| Item { dst: f.clone(), src: f, replace: false })
+            .collect();
+        run_job(parent.clone(), title, JobKind::Delete, items, false, Box::new(on_done));
     });
     dialog.show();
 }
@@ -389,7 +440,7 @@ fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec
                 JobKind::Move => Some(Op::Move(pairs.clone())),
                 JobKind::Link => Some(Op::Link(pairs.clone())),
                 JobKind::Trash => Some(Op::Trash(pairs.iter().map(|(s, _)| s.clone()).collect())),
-                JobKind::Restore | JobKind::EmptyTrash => None,
+                JobKind::Restore | JobKind::EmptyTrash | JobKind::Delete => None,
             };
             if let Some(op) = op {
                 undo::record(op);
@@ -662,6 +713,10 @@ fn worker(kind: JobKind, items: Vec<(gio::File, gio::File, bool)>, p: &Progress,
             JobKind::Trash => src.trash(Some(c)),
             JobKind::Restore => crate::trash::restore(&src, c),
             JobKind::EmptyTrash => crate::trash::empty(c),
+            // Itens da Lixeira (trash:///): o gvfs apaga o item inteiro de
+            // uma vez e não deixa mexer no que está dentro dele.
+            JobKind::Delete if crate::trash::is_trash(&src) => src.delete(Some(c)),
+            JobKind::Delete => remove_recursive(&src, c),
         };
         match result {
             Ok(()) => p.results.lock().unwrap().push((src, dst)),
@@ -768,7 +823,9 @@ fn move_item(
     remove_recursive(src, c)
 }
 
-/// Usado só para concluir um "mover" entre discos, depois da cópia completa.
+/// Usado para concluir um "mover" entre discos (depois da cópia completa) e
+/// para o "Excluir permanentemente". Não segue atalhos: apaga o atalho, não
+/// o que ele aponta.
 fn remove_recursive(file: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Error> {
     if file.query_file_type(gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))
         == gio::FileType::Directory

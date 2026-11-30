@@ -22,18 +22,21 @@ impl Selected {
 
 /// Teclas de operação tratadas dentro das listas (e não como atalhos da
 /// janela, para não atrapalhar campos de texto): Enter, Delete,
-/// Ctrl+Backspace, Ctrl+C/X/V e Espaço.
+/// Shift+Delete, Ctrl+Backspace, Ctrl+C/X/V e Espaço.
 pub fn handle_operation_keys(widget: &impl IsA<gtk::Widget>, event: &gdk::EventKey) -> bool {
     use gdk::keys::constants as key;
     let keyval = event.keyval();
     let state = event.state() & gtk::accelerator_get_default_mod_mask();
     let ctrl = state == gdk::ModifierType::CONTROL_MASK;
     let plain = state.is_empty();
+    let shift = state == gdk::ModifierType::SHIFT_MASK;
 
     let action = if plain && (keyval == key::Return || keyval == key::KP_Enter || keyval == key::ISO_Enter) {
         "rename"
     } else if plain && (keyval == key::Delete || keyval == key::KP_Delete) {
         "trash"
+    } else if shift && (keyval == key::Delete || keyval == key::KP_Delete) {
+        "delete"
     } else if ctrl && keyval == key::BackSpace {
         "trash"
     } else if ctrl && (keyval == key::c || keyval == key::C) {
@@ -76,6 +79,7 @@ pub fn popup_context_menu(
         let section = gio::Menu::new();
         if !selection.is_empty() {
             section.append_item(&item("Colocar de volta", "win.restore", None));
+            section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete")));
             section.append_item(&item("Propriedades", "win.properties", Some("<Control>i")));
         }
         menu.append_section(None, &section);
@@ -170,6 +174,7 @@ pub fn popup_context_menu(
 
         let section = gio::Menu::new();
         section.append_item(&item("Mover para a lixeira", "win.trash", Some("Delete")));
+        section.append_item(&item("Excluir permanentemente…", "win.delete", Some("<Shift>Delete")));
         // Ocultar com ".hidden" (só em pastas deste computador).
         let local = selection.iter().all(|s| s.file.is_native());
         let hideable = selection
