@@ -15,6 +15,9 @@ arquivos, comprimir/extrair e desfazer/refazer.
 ### Navegação em colunas
 ![Navegação em colunas](prints/0_navegacao.png)
 
+### Menu de contexto
+![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](prints/0_navegacao_menu_contexto.png)
+
 ### Pré-visualização de código
 ![Pré-visualização de código com cores de sintaxe](prints/1_preview_code.png)
 
@@ -29,6 +32,11 @@ arquivos, comprimir/extrair e desfazer/refazer.
 
 ### Comparar pastas
 ![Comparar e sincronizar pastas](prints/5_comparar_pastas.png)
+
+### Comparar arquivos (diff)
+![Duplo clique num arquivo diferente na comparação de pastas abre o diff](prints/17_diff_1.png)
+
+![Diff lado a lado com as diferenças destacadas](prints/17_diff_2.png)
 
 ### Renomear em lote
 ![Renomear vários arquivos a partir de um exemplo](prints/6_renomear_em_lote.png)
@@ -47,6 +55,12 @@ arquivos, comprimir/extrair e desfazer/refazer.
 ### Busca
 ![Busca na pasta atual e subpastas](prints/10_busca.png)
 
+### Busca avançada
+![Busca com filtros de tipo, tamanho, data de modificação e nome por expressão regular](prints/18_busca_avancada.png)
+
+### Arquivos duplicados
+![Achar arquivos duplicados nas pastas escolhidas](prints/15_duplicados.png)
+
 ### Operações de arquivo
 ![Fila de operações com pausa, reordenação e limite de velocidade](prints/11_operacoes_de_arquivos.png)
 
@@ -55,6 +69,14 @@ arquivos, comprimir/extrair e desfazer/refazer.
 
 ### Janela de conflitos
 ![Escolher entre mesclar, substituir, manter ambos ou pular quando o item já existe](prints/13_janela_de_conflitos.png)
+
+### Somas de verificação
+![MD5, SHA-1 e SHA-256 na janela de propriedades, com campo para conferir o hash publicado](prints/19_somas_de_verificacao.png)
+
+### Interface em inglês
+![Interface em inglês com o menu de contexto](prints/16_interface_ingles1.png)
+
+![Interface em inglês com o menu principal (≡) e o submenu View](prints/16_interface_ingles2.png)
 
 ## Como foi feito
 
