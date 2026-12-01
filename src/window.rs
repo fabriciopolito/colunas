@@ -1051,7 +1051,21 @@ impl ColunasWindow {
         });
         self.shelf.set_handlers(current_dir, reveal.clone());
         // Histórico de operações: "Mostrar na pasta" abre nesta janela.
-        self.add_action("show-history", move |w| crate::history::show(w.parent(), reveal.clone()));
+        let r = reveal.clone();
+        self.add_action("show-history", move |w| crate::history::show(w.parent(), r.clone()));
+        // Achar duplicados: nas pastas selecionadas ou, sem seleção, na
+        // pasta aberta. Duplo clique numa cópia mostra ela nesta janela.
+        self.add_action("find-duplicates", move |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let mut roots: Vec<gio::File> = tab.selection().into_iter().filter(|s| s.is_dir()).map(|s| s.file).collect();
+            if roots.is_empty() {
+                roots.extend(tab.active_dir().or_else(|| tab.current()));
+            }
+            if roots.is_empty() {
+                return;
+            }
+            crate::duplicates::show(w.parent().as_ref(), roots, reveal.clone());
+        });
 
         // Tocar músicas ao selecionar (vale a partir da próxima música).
         self.add_toggle("autoplay", |s| &mut s.autoplay, |_, on| crate::audio::set_autoplay(on));

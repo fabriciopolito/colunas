@@ -149,6 +149,7 @@ pub fn popup_context_menu(
         let section = gio::Menu::new();
         section.append_item(&item("Abrir no terminal", "win.open-terminal", None, "utilities-terminal-symbolic"));
         section.append_item(&item("Comparar esta pasta com…", "win.compare-folders", None, "edit-find-replace-symbolic"));
+        section.append_item(&item("Achar duplicados nesta pasta…", "win.find-duplicates", None, "edit-copy-symbolic"));
         section.append_item(&item("Propriedades", "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         menu.append_section(None, &section);
     } else {
@@ -221,7 +222,11 @@ pub fn popup_context_menu(
             section.append_item(&item("Comparar pastas", "win.compare-folders", None, "edit-find-replace-symbolic"));
         } else if dirs == selection.len() && dirs == 1 {
             section.append_item(&item("Comparar com…", "win.compare-folders", None, "edit-find-replace-symbolic"));
-        } else if dirs == 0 && selection.len() == 2 {
+        }
+        if dirs > 0 && dirs == selection.len() {
+            section.append_item(&item("Achar duplicados…", "win.find-duplicates", None, "edit-copy-symbolic"));
+        }
+        if dirs == 0 && selection.len() == 2 {
             section.append_item(&item("Comparar arquivos", "win.compare-files", None, "edit-find-replace-symbolic"));
         } else if dirs == 0 && selection.len() == 1 {
             section.append_item(&item("Comparar com…", "win.compare-files", None, "edit-find-replace-symbolic"));

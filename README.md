@@ -332,6 +332,20 @@ maiores que 20 MB não são mostrados: o Colunas só diz se são idênticos.
 Para editar e juntar as mudanças, se o Meld estiver instalado
 (`sudo apt install meld`), aparece o botão **Abrir no Meld**.
 
+**Achar duplicados.** Menu de contexto numa ou mais pastas › **Achar
+duplicados…** (no fundo da pasta: “Achar duplicados nesta pasta…”; também
+pela paleta). Acha arquivos com conteúdo idêntico, byte a byte: primeiro
+pelo tamanho, depois pelo começo e pelo fim de cada arquivo e, por último,
+pelo conteúdo inteiro (SHA-256), com andamento e Cancelar. Links físicos
+(o mesmo arquivo com dois nomes) não contam, porque apagar um não libera
+espaço. Os grupos vêm ordenados pelo espaço que liberam. **Nada vem
+marcado**: marque à mão as cópias que quer apagar ou escolha uma regra
+(manter o mais antigo, o mais novo ou os que estão numa pasta) e clique em
+**Aplicar**. Nunca dá para marcar todas as cópias de um grupo. Os marcados
+vão para a **Lixeira**, depois de confirmar (e Ctrl+Z desfaz). Duplo clique
+mostra a cópia na pasta; Espaço abre a pré-visualização rápida. Fotos
+apenas parecidas (redimensionadas, salvas de novo) não são achadas.
+
 **Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
 diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
 sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
@@ -383,6 +397,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas
 - `src/file_diff.rs` — comparar dois arquivos de texto, lado a lado
+- `src/duplicates.rs` — achar arquivos duplicados e escolher o que vai para a Lixeira
 - `src/provenance.rs` — de onde veio o arquivo e com o que foi aberto
 - `src/palette.rs` — paleta de comandos (Ctrl+P)
 - `src/frecency.rs` — memória de pastas e índice da pasta pessoal (para a paleta)
