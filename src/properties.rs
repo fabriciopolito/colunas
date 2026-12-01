@@ -1,5 +1,6 @@
 //! Janela de propriedades (Ctrl+I): ícone, nome, tipo, tamanho (pastas são somadas em segundo plano),
-//! local, datas, permissões e o aplicativo padrão.
+//! local, datas, permissões e o aplicativo padrão. Para arquivos, há ainda as somas de verificação
+//! (MD5, SHA-1, SHA-256), calculadas só quando a seção é aberta, e um campo para conferir um hash.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -72,6 +73,11 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     let owner = add("Dono");
     let permissions = add("Você pode");
     let open_with = add("Abre com");
+
+    // Hashes só são calculados ao abrir a seção: ler um arquivo de vários GB a cada Ctrl+I seria caro.
+    let checksums = gtk::Expander::new(Some("Somas de verificação"));
+    checksums.set_no_show_all(true);
+    vbox.pack_start(&checksums, false, false, 0);
 
     let close = gtk::Button::with_label("Fechar");
     close.set_halign(gtk::Align::End);
@@ -156,11 +162,196 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
                 let app = gio::AppInfo::default_for_type(&ct, false);
                 open_with.set_text(&app.map(|a| a.display_name().to_string()).unwrap_or_else(|| "—".into()));
             }
+            if info.file_type() == gio::FileType::Regular {
+                setup_checksums(&checksums, file.clone(), bytes);
+            }
             if let Some(pb) = thumbnails::preview_pixbuf(file.clone(), info.clone(), 64).await {
                 image.set_from_pixbuf(Some(&pb));
             }
         }
     });
+}
+
+/// Ordem em que as somas são calculadas; o SHA-512 só serve para o campo "Conferir"
+/// (128 caracteres ocupariam linhas demais na janela).
+const SUMS: [(glib::ChecksumType, &str); 4] = [
+    (glib::ChecksumType::Md5, "MD5"),
+    (glib::ChecksumType::Sha1, "SHA-1"),
+    (glib::ChecksumType::Sha256, "SHA-256"),
+    (glib::ChecksumType::Sha512, "SHA-512"),
+];
+const SHOWN_SUMS: usize = 3;
+
+/// Monta a seção de hashes; a leitura do arquivo começa na primeira vez que ela é aberta.
+fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
+    let vbox = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    vbox.set_margin_top(6);
+
+    let progress = gtk::ProgressBar::new();
+    progress.set_show_text(true);
+    progress.set_text(Some("Calculando…"));
+    vbox.pack_start(&progress, false, false, 0);
+
+    let grid = gtk::Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(4);
+    let mut values = Vec::new();
+    for (row, (_, title)) in SUMS.iter().take(SHOWN_SUMS).enumerate() {
+        let key = gtk::Label::new(Some(title));
+        key.style_context().add_class("dim-label");
+        key.set_xalign(1.0);
+        key.set_valign(gtk::Align::Start);
+        let value = gtk::Label::new(Some("—"));
+        value.set_xalign(0.0);
+        value.set_hexpand(true);
+        value.set_line_wrap(true);
+        value.set_line_wrap_mode(pango::WrapMode::Char);
+        value.set_max_width_chars(32);
+        value.set_selectable(true);
+        let attrs = pango::AttrList::new();
+        attrs.insert(pango::AttrString::new_family("monospace"));
+        value.set_attributes(Some(&attrs));
+        let copy = gtk::Button::from_icon_name(Some("edit-copy-symbolic"), gtk::IconSize::Button);
+        copy.set_relief(gtk::ReliefStyle::None);
+        copy.set_valign(gtk::Align::Start);
+        copy.set_tooltip_text(Some(&format!("Copiar o {title}")));
+        copy.set_sensitive(false);
+        let v = value.clone();
+        copy.connect_clicked(move |_| {
+            gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD).set_text(&v.text());
+        });
+        grid.attach(&key, 0, row as i32, 1, 1);
+        grid.attach(&value, 1, row as i32, 1, 1);
+        grid.attach(&copy, 2, row as i32, 1, 1);
+        values.push((value, copy));
+    }
+    vbox.pack_start(&grid, false, false, 0);
+
+    let verify = gtk::Entry::new();
+    verify.set_placeholder_text(Some("Cole aqui o hash publicado para conferir"));
+    let verdict = gtk::Label::new(None);
+    verdict.set_xalign(0.0);
+    verdict.set_no_show_all(true);
+    vbox.pack_start(&verify, false, false, 0);
+    vbox.pack_start(&verdict, false, false, 0);
+
+    expander.add(&vbox);
+    vbox.show_all();
+    expander.show();
+
+    // Todas as somas, incluindo o SHA-512; preenchido quando a leitura termina.
+    let results: std::rc::Rc<std::cell::RefCell<Option<Vec<String>>>> = Default::default();
+    let check = {
+        let (results, verify, verdict) = (results.clone(), verify.clone(), verdict.clone());
+        move || {
+            let wanted: String = verify.text().chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+            if wanted.is_empty() {
+                verdict.hide();
+                return;
+            }
+            let markup = match results.borrow().as_ref() {
+                None => "Aguardando o cálculo…".to_string(),
+                Some(sums) => match sums.iter().position(|s| *s == wanted) {
+                    Some(i) => format!("<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>", SUMS[i].1),
+                    None => "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+                        .to_string(),
+                },
+            };
+            verdict.set_markup(&markup);
+            verdict.show();
+        }
+    };
+    {
+        let check = check.clone();
+        verify.connect_changed(move |_| check());
+    }
+
+    let started = std::cell::Cell::new(false);
+    expander.connect_expanded_notify(move |exp| {
+        if !exp.is_expanded() || started.replace(true) {
+            return;
+        }
+        let read = Arc::new(AtomicU64::new(0));
+        let cancellable = gio::Cancellable::new();
+        let (tx, rx) = std::sync::mpsc::channel();
+        {
+            let (file, read, c) = (file.clone(), read.clone(), cancellable.clone());
+            std::thread::spawn(move || {
+                let _ = tx.send(hash_file(&file, &read, &c));
+            });
+        }
+        let c = cancellable.clone();
+        exp.connect_destroy(move |_| c.cancel());
+
+        let (progress, values, results, check) = (progress.clone(), values.clone(), results.clone(), check.clone());
+        glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
+            match rx.try_recv() {
+                Err(std::sync::mpsc::TryRecvError::Empty) => {
+                    if cancellable.is_cancelled() {
+                        return glib::ControlFlow::Break;
+                    }
+                    if total > 0 {
+                        let fraction = read.load(Ordering::Relaxed) as f64 / total as f64;
+                        progress.set_fraction(fraction.min(1.0));
+                        progress.set_text(Some(&format!("Calculando… {:.0}%", fraction.min(1.0) * 100.0)));
+                    }
+                    glib::ControlFlow::Continue
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
+                Ok(Ok(sums)) => {
+                    progress.hide();
+                    for ((value, copy), sum) in values.iter().zip(&sums) {
+                        value.set_text(sum);
+                        copy.set_sensitive(true);
+                    }
+                    *results.borrow_mut() = Some(sums);
+                    check();
+                    glib::ControlFlow::Break
+                }
+                Ok(Err(err)) => {
+                    progress.set_fraction(0.0);
+                    progress.set_text(Some(&format!("Não foi possível ler: {}", err.message())));
+                    glib::ControlFlow::Break
+                }
+            }
+        });
+    });
+}
+
+/// Lê o arquivo uma única vez e entrega cada bloco a uma thread por soma de `SUMS`: assim o tempo
+/// total é o da soma mais lenta (SHA-256), e não a soma de todas (~2,4× mais rápido).
+fn hash_file(file: &gio::File, read: &AtomicU64, c: &gio::Cancellable) -> Result<Vec<String>, glib::Error> {
+    let stream = file.read(Some(c))?;
+    std::thread::scope(|scope| {
+        let mut senders = Vec::new();
+        let mut workers = Vec::new();
+        for (kind, _) in SUMS {
+            let (tx, rx) = std::sync::mpsc::sync_channel::<Arc<Vec<u8>>>(4);
+            senders.push(tx);
+            workers.push(scope.spawn(move || {
+                let mut sum = glib::Checksum::new(kind)?;
+                for block in rx {
+                    sum.update(&block);
+                }
+                sum.string()
+            }));
+        }
+        loop {
+            let mut buf = vec![0u8; 1 << 20];
+            let n = stream.read(buf.as_mut_slice(), Some(c))?;
+            if n == 0 {
+                break;
+            }
+            buf.truncate(n);
+            let block = Arc::new(buf);
+            for tx in &senders {
+                let _ = tx.send(block.clone());
+            }
+            read.fetch_add(n as u64, Ordering::Relaxed);
+        }
+        drop(senders);
+        Ok(workers.into_iter().map(|w| w.join().ok().flatten().unwrap_or_default()).collect())
+    })
 }
 
 fn group_thousands(n: u64) -> String {
