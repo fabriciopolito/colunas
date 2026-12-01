@@ -524,6 +524,19 @@ impl Tab {
         self.status.set_visible(statusbar);
     }
 
+    /// Altura das barras de baixo (caminho e status), da linha de cima delas
+    /// até o fim da aba; 0 se as duas estiverem escondidas.
+    pub fn bottom_bars_height(&self) -> i32 {
+        let top = [&self.path_separator, &self.status_separator]
+            .into_iter()
+            .filter(|s| s.is_visible())
+            .find_map(|s| s.translate_coordinates(&self.widget, 0, 0));
+        match top {
+            Some((_, y)) => (self.widget.allocated_height() - y).max(0),
+            None => 0,
+        }
+    }
+
     /// Atualiza o painel depois que a seleção "assenta" (ao segurar uma seta,
     /// não refaz o painel a cada linha).
     fn schedule_preview(&self) {

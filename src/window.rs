@@ -236,6 +236,7 @@ pub fn build_with_tabs(
             glib::idle_add_local_once(move || {
                 if let Some(this) = weak.upgrade() {
                     this.sync_toolbar();
+                    this.sync_shelf_footer();
                 }
             });
         }
@@ -430,6 +431,14 @@ impl ColunasWindow {
         Some(self.window.clone().upcast())
     }
 
+    /// Deixa a linha do rodapé da Prateleira na altura da linha da barra
+    /// de caminho da aba atual.
+    fn sync_shelf_footer(&self) {
+        if let Some(tab) = self.current_tab() {
+            self.shelf.set_footer_height(tab.bottom_bars_height());
+        }
+    }
+
     pub fn current_tab(&self) -> Option<Rc<Tab>> {
         let page = self.notebook.current_page()?;
         let widget = self.notebook.nth_page(Some(page))?;
@@ -448,6 +457,14 @@ impl ColunasWindow {
             tab.set_bars_visible(prefs.show_pathbar, prefs.show_statusbar);
             tab.set_folder_sizes(prefs.folder_sizes);
         }
+
+        // O rodapé da Prateleira acompanha a altura das barras de baixo.
+        let weak = self.me.clone();
+        tab.widget.connect_size_allocate(move |_, _| {
+            if let Some(this) = weak.upgrade() {
+                this.sync_shelf_footer();
+            }
+        });
 
         let weak = self.me.clone();
         tab.connect_state_changed(move || {

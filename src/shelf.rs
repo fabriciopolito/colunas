@@ -186,6 +186,8 @@ pub struct ShelfPanel {
     copy_button: gtk::Button,
     move_button: gtk::Button,
     clear_button: gtk::Button,
+    /// Parte de baixo do rodapé (sem a linha), para igualar a altura.
+    footer_body: gtk::Box,
     /// Arquivo de cada linha, na ordem da lista.
     rows: RefCell<Vec<gio::File>>,
     current_dir: RefCell<Option<DirFn>>,
@@ -230,7 +232,7 @@ impl ShelfPanel {
         ));
         empty_text.set_line_wrap(true);
         empty_text.set_justify(gtk::Justification::Center);
-        empty_text.set_max_width_chars(24);
+        empty_text.set_max_width_chars(32);
         empty_text.style_context().add_class("dim-label");
         let empty = gtk::Box::new(gtk::Orientation::Vertical, 12);
         empty.set_valign(gtk::Align::Center);
@@ -264,16 +266,35 @@ impl ShelfPanel {
         buttons.style_context().add_class("linked");
         buttons.pack_start(&copy_button, true, true, 0);
         buttons.pack_start(&move_button, true, true, 0);
-        let actions = gtk::ActionBar::new();
-        actions.pack_start(&buttons);
-        actions.pack_end(&clear_button);
+        // Rodapé sem fundo próprio: a linha de cima dele fica na mesma altura
+        // da linha da barra de caminho (ver `set_footer_height`), e as duas
+        // parecem uma barra só.
+        let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        actions.style_context().add_class("colunas-shelf-footer");
+        actions.set_margin_start(8);
+        actions.set_margin_end(8);
+        buttons.set_valign(gtk::Align::Center);
+        clear_button.set_valign(gtk::Align::Center);
+        clear_button.set_relief(gtk::ReliefStyle::None);
+        actions.pack_start(&buttons, true, true, 0);
+        actions.pack_end(&clear_button, false, false, 0);
+        let provider = gtk::CssProvider::new();
+        let _ = provider.load_from_data(
+            b".colunas-shelf-footer button { min-height: 22px; padding-top: 1px; padding-bottom: 1px; }",
+        );
+        for b in [&copy_button, &move_button, &clear_button] {
+            b.style_context().add_provider(&provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
+        let footer = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        footer.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
+        footer.pack_start(&actions, true, true, 0);
 
         let column = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        column.set_size_request(240, -1);
+        column.set_size_request(320, -1);
         column.pack_start(&header, false, false, 0);
         column.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
         column.pack_start(&stack, true, true, 0);
-        column.pack_start(&actions, false, false, 0);
+        column.pack_start(&footer, false, false, 0);
 
         let outer = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         outer.pack_start(&gtk::Separator::new(gtk::Orientation::Vertical), false, false, 0);
@@ -291,6 +312,7 @@ impl ShelfPanel {
             copy_button,
             move_button,
             clear_button,
+            footer_body: actions,
             rows: RefCell::new(Vec::new()),
             current_dir: RefCell::new(None),
             reveal: RefCell::new(None),
@@ -314,6 +336,15 @@ impl ShelfPanel {
     pub fn set_handlers(&self, current_dir: DirFn, reveal: RevealFn) {
         *self.current_dir.borrow_mut() = Some(current_dir);
         *self.reveal.borrow_mut() = Some(reveal);
+    }
+
+    /// Iguala o rodapé às barras de baixo da aba (`height` vai da linha de
+    /// cima delas até o fim; 0 quando estão escondidas).
+    pub fn set_footer_height(&self, height: i32) {
+        let h = if height > 1 { height - 1 } else { -1 };
+        if self.footer_body.size_request().1 != h {
+            self.footer_body.set_size_request(-1, h);
+        }
     }
 
     fn connect_signals(&self, drop_area: &gtk::Box) {
