@@ -47,6 +47,19 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     grid.set_row_spacing(6);
     vbox.pack_start(&grid, false, false, 0);
 
+    // Hashes só são calculados ao abrir a seção: ler um arquivo de vários GB a cada Ctrl+I seria caro.
+    let checksums = gtk::Expander::new(Some(tr!("Somas de verificação")));
+
+    // Botão discreto no canto do cabeçalho que copia tudo o que a janela mostra.
+    let copy = {
+        let (name, grid, checksums) = (name.downgrade(), grid.downgrade(), checksums.downgrade());
+        crate::preview::copy_button(move || {
+            Some(info_text(&name.upgrade()?, &grid.upgrade()?, &checksums.upgrade()?))
+        })
+    };
+    copy.set_valign(gtk::Align::Start);
+    header.pack_end(&copy, false, false, 0);
+
     let mut row = 0;
     let mut add = |title: &str| {
         let key = gtk::Label::new(Some(title));
@@ -74,8 +87,6 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     let permissions = add(tr!("Você pode"));
     let open_with = add(tr!("Abre com"));
 
-    // Hashes só são calculados ao abrir a seção: ler um arquivo de vários GB a cada Ctrl+I seria caro.
-    let checksums = gtk::Expander::new(Some(tr!("Somas de verificação")));
     checksums.set_no_show_all(true);
     vbox.pack_start(&checksums, false, false, 0);
 
@@ -170,6 +181,27 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
             }
         }
     });
+}
+
+/// Texto copiado pelo botão do cabeçalho: nome, uma linha "Chave: valor" por
+/// informação e, se já calculadas, as somas de verificação.
+fn info_text(name: &gtk::Label, grid: &gtk::Grid, checksums: &gtk::Expander) -> String {
+    let mut out = name.text().to_string();
+    crate::preview::push_grid_rows(&mut out, grid);
+    let sums_grid = checksums
+        .child()
+        .and_then(|c| c.downcast::<gtk::Box>().ok())
+        .and_then(|b| b.children().into_iter().find_map(|w| w.downcast::<gtk::Grid>().ok()));
+    if let Some(sums_grid) = sums_grid {
+        let mut sums = String::new();
+        crate::preview::push_grid_rows(&mut sums, &sums_grid);
+        // Antes do cálculo terminar, os valores ainda são "—".
+        if !sums.contains(": —") {
+            out.push_str(&format!("\n\n{}{sums}", checksums.label().unwrap_or_default()));
+        }
+    }
+    out.push('\n');
+    out
 }
 
 /// Ordem em que as somas são calculadas; o SHA-512 só serve para o campo "Conferir"

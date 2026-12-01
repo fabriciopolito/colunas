@@ -747,18 +747,27 @@ const HEADING_NAME: &str = "preview-section-heading";
 /// da foto"...) como texto e põe na área de transferência. O texto é
 /// montado na hora do clique, então inclui as seções que chegaram depois.
 fn copy_info_button(content: &gtk::Box, name_label: &gtk::Label) -> gtk::Button {
+    let content = content.downgrade();
+    let name_label = name_label.downgrade();
+    copy_button(move || {
+        let (content, name_label) = (content.upgrade()?, name_label.upgrade()?);
+        Some(info_text(&content, &name_label.text()))
+    })
+}
+
+/// Botão discreto "Copiar informações" (ícone de copiar, sem borda). O
+/// texto vem de `text` na hora do clique; depois de copiar, o ícone vira
+/// um "✓" por um instante. Usado no painel e na janela de propriedades.
+pub(crate) fn copy_button(text: impl Fn() -> Option<String> + 'static) -> gtk::Button {
     let button = gtk::Button::from_icon_name(Some("edit-copy-symbolic"), gtk::IconSize::Menu);
     button.set_relief(gtk::ReliefStyle::None);
     button.set_focus_on_click(false);
     button.set_valign(gtk::Align::Center);
     button.set_tooltip_text(Some(tr!("Copiar informações")));
-    let content = content.downgrade();
-    let name_label = name_label.downgrade();
     button.connect_clicked(move |button| {
-        let (Some(content), Some(name_label)) = (content.upgrade(), name_label.upgrade()) else {
+        let Some(text) = text() else {
             return;
         };
-        let text = info_text(&content, &name_label.text());
         gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD).set_text(&text);
         // Confirmação: o ícone vira um "✓" por um instante.
         button.set_image(Some(&gtk::Image::from_icon_name(
@@ -799,21 +808,26 @@ fn info_text(content: &gtk::Box, name: &str) -> String {
         if let Some(title) = heading_in(&child) {
             out.push_str(&format!("\n\n{title}"));
         } else if let Some(grid) = child.downcast_ref::<gtk::Grid>() {
-            let mut row = 0;
-            while let Some(key) = grid.child_at(0, row) {
-                let key = key.downcast::<gtk::Label>().map(|l| l.text().to_string()).unwrap_or_default();
-                let value = grid
-                    .child_at(1, row)
-                    .and_then(|v| v.downcast::<gtk::Label>().ok())
-                    .map(|l| l.text().to_string())
-                    .unwrap_or_default();
-                out.push_str(&format!("\n{key}: {value}"));
-                row += 1;
-            }
+            push_grid_rows(&mut out, grid);
         }
     }
     out.push('\n');
     out
+}
+
+/// Acrescenta uma linha "\nChave: valor" por linha da grade (colunas 0 e 1).
+pub(crate) fn push_grid_rows(out: &mut String, grid: &gtk::Grid) {
+    let text = |w: Option<gtk::Widget>| {
+        w.and_then(|w| w.downcast::<gtk::Label>().ok())
+            .map(|l| l.text().to_string())
+            .unwrap_or_default()
+    };
+    let mut row = 0;
+    while let Some(key) = grid.child_at(0, row) {
+        let (key, value) = (text(Some(key)), text(grid.child_at(1, row)));
+        out.push_str(&format!("\n{key}: {value}"));
+        row += 1;
+    }
 }
 
 /// Mais uma seção de informações no fim do painel (ex.: "Detalhes da foto").
