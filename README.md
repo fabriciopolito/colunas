@@ -263,6 +263,19 @@ janela, que também está no menu ≡ e na paleta. Na cópia entre pastas locais
 nome final quando está completo: cancelar nunca deixa um arquivo pela
 metade, e as permissões, as datas e a origem do download são mantidas.
 
+**Item já existe.** Ao copiar, mover ou criar atalho num lugar que já tem
+um item com o mesmo nome, o Colunas pergunta item por item, mostrando o
+existente e o novo lado a lado (tamanho, data e qual é o mais novo).
+Arquivos: **Substituir**, **Substituir se mais antigo** (só troca se o
+existente for mais antigo; senão, pula), **Manter ambos** (o novo ganha um
+número no nome), **Pular** ou **Cancelar**. Pastas: **Mesclar** (junta o
+conteúdo; itens repetidos lá dentro são perguntados de novo),
+**Substituir** (a pasta existente vai para a Lixeira), Manter ambos, Pular
+ou Cancelar. Marcando **Fazer o mesmo…**, a escolha vale para os próximos
+arquivos (ou pastas) repetidos da mesma operação. Ao mover mesclando, o que
+foi pulado continua na origem. Uma pasta mesclada não entra no Ctrl+Z
+(desfazer levaria junto o que já estava lá).
+
 **Histórico de operações.** No menu ≡ (ou na paleta: “Histórico de
 operações”) fica a lista do que já foi feito: copiar, mover, criar atalho,
 Lixeira, colocar de volta, excluir, esvaziar a Lixeira, comprimir, extrair,
@@ -330,6 +343,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/search.rs` — busca por nome
 - `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
 - `src/jobs.rs` — fila de operações: janela de andamento, pausar, cancelar, limite de velocidade
+- `src/conflict.rs` — janela “Item já existe” (substituir, mesclar, manter ambos, pular)
 - `src/oplog.rs` — histórico de operações (gravar e ler)
 - `src/history.rs` — janela do histórico de operações
 - `src/dnd.rs` — arrastar e soltar

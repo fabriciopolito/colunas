@@ -56,6 +56,8 @@ pub struct Progress {
     pub errors: Mutex<Vec<String>>,
     /// (origem, destino) de cada item que deu certo.
     pub results: Mutex<Vec<(gio::File, gio::File)>>,
+    /// Destinos onde uma pasta foi mesclada com outra que já existia.
+    pub merged: Mutex<Vec<gio::File>>,
     /// Controle do limite de velocidade: (início, bytes feitos no início,
     /// limite em vigor).
     pace: Mutex<Option<(Instant, u64, u64)>>,

@@ -6,6 +6,7 @@ mod audio;
 mod batch_rename;
 mod column_view;
 mod compare;
+mod conflict;
 mod connect_server;
 mod dnd;
 mod file_ops;

@@ -15,6 +15,7 @@ use std::sync::atomic::Ordering;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use crate::conflict::{keep_both_name, Action, Resolution, Resolver};
 use crate::jobs::{self, Progress};
 use crate::oplog;
 use crate::undo::{self, Op};
@@ -27,18 +28,10 @@ pub enum TransferKind {
     Link,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Conflict {
-    KeepBoth,
-    Replace,
-    Skip,
-}
-
 /// Um item de uma operação: origem → destino.
 struct Item {
     src: gio::File,
     dst: gio::File,
-    replace: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -71,8 +64,7 @@ pub fn transfer(
     on_done: impl FnOnce(Vec<gio::File>) + 'static,
 ) {
     let mut errors = Vec::new();
-    let mut plain = Vec::new(); // (origem, destino) sem conflito
-    let mut conflicts = Vec::new(); // (origem, destino que já existe)
+    let mut items = Vec::new();
 
     for src in sources {
         let name = util::file_name(&src);
@@ -85,78 +77,28 @@ pub fn transfer(
         if same_folder && kind != TransferKind::Copy {
             continue; // mover para a mesma pasta: nada a fazer
         }
-        let target = dest_dir.child(&name);
-        if same_folder {
-            // Copiar na mesma pasta: cria "nome 2.ext" automaticamente.
-            plain.push((src, keep_both_name(&dest_dir, &name)));
-        } else if target.query_exists(gio::Cancellable::NONE) {
-            conflicts.push((src, target));
-        } else {
-            plain.push((src, target));
-        }
+        // Copiar na mesma pasta: cria "nome 2.ext" automaticamente. Os
+        // outros conflitos (o destino já tem um item com o mesmo nome) são
+        // perguntados durante a operação, item por item (conflict.rs).
+        let dst = if same_folder { keep_both_name(&dest_dir, &name) } else { dest_dir.child(&name) };
+        items.push(Item { src, dst });
     }
 
     if !errors.is_empty() {
         util::show_error(parent.as_ref(), "Alguns itens não foram transferidos", &errors.join("\n"));
     }
-
-    let job_kind = match kind {
-        TransferKind::Copy => JobKind::Copy,
-        TransferKind::Move => JobKind::Move,
-        TransferKind::Link => JobKind::Link,
-    };
-    let start = move |parent: Option<gtk::Window>, items: Vec<Item>, dest_dir: gio::File, on_done: Done| {
-        if items.is_empty() {
-            on_done(Vec::new());
-            return;
-        }
-        let verb = match kind {
-            TransferKind::Copy => "Copiando",
-            TransferKind::Move => "Movendo",
-            TransferKind::Link => "Criando atalhos",
-        };
-        let title = format!(
-            "{verb} {} para “{}”",
-            count_text(items.len()),
-            util::friendly_dir_name(&dest_dir)
-        );
-        run_job(parent, title, job_kind, items, true, on_done);
-    };
-
-    let mut items: Vec<Item> = plain
-        .into_iter()
-        .map(|(src, dst)| Item { src, dst, replace: false })
-        .collect();
-
-    if conflicts.is_empty() {
-        start(parent, items, dest_dir, Box::new(on_done));
+    if items.is_empty() {
+        on_done(Vec::new());
         return;
     }
 
-    // Pergunta uma vez o que fazer com os itens que já existem no destino.
-    let (conflicts_ref, dest_ref) = (conflicts.clone(), dest_dir.clone());
-    ask_conflict(parent.clone(), &conflicts_ref, &dest_ref, move |choice| {
-        for (src, target) in conflicts {
-            match choice {
-                Some(Conflict::Replace) => items.push(Item { src, dst: target, replace: true }),
-                Some(Conflict::KeepBoth) => {
-                    let name = util::file_name(&target);
-                    items.push(Item { src, dst: keep_both_name(&dest_dir, &name), replace: false });
-                }
-                Some(Conflict::Skip) => {}
-                None => return, // cancelou tudo
-            }
-        }
-        start(parent, items, dest_dir, Box::new(on_done));
-    });
-}
-
-/// "foto.jpg" → "foto 2.jpg", "foto 3.jpg"... ("Manter ambos")
-fn keep_both_name(dir: &gio::File, name: &str) -> gio::File {
-    let is_dir = dir.child(name).query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
-        == gio::FileType::Directory;
-    let (stem, ext) = util::split_extension(name, is_dir);
-    util::unique_child(dir, &format!("{stem} 2{ext}"), |n| format!("{stem} {}{ext}", n + 1))
+    let (job_kind, verb) = match kind {
+        TransferKind::Copy => (JobKind::Copy, "Copiando"),
+        TransferKind::Move => (JobKind::Move, "Movendo"),
+        TransferKind::Link => (JobKind::Link, "Criando atalhos"),
+    };
+    let title = format!("{verb} {} para “{}”", count_text(items.len()), util::friendly_dir_name(&dest_dir));
+    run_job(parent, title, job_kind, items, true, Box::new(on_done));
 }
 
 fn count_text(n: usize) -> String {
@@ -165,55 +107,6 @@ fn count_text(n: usize) -> String {
     } else {
         format!("{n} itens")
     }
-}
-
-fn ask_conflict(
-    parent: Option<gtk::Window>,
-    conflicts: &[(gio::File, gio::File)],
-    dest_dir: &gio::File,
-    reply: impl FnOnce(Option<Conflict>) + 'static,
-) {
-    let folder = util::friendly_dir_name(dest_dir);
-    let primary = if conflicts.len() == 1 {
-        format!(
-            "Já existe um item chamado “{}” em “{folder}”.",
-            util::file_name(&conflicts[0].1)
-        )
-    } else {
-        format!("{} itens já existem em “{folder}”.", conflicts.len())
-    };
-    let dialog = gtk::MessageDialog::new(
-        parent.as_ref(),
-        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
-        gtk::MessageType::Question,
-        gtk::ButtonsType::None,
-        &primary,
-    );
-    dialog.set_secondary_text(Some(
-        "Você quer substituir pelo que está sendo transferido, manter os dois \
-         (o novo ganha um número no nome) ou pular?\n\
-         Ao substituir uma pasta, o conteúdo das duas é juntado.",
-    ));
-    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
-    dialog.add_button("Pular", gtk::ResponseType::Other(1));
-    dialog.add_button("Manter ambos", gtk::ResponseType::Other(2));
-    dialog.add_button("Substituir", gtk::ResponseType::Other(3));
-    dialog.set_default_response(gtk::ResponseType::Other(2));
-
-    let reply = RefCell::new(Some(reply));
-    dialog.connect_response(move |d, response| {
-        let choice = match response {
-            gtk::ResponseType::Other(1) => Some(Conflict::Skip),
-            gtk::ResponseType::Other(2) => Some(Conflict::KeepBoth),
-            gtk::ResponseType::Other(3) => Some(Conflict::Replace),
-            _ => None,
-        };
-        d.close();
-        if let Some(reply) = reply.borrow_mut().take() {
-            reply(choice);
-        }
-    });
-    dialog.show();
 }
 
 /// Duplica no mesmo lugar: "nome cópia.ext", "nome cópia 2.ext"...
@@ -232,7 +125,7 @@ pub fn duplicate(
         let dst = util::unique_child(&dir, &format!("{stem} cópia{ext}"), |n| {
             format!("{stem} cópia {n}{ext}")
         });
-        items.push(Item { src, dst, replace: false });
+        items.push(Item { src, dst });
     }
     if items.is_empty() {
         return;
@@ -249,7 +142,7 @@ pub fn trash(parent: Option<gtk::Window>, files: Vec<gio::File>, on_done: impl F
     let title = format!("Movendo {} para a Lixeira", count_text(files.len()));
     let items = files
         .into_iter()
-        .map(|f| Item { dst: f.clone(), src: f, replace: false })
+        .map(|f| Item { dst: f.clone(), src: f })
         .collect();
     run_job(parent, title, JobKind::Trash, items, true, Box::new(on_done));
 }
@@ -276,7 +169,7 @@ pub fn run_pairs(
         JobKind::Delete => "Excluindo permanentemente",
     };
     let title = format!("{title} {}", count_text(pairs.len()));
-    let items = pairs.into_iter().map(|(src, dst)| Item { src, dst, replace: false }).collect();
+    let items = pairs.into_iter().map(|(src, dst)| Item { src, dst }).collect();
     run_job(parent, title, kind, items, false, Box::new(on_done));
 }
 
@@ -351,7 +244,7 @@ pub fn delete_permanently(
         let title = format!("Excluindo {} permanentemente", count_text(files.len()));
         let items = files
             .into_iter()
-            .map(|f| Item { dst: f.clone(), src: f, replace: false })
+            .map(|f| Item { dst: f.clone(), src: f })
             .collect();
         run_job(parent.clone(), title, JobKind::Delete, items, false, Box::new(on_done));
     });
@@ -400,13 +293,14 @@ pub fn new_folder_with(
 
 fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec<Item>, record: bool, on_done: Done) {
     // A thread recebe só tipos que podem cruzar threads (gio::File é seguro).
-    let work: Vec<(gio::File, gio::File, bool)> =
-        items.into_iter().map(|i| (i.src, i.dst, i.replace)).collect();
+    let work: Vec<(gio::File, gio::File)> = items.into_iter().map(|i| (i.src, i.dst)).collect();
+    // Pergunta o que fazer quando o destino já existe (atalhos não mesclam).
+    let mut resolver = Resolver::new(parent.as_ref(), kind != JobKind::Link);
     // Copiar e mover para outro disco esperam a vez na fila; o resto
     // (Lixeira, atalhos, mover no mesmo disco) começa na hora.
     let queued = match kind {
         JobKind::Copy => true,
-        JobKind::Move => !work.iter().all(|(src, dst, _)| same_disk(src, dst)),
+        JobKind::Move => !work.iter().all(|(src, dst)| same_disk(src, dst)),
         _ => false,
     };
     let log_kind = match kind {
@@ -424,16 +318,21 @@ fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec
         title,
         queued,
         log_kind,
-        move |p, c| worker(kind, work, p, c),
+        move |p, c| worker(kind, work, &mut resolver, p, c),
         move |progress| {
             let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
             show_errors(p2.as_ref(), &errors);
             let pairs = std::mem::take(&mut *progress.results.lock().unwrap());
-            if record && !pairs.is_empty() {
+            // Pastas mescladas ficam fora do Desfazer: desfazer mandaria
+            // para a Lixeira (ou moveria de volta) também o que já estava lá.
+            let merged = std::mem::take(&mut *progress.merged.lock().unwrap());
+            let undoable: Vec<(gio::File, gio::File)> =
+                pairs.iter().filter(|(_, d)| !merged.iter().any(|m| m.equal(d))).cloned().collect();
+            if record && !undoable.is_empty() {
                 let op = match kind {
-                    JobKind::Copy => Some(Op::Copy(pairs.clone())),
-                    JobKind::Move => Some(Op::Move(pairs.clone())),
-                    JobKind::Link => Some(Op::Link(pairs.clone())),
+                    JobKind::Copy => Some(Op::Copy(undoable)),
+                    JobKind::Move => Some(Op::Move(undoable)),
+                    JobKind::Link => Some(Op::Link(undoable)),
                     JobKind::Trash => Some(Op::Trash(pairs.iter().map(|(s, _)| s.clone()).collect())),
                     JobKind::Restore | JobKind::EmptyTrash | JobKind::Delete => None,
                 };
@@ -594,23 +493,51 @@ fn total_size(file: &gio::File, cancellable: &gio::Cancellable) -> u64 {
     sum
 }
 
-fn worker(kind: JobKind, items: Vec<(gio::File, gio::File, bool)>, p: &Progress, c: &gio::Cancellable) {
+fn worker(
+    kind: JobKind,
+    items: Vec<(gio::File, gio::File)>,
+    r: &mut Resolver,
+    p: &Progress,
+    c: &gio::Cancellable,
+) {
     if matches!(kind, JobKind::Copy | JobKind::Move) {
-        let total: u64 = items.iter().map(|(src, _, _)| total_size(src, c)).sum();
+        let total: u64 = items.iter().map(|(src, _)| total_size(src, c)).sum();
         p.total.store(total, Ordering::Relaxed);
     }
 
-    for (src, dst, replace) in items {
+    for (src, dst) in items {
         p.checkpoint(c); // pausa entre um item e outro (vale para todas)
         if c.is_cancelled() {
             break;
         }
         let name = util::file_name(&src);
         *p.current.lock().unwrap() = name.clone();
+
+        // Copiar, mover e atalho: o destino já tem esse nome?
+        let mut dst = dst;
+        let mut action = Action::Fresh;
+        if matches!(kind, JobKind::Copy | JobKind::Move | JobKind::Link) {
+            match r.resolve(&src, &dst, c, p) {
+                Resolution::Go(target, a) => {
+                    dst = target;
+                    action = a;
+                }
+                Resolution::Skip => {
+                    skipped(&src, c, p);
+                    continue;
+                }
+                Resolution::Cancel => {
+                    c.cancel();
+                    break;
+                }
+            }
+            *p.current.lock().unwrap() = name.clone();
+        }
+
         let result = match kind {
-            JobKind::Copy => copy_recursive(&src, &dst, replace, c, p),
-            JobKind::Move => move_item(&src, &dst, replace, c, p),
-            JobKind::Link => make_link(&src, &dst),
+            JobKind::Copy => copy_item(&src, &dst, action, r, c, p),
+            JobKind::Move => move_item(&src, &dst, action, r, c, p),
+            JobKind::Link => link_item(&src, &dst, action, c),
             JobKind::Trash => src.trash(Some(c)),
             JobKind::Restore => crate::trash::restore(&src, c),
             JobKind::EmptyTrash => crate::trash::empty(c),
@@ -620,7 +547,12 @@ fn worker(kind: JobKind, items: Vec<(gio::File, gio::File, bool)>, p: &Progress,
             JobKind::Delete => remove_recursive(&src, c),
         };
         match result {
-            Ok(()) => p.results.lock().unwrap().push((src, dst)),
+            Ok(()) => {
+                if action == Action::Merge {
+                    p.merged.lock().unwrap().push(dst.clone());
+                }
+                p.results.lock().unwrap().push((src, dst))
+            }
             Err(err) if err.matches(gio::IOErrorEnum::Cancelled) => break,
             Err(err) => {
                 let msg = if kind == JobKind::Trash && err.matches(gio::IOErrorEnum::NotSupported) {
@@ -636,24 +568,75 @@ fn worker(kind: JobKind, items: Vec<(gio::File, gio::File, bool)>, p: &Progress,
     }
 }
 
-fn copy_recursive(
+/// Um item pulado: conta como feito, para a barra chegar ao fim.
+fn skipped(src: &gio::File, c: &gio::Cancellable, p: &Progress) {
+    p.done.fetch_add(total_size(src, c), Ordering::Relaxed);
+}
+
+fn cancelled() -> glib::Error {
+    glib::Error::new(gio::IOErrorEnum::Cancelled, "Cancelado")
+}
+
+/// "Substituir" pasta (ou tipos diferentes): o existente vai para a
+/// Lixeira antes. Se não der, nada é substituído.
+fn trash_existing(dst: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Error> {
+    dst.trash(Some(c)).map_err(|e| {
+        if e.matches(gio::IOErrorEnum::Cancelled) {
+            e
+        } else {
+            glib::Error::new(
+                gio::IOErrorEnum::Failed,
+                &format!(
+                    "o item existente não pôde ir para a Lixeira ({}), então não foi substituído",
+                    e.message()
+                ),
+            )
+        }
+    })
+}
+
+/// Resolve um conflito dentro de uma pasta sendo mesclada e devolve o
+/// destino e a ação, ou `None` para pular (já contado como feito).
+fn resolve_child(
     src: &gio::File,
     dst: &gio::File,
-    replace: bool,
+    r: &mut Resolver,
+    c: &gio::Cancellable,
+    p: &Progress,
+) -> Result<Option<(gio::File, Action)>, glib::Error> {
+    match r.resolve(src, dst, c, p) {
+        Resolution::Go(target, action) => Ok(Some((target, action))),
+        Resolution::Skip => {
+            skipped(src, c, p);
+            Ok(None)
+        }
+        Resolution::Cancel => {
+            c.cancel();
+            Err(cancelled())
+        }
+    }
+}
+
+fn copy_item(
+    src: &gio::File,
+    dst: &gio::File,
+    action: Action,
+    r: &mut Resolver,
     c: &gio::Cancellable,
     p: &Progress,
 ) -> Result<(), glib::Error> {
+    if action == Action::TrashFirst {
+        trash_existing(dst, c)?;
+    }
     let info = src.query_info(
         "standard::type,standard::size",
         gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
         Some(c),
     )?;
     if info.file_type() == gio::FileType::Directory {
-        match dst.make_directory(Some(c)) {
-            Ok(()) => {}
-            // "Substituir" uma pasta: junta o conteúdo das duas.
-            Err(e) if replace && e.matches(gio::IOErrorEnum::Exists) => {}
-            Err(e) => return Err(e),
+        let merging = action == Action::Merge;
+        if !merging {
+            dst.make_directory(Some(c))?;
         }
         let en = src.enumerate_children(
             "standard::name",
@@ -662,23 +645,32 @@ fn copy_recursive(
         )?;
         while let Some(child) = en.next_file(Some(c))? {
             let name = child.name();
-            copy_recursive(&src.child(&name), &dst.child(&name), replace, c, p)?;
+            let (csrc, cdst) = (src.child(&name), dst.child(&name));
+            if merging {
+                // Mesclando: este item pode já existir lá dentro.
+                if let Some((target, a)) = resolve_child(&csrc, &cdst, r, c, p)? {
+                    copy_item(&csrc, &target, a, r, c, p)?;
+                }
+            } else {
+                copy_item(&csrc, &cdst, Action::Fresh, r, c, p)?;
+            }
         }
         return Ok(());
     }
 
+    let overwrite = action == Action::Overwrite;
     // Arquivo comum entre pastas locais: cópia própria, em pedaços, que
     // mostra o andamento, pausa e respeita o limite no meio do arquivo.
     if info.file_type() == gio::FileType::Regular {
         if let (Some(s), Some(d)) = (local_path(src), local_path(dst)) {
-            return copy_local_file(src, dst, &s, &d, replace, c, p);
+            return copy_local_file(src, dst, &s, &d, overwrite, c, p);
         }
     }
 
     // Servidores, atalhos e arquivos especiais: o GIO copia.
     let base = p.done.load(Ordering::Relaxed);
     let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
-    if replace {
+    if overwrite {
         flags |= gio::FileCopyFlags::OVERWRITE;
     }
     let mut on_progress = |current: i64, _total: i64| {
@@ -780,58 +772,82 @@ fn io_error(e: std::io::Error) -> glib::Error {
 fn move_item(
     src: &gio::File,
     dst: &gio::File,
-    replace: bool,
+    action: Action,
+    r: &mut Resolver,
     c: &gio::Cancellable,
     p: &Progress,
 ) -> Result<(), glib::Error> {
-    let is_dir = src.query_file_type(gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))
-        == gio::FileType::Directory;
-    let dst_is_dir = dst.query_file_type(gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))
-        == gio::FileType::Directory;
-
-    // Mover uma pasta por cima de outra: junta (copia e depois remove a origem).
-    let merge = replace && is_dir && dst_is_dir;
-    if !merge {
-        let size = total_size(src, c);
-        let base = p.done.load(Ordering::Relaxed);
-        if let (Some(s), Some(d)) = (local_path(src), local_path(dst)) {
-            // Local: renomear é instantâneo no mesmo disco. Para outro
-            // disco, copia em pedaços (com pausa e limite) e depois apaga.
-            if !replace && std::fs::symlink_metadata(&d).is_ok() {
-                return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
+    match action {
+        Action::TrashFirst => {
+            trash_existing(dst, c)?;
+            return move_item(src, dst, Action::Fresh, r, c, p);
+        }
+        Action::Merge => {
+            // Move item por item para dentro da pasta existente; os pulados
+            // ficam na origem, que só é apagada se tiver ficado vazia.
+            let en = src.enumerate_children(
+                "standard::name",
+                gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
+                Some(c),
+            )?;
+            let mut names = Vec::new();
+            while let Some(child) = en.next_file(Some(c))? {
+                names.push(child.name());
             }
-            match std::fs::rename(&s, &d) {
-                Ok(()) => {
-                    p.done.store(base + size, Ordering::Relaxed);
-                    return Ok(());
+            for name in names {
+                let (csrc, cdst) = (src.child(&name), dst.child(&name));
+                if let Some((target, a)) = resolve_child(&csrc, &cdst, r, c, p)? {
+                    move_item(&csrc, &target, a, r, c, p)?;
                 }
-                Err(e) if e.raw_os_error() == Some(18) => {} // EXDEV: outro disco
-                Err(e) => return Err(io_error(e)),
             }
-        } else {
-            let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
-            if replace {
-                flags |= gio::FileCopyFlags::OVERWRITE;
-            }
-            let mut on_progress = |current: i64, _total: i64| {
-                p.done.store(base + current.max(0) as u64, Ordering::Relaxed);
-                p.checkpoint(c);
+            return match src.delete(Some(c)) {
+                Err(e) if e.matches(gio::IOErrorEnum::NotEmpty) => Ok(()),
+                other => other,
             };
-            match src.move_(dst, flags, Some(c), Some(&mut on_progress)) {
-                Ok(()) => {
-                    p.done.store(base + size, Ordering::Relaxed);
-                    return Ok(());
-                }
-                // Pasta para outro disco: o GIO não move pastas entre discos.
-                Err(e) if e.matches(gio::IOErrorEnum::WouldRecurse)
-                    || e.matches(gio::IOErrorEnum::WouldMerge)
-                    || e.matches(gio::IOErrorEnum::NotSupported) => {}
-                Err(e) => return Err(e),
+        }
+        Action::Fresh | Action::Overwrite => {}
+    }
+
+    let replace = action == Action::Overwrite;
+    let size = total_size(src, c);
+    let base = p.done.load(Ordering::Relaxed);
+    if let (Some(s), Some(d)) = (local_path(src), local_path(dst)) {
+        // Local: renomear é instantâneo no mesmo disco. Para outro
+        // disco, copia em pedaços (com pausa e limite) e depois apaga.
+        if !replace && std::fs::symlink_metadata(&d).is_ok() {
+            return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
+        }
+        match std::fs::rename(&s, &d) {
+            Ok(()) => {
+                p.done.store(base + size, Ordering::Relaxed);
+                return Ok(());
             }
+            Err(e) if e.raw_os_error() == Some(18) => {} // EXDEV: outro disco
+            Err(e) => return Err(io_error(e)),
+        }
+    } else {
+        let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
+        if replace {
+            flags |= gio::FileCopyFlags::OVERWRITE;
+        }
+        let mut on_progress = |current: i64, _total: i64| {
+            p.done.store(base + current.max(0) as u64, Ordering::Relaxed);
+            p.checkpoint(c);
+        };
+        match src.move_(dst, flags, Some(c), Some(&mut on_progress)) {
+            Ok(()) => {
+                p.done.store(base + size, Ordering::Relaxed);
+                return Ok(());
+            }
+            // Pasta para outro disco: o GIO não move pastas entre discos.
+            Err(e) if e.matches(gio::IOErrorEnum::WouldRecurse)
+                || e.matches(gio::IOErrorEnum::WouldMerge)
+                || e.matches(gio::IOErrorEnum::NotSupported) => {}
+            Err(e) => return Err(e),
         }
     }
     // Copia tudo e só remove a origem se a cópia deu certo.
-    copy_recursive(src, dst, replace, c, p)?;
+    copy_item(src, dst, action, r, c, p)?;
     remove_recursive(src, c)
 }
 
@@ -852,6 +868,14 @@ fn remove_recursive(file: &gio::File, c: &gio::Cancellable) -> Result<(), glib::
         }
     }
     file.delete(Some(c))
+}
+
+/// Atalho: "Substituir" manda o item existente para a Lixeira antes.
+fn link_item(src: &gio::File, dst: &gio::File, action: Action, c: &gio::Cancellable) -> Result<(), glib::Error> {
+    if matches!(action, Action::Overwrite | Action::TrashFirst) {
+        trash_existing(dst, c)?;
+    }
+    make_link(src, dst)
 }
 
 fn make_link(src: &gio::File, dst: &gio::File) -> Result<(), glib::Error> {
@@ -1230,7 +1254,7 @@ mod tests {
         let dst = dir.join("destino.bin");
         let p = Progress::default();
         let c = gio::Cancellable::new();
-        copy_recursive(&src_f, &gio::File::for_path(&dst), false, &c, &p).unwrap();
+        copy_item(&src_f, &gio::File::for_path(&dst), Action::Fresh, &mut Resolver::new(None, true), &c, &p).unwrap();
 
         assert_eq!(std::fs::read(&dst).unwrap(), data);
         assert_eq!(p.done.load(Ordering::Relaxed), data.len() as u64);
@@ -1244,7 +1268,7 @@ mod tests {
         }
         // Nenhum provisório sobrando; copiar de novo sem substituir falha.
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
-        let again = copy_recursive(&src_f, &gio::File::for_path(&dst), false, &c, &p);
+        let again = copy_item(&src_f, &gio::File::for_path(&dst), Action::Fresh, &mut Resolver::new(None, true), &c, &p);
         assert!(again.unwrap_err().matches(gio::IOErrorEnum::Exists));
         std::fs::remove_dir_all(&dir).unwrap();
     }
@@ -1257,7 +1281,7 @@ mod tests {
         let p = Progress::default();
         let c = gio::Cancellable::new();
         c.cancel();
-        let r = copy_recursive(&gio::File::for_path(&src), &gio::File::for_path(dir.join("c.bin")), false, &c, &p);
+        let r = copy_item(&gio::File::for_path(&src), &gio::File::for_path(dir.join("c.bin")), Action::Fresh, &mut Resolver::new(None, true), &c, &p);
         assert!(r.unwrap_err().matches(gio::IOErrorEnum::Cancelled));
         let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(names, vec![std::ffi::OsString::from("grande.bin")]);
@@ -1273,13 +1297,95 @@ mod tests {
         let src = gio::File::for_path(dir.join("pasta"));
         let p = Progress::default();
         let c = gio::Cancellable::new();
-        let busy = move_item(&src, &gio::File::for_path(dir.join("ocupado")), false, &c, &p);
+        let mut r = Resolver::new(None, true);
+        let busy = move_item(&src, &gio::File::for_path(dir.join("ocupado")), Action::Fresh, &mut r, &c, &p);
         assert!(busy.unwrap_err().matches(gio::IOErrorEnum::Exists));
         let dst = gio::File::for_path(dir.join("nova"));
         assert!(same_disk(&src, &dst));
-        move_item(&src, &dst, false, &c, &p).unwrap();
+        move_item(&src, &dst, Action::Fresh, &mut r, &c, &p).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("nova/a.txt")).unwrap(), "oi");
         assert!(!dir.join("pasta").exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
+
+    fn write_with_mtime(path: &std::path::Path, text: &str, mtime: u64) {
+        std::fs::write(path, text).unwrap();
+        gio::File::for_path(path)
+            .set_attribute_uint64("time::modified", mtime, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+            .unwrap();
+    }
+
+    #[test]
+    fn merge_copy_replaces_only_older_files() {
+        use crate::conflict::Choice;
+        let dir = temp_dir("mesclar");
+        let (src, dst) = (dir.join("origem/Fotos"), dir.join("destino/Fotos"));
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::create_dir_all(&dst).unwrap();
+        write_with_mtime(&src.join("a.txt"), "novo a", 2000);
+        write_with_mtime(&dst.join("a.txt"), "velho a", 1000);
+        write_with_mtime(&src.join("b.txt"), "velho b", 1000);
+        write_with_mtime(&dst.join("b.txt"), "novo b", 2000);
+        write_with_mtime(&src.join("c.txt"), "só na origem", 1000);
+        write_with_mtime(&dst.join("d.txt"), "só no destino", 1000);
+
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let mut r = Resolver::with_choices(Choice::ReplaceIfOlder, Choice::Merge);
+        let pair = (gio::File::for_path(&src), gio::File::for_path(&dst));
+        worker(JobKind::Copy, vec![pair], &mut r, &p, &c);
+
+        let read = |n: &str| std::fs::read_to_string(dst.join(n)).unwrap();
+        assert_eq!(read("a.txt"), "novo a"); // existente era mais antigo: trocado
+        assert_eq!(read("b.txt"), "novo b"); // existente era mais novo: pulado
+        assert_eq!(read("c.txt"), "só na origem");
+        assert_eq!(read("d.txt"), "só no destino");
+        assert!(p.errors.lock().unwrap().is_empty());
+        // A pasta mesclada não entra no Desfazer.
+        assert_eq!(p.merged.lock().unwrap().len(), 1);
+        assert_eq!(p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn keep_both_gives_a_new_name() {
+        use crate::conflict::Choice;
+        let dir = temp_dir("ambos");
+        std::fs::create_dir_all(dir.join("de")).unwrap();
+        std::fs::create_dir_all(dir.join("para")).unwrap();
+        std::fs::write(dir.join("de/nota.txt"), "nova").unwrap();
+        std::fs::write(dir.join("para/nota.txt"), "antiga").unwrap();
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let mut r = Resolver::with_choices(Choice::KeepBoth, Choice::KeepBoth);
+        let pair = (gio::File::for_path(dir.join("de/nota.txt")), gio::File::for_path(dir.join("para/nota.txt")));
+        worker(JobKind::Copy, vec![pair], &mut r, &p, &c);
+        assert_eq!(std::fs::read_to_string(dir.join("para/nota.txt")).unwrap(), "antiga");
+        assert_eq!(std::fs::read_to_string(dir.join("para/nota 2.txt")).unwrap(), "nova");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn merge_move_keeps_skipped_items_at_source() {
+        use crate::conflict::Choice;
+        let dir = temp_dir("mover-mesclar");
+        let (src, dst) = (dir.join("a/Docs"), dir.join("b/Docs"));
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::create_dir_all(&dst).unwrap();
+        std::fs::write(src.join("repetido.txt"), "da origem").unwrap();
+        std::fs::write(dst.join("repetido.txt"), "do destino").unwrap();
+        std::fs::write(src.join("sub/x.txt"), "x").unwrap();
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let mut r = Resolver::with_choices(Choice::Skip, Choice::Merge);
+        let pair = (gio::File::for_path(&src), gio::File::for_path(&dst));
+        worker(JobKind::Move, vec![pair], &mut r, &p, &c);
+        assert_eq!(std::fs::read_to_string(dst.join("repetido.txt")).unwrap(), "do destino");
+        assert_eq!(std::fs::read_to_string(dst.join("sub/x.txt")).unwrap(), "x");
+        // O pulado continua na origem, que por isso não foi apagada.
+        assert_eq!(std::fs::read_to_string(src.join("repetido.txt")).unwrap(), "da origem");
+        assert!(!src.join("sub").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
 }
