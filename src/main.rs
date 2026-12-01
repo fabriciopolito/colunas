@@ -1,6 +1,7 @@
 //! Colunas — gerenciador de arquivos com visualização em colunas e a cara
 //! do Linux Mint (GTK3, tema e ícones do sistema).
 
+mod admin;
 mod archive;
 mod audio;
 mod batch_rename;

@@ -15,6 +15,7 @@ use std::sync::atomic::Ordering;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use crate::admin::{self, AdminOp};
 use crate::conflict::{keep_both_name, Action, Resolution, Resolver};
 use crate::jobs::{self, Progress};
 use crate::oplog;
@@ -322,6 +323,11 @@ fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec
         move |progress| {
             let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
             show_errors(p2.as_ref(), &errors);
+            let denied = std::mem::take(&mut *progress.denied.lock().unwrap());
+            if !denied.is_empty() {
+                let reason = if kind == JobKind::Trash { admin::Reason::TrashDenied } else { admin::Reason::Same };
+                admin::offer(p2.clone(), log_kind, reason, denied);
+            }
             let pairs = std::mem::take(&mut *progress.results.lock().unwrap());
             // Pastas mescladas ficam fora do Desfazer: desfazer mandaria
             // para a Lixeira (ou moveria de volta) também o que já estava lá.
@@ -554,6 +560,10 @@ fn worker(
                 p.results.lock().unwrap().push((src, dst))
             }
             Err(err) if err.matches(gio::IOErrorEnum::Cancelled) => break,
+            // Sem permissão: no fim, oferece fazer como administrador.
+            Err(err) if admin::is_denied(&err) && admin_op(kind, action, &src, &dst).is_some() => {
+                p.denied.lock().unwrap().extend(admin_op(kind, action, &src, &dst));
+            }
             Err(err) => {
                 let msg = if kind == JobKind::Trash && err.matches(gio::IOErrorEnum::NotSupported) {
                     format!(
@@ -566,6 +576,26 @@ fn worker(
             }
         }
     }
+}
+
+/// O mesmo item, para refazer como administrador (só pastas locais).
+fn admin_op(kind: JobKind, action: Action, src: &gio::File, dst: &gio::File) -> Option<AdminOp> {
+    let a = if kind == JobKind::Link { src.path()? } else { local_path(src)? };
+    let b = local_path(dst)?;
+    let op = match (kind, action) {
+        (JobKind::Copy, Action::Fresh) => "cp",
+        (JobKind::Copy, Action::Overwrite) => "cpf",
+        (JobKind::Move, Action::Fresh) => "mv",
+        (JobKind::Move, Action::Overwrite) => "mvf",
+        (JobKind::Link, Action::Fresh) => "ln",
+        (JobKind::Link, Action::Overwrite) => "lnf",
+        (JobKind::Delete, _) if !crate::trash::is_trash(src) => "rm",
+        (JobKind::Trash, _) => "rm",
+        // Mesclar e "substituir mandando para a Lixeira" não são refeitos
+        // como administrador: ficam como erro.
+        _ => return None,
+    };
+    Some(AdminOp::new(op, a, b))
 }
 
 /// Um item pulado: conta como feito, para a barra chegar ao fim.
@@ -914,6 +944,11 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
                 log_quick(oplog::Kind::Rename, std::slice::from_ref(&renamed));
                 on_done(renamed)
             }
+            Err(err) if admin::is_denied(&err) && local_path(&file).is_some() => {
+                let from = local_path(&file).unwrap();
+                let to = from.with_file_name(&new_name);
+                admin::offer(parent, oplog::Kind::Rename, admin::Reason::Same, vec![AdminOp::new("rename", from, to)]);
+            }
             Err(err) => {
                 let secondary = if err.matches(gio::IOErrorEnum::Exists) {
                     format!("Já existe um item chamado “{new_name}” nesta pasta.")
@@ -939,6 +974,10 @@ pub fn new_folder(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnO
                 undo::record(Op::NewFolder(folder.clone()));
                 log_quick(oplog::Kind::NewFolder, std::slice::from_ref(&folder));
                 on_done(folder)
+            }
+            Err(err) if admin::is_denied(&err) && local_path(&folder).is_some() => {
+                let path = local_path(&folder).unwrap();
+                admin::offer(parent, oplog::Kind::NewFolder, admin::Reason::Same, vec![AdminOp::new("mkdir", path.clone(), path)]);
             }
             Err(err) => util::show_error(parent.as_ref(), "Não foi possível criar a pasta", err.message()),
         }
@@ -1388,4 +1427,24 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+
+    #[test]
+    fn permission_denied_becomes_admin_request() {
+        let dir = temp_dir("sem-permissao");
+        std::fs::write(dir.join("a.txt"), "a").unwrap();
+        std::fs::create_dir(dir.join("trancada")).unwrap();
+        std::fs::set_permissions(dir.join("trancada"), std::fs::Permissions::from_mode(0o555)).unwrap();
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let pair = (gio::File::for_path(dir.join("a.txt")), gio::File::for_path(dir.join("trancada/a.txt")));
+        worker(JobKind::Copy, vec![pair], &mut Resolver::new(None, true), &p, &c);
+        let denied = p.denied.lock().unwrap().clone();
+        std::fs::set_permissions(dir.join("trancada"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        // (Rodando como root não há "sem permissão" para testar.)
+        if !denied.is_empty() {
+            assert_eq!(denied, vec![AdminOp::new("cp", dir.join("a.txt"), dir.join("trancada/a.txt"))]);
+            assert!(p.errors.lock().unwrap().is_empty());
+        }
+    }
 }

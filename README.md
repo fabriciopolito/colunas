@@ -276,6 +276,16 @@ arquivos (ou pastas) repetidos da mesma operação. Ao mover mesclando, o que
 foi pulado continua na origem. Uma pasta mesclada não entra no Ctrl+Z
 (desfazer levaria junto o que já estava lá).
 
+**Modo administrador.** Quando copiar, mover, criar atalho, renomear,
+criar pasta ou excluir falha por falta de permissão (pastas do sistema,
+arquivos de outro usuário), o Colunas oferece **Fazer como
+administrador…**: o sistema pede a senha uma vez (a mesma janela do “Abrir
+como administrador” do Nemo) e todos os itens negados são feitos de uma
+vez. Mandar para a Lixeira não existe como administrador: nesse caso a
+oferta é **excluir permanentemente**, e a janela avisa. O que é feito como
+administrador aparece no histórico, mas não pode ser desfeito com Ctrl+Z.
+Só vale para pastas locais.
+
 **Histórico de operações.** No menu ≡ (ou na paleta: “Histórico de
 operações”) fica a lista do que já foi feito: copiar, mover, criar atalho,
 Lixeira, colocar de volta, excluir, esvaziar a Lixeira, comprimir, extrair,
@@ -344,6 +354,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
 - `src/jobs.rs` — fila de operações: janela de andamento, pausar, cancelar, limite de velocidade
 - `src/conflict.rs` — janela “Item já existe” (substituir, mesclar, manter ambos, pular)
+- `src/admin.rs` — fazer como administrador (pkexec) o que falhou por falta de permissão
 - `src/oplog.rs` — histórico de operações (gravar e ler)
 - `src/history.rs` — janela do histórico de operações
 - `src/dnd.rs` — arrastar e soltar

@@ -58,6 +58,9 @@ pub struct Progress {
     pub results: Mutex<Vec<(gio::File, gio::File)>>,
     /// Destinos onde uma pasta foi mesclada com outra que já existia.
     pub merged: Mutex<Vec<gio::File>>,
+    /// Itens que falharam por falta de permissão: no fim, o Colunas
+    /// oferece fazê-los como administrador (`admin.rs`).
+    pub denied: Mutex<Vec<crate::admin::AdminOp>>,
     /// Controle do limite de velocidade: (início, bytes feitos no início,
     /// limite em vigor).
     pace: Mutex<Option<(Instant, u64, u64)>>,
@@ -120,6 +123,8 @@ struct Job {
     title: String,
     /// Como entra no histórico.
     kind: oplog::Kind,
+    /// Feita como administrador (anotado no histórico).
+    admin: bool,
     /// Operação pesada: espera a vez na fila.
     queued: bool,
     parent: Option<gtk::Window>,
@@ -183,6 +188,30 @@ pub fn submit(
     work: impl FnOnce(&Progress, &gio::Cancellable) + Send + 'static,
     on_finish: impl FnOnce(&Progress) + 'static,
 ) {
+    submit_inner(parent, title, queued, kind, false, Box::new(work), Box::new(on_finish));
+}
+
+/// Como `submit`, para uma operação feita como administrador.
+pub fn submit_admin(
+    parent: Option<gtk::Window>,
+    title: String,
+    queued: bool,
+    kind: oplog::Kind,
+    work: impl FnOnce(&Progress, &gio::Cancellable) + Send + 'static,
+    on_finish: impl FnOnce(&Progress) + 'static,
+) {
+    submit_inner(parent, title, queued, kind, true, Box::new(work), Box::new(on_finish));
+}
+
+fn submit_inner(
+    parent: Option<gtk::Window>,
+    title: String,
+    queued: bool,
+    kind: oplog::Kind,
+    admin: bool,
+    work: Work,
+    on_finish: Finish,
+) {
     MANAGER.with(|m| {
         let mut m = m.borrow_mut();
         if !m.limit_loaded {
@@ -194,14 +223,15 @@ pub fn submit(
             id: m.next_id,
             title,
             kind,
+            admin,
             queued,
             parent,
             created: glib::monotonic_time(),
             started_at: Cell::new(None),
             progress: Arc::new(Progress::default()),
             cancellable: gio::Cancellable::new(),
-            work: RefCell::new(Some(Box::new(work))),
-            on_finish: RefCell::new(Some(Box::new(on_finish))),
+            work: RefCell::new(Some(work)),
+            on_finish: RefCell::new(Some(on_finish)),
             samples: RefCell::new(VecDeque::new()),
         };
         m.jobs.push(Rc::new(job));
@@ -299,13 +329,17 @@ fn tick() -> bool {
 fn log_finished(job: &Job) {
     let p = &job.progress;
     let items: Vec<gio::File> = p.results.lock().unwrap().iter().map(|(_, d)| d.clone()).collect();
-    let errors = p.errors.lock().unwrap().clone();
+    let mut errors = p.errors.lock().unwrap().clone();
+    for op in p.denied.lock().unwrap().iter() {
+        let name = op.a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        errors.push(format!("“{name}”: sem permissão"));
+    }
     let duration_ms = job
         .started_at
         .get()
         .map(|t| ((glib::monotonic_time() - t).max(0) / 1000) as u64)
         .unwrap_or(0);
-    oplog::record(oplog::Entry::new(
+    let mut entry = oplog::Entry::new(
         job.kind,
         &items,
         &job.title,
@@ -313,7 +347,11 @@ fn log_finished(job: &Job) {
         errors,
         p.done.load(Ordering::Relaxed),
         duration_ms,
-    ));
+    );
+    if job.admin && !entry.title.contains("administrador") {
+        entry.title.push_str(" (como administrador)");
+    }
+    oplog::record(entry);
 }
 
 fn job_by_id(id: u64) -> Option<Rc<Job>> {
