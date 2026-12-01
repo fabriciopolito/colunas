@@ -45,6 +45,15 @@ arquivos, comprimir/extrair e desfazer/refazer.
 ### Busca
 ![Busca na pasta atual e subpastas](prints/10_busca.png)
 
+### Operações de arquivo
+![Fila de operações com pausa, reordenação e limite de velocidade](prints/11_operacoes_de_arquivos.png)
+
+### Histórico de operações
+![Histórico de operações concluídas, canceladas e com erro](prints/12_historico_de_operacoes.png)
+
+### Janela de conflitos
+![Escolher entre mesclar, substituir, manter ambos ou pular quando o item já existe](prints/13_janela_de_conflitos.png)
+
 ## Como foi feito
 
 Eu fiz o Colunas com *vibe coding*, com o
