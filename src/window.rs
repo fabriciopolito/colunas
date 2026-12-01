@@ -285,6 +285,38 @@ pub fn build_with_tabs(
 }
 
 /// Barra de ferramentas: [◀][▶] ........ [Ícones|Lista|Colunas] [Buscar] [≡]
+/// Largura do campo Buscar (em caracteres): normal e quando está em uso.
+const SEARCH_NARROW: i32 = 22;
+const SEARCH_WIDE: i32 = 40;
+
+/// Muda a largura do campo aos poucos (≈ 150 ms), se as animações do
+/// sistema estiverem ligadas; senão, de uma vez.
+fn animate_width(entry: &gtk::SearchEntry, target: i32) {
+    let animations = gtk::Settings::default().map(|s| s.is_gtk_enable_animations()).unwrap_or(true);
+    if !animations {
+        entry.set_width_chars(target);
+        return;
+    }
+    // Só a animação mais recente deste campo continua (entrar e sair rápido
+    // do campo não deixa duas brigando pela largura).
+    const KEY: &str = "colunas-largura-animacao";
+    let generation = unsafe { entry.data::<u64>(KEY).map(|p| *p.as_ptr()).unwrap_or(0) } + 1;
+    unsafe { entry.set_data(KEY, generation) };
+    let entry = entry.clone();
+    glib::timeout_add_local(std::time::Duration::from_millis(12), move || {
+        if unsafe { entry.data::<u64>(KEY).map(|p| *p.as_ptr()) } != Some(generation) {
+            return glib::ControlFlow::Break;
+        }
+        let now = entry.width_chars();
+        if now == target {
+            return glib::ControlFlow::Break;
+        }
+        let step = (target - now).signum() * ((target - now).abs().min(2));
+        entry.set_width_chars(now + step);
+        glib::ControlFlow::Continue
+    });
+}
+
 fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     let toolbar = gtk::Toolbar::new();
     toolbar.style_context().add_class("primary-toolbar");
@@ -348,7 +380,7 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     // Campo de busca (Ctrl+F)
     let search_entry = gtk::SearchEntry::new();
     search_entry.set_placeholder_text(Some("Buscar"));
-    search_entry.set_width_chars(22);
+    search_entry.set_width_chars(SEARCH_NARROW);
     search_entry.set_tooltip_text(Some("Buscar nesta pasta e nas subpastas (Ctrl+F)"));
     search_entry.set_margin_start(6);
     let item = gtk::ToolItem::new();
@@ -593,13 +625,29 @@ impl ColunasWindow {
                 tab.search(&entry.text());
             }
         });
-        // Entrar no campo (Ctrl+F ou clique): mostra os filtros da busca.
+        // Entrar no campo (Ctrl+F ou clique): alarga o campo e mostra os
+        // filtros da busca. Ao sair dele, volta à largura normal.
         let weak = self.me.clone();
-        self.search_entry.connect_focus_in_event(move |_, _| {
+        self.search_entry.connect_focus_in_event(move |entry, _| {
+            animate_width(entry, SEARCH_WIDE);
             if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
                 tab.show_filters();
             }
             glib::Propagation::Proceed
+        });
+        self.search_entry.connect_focus_out_event(|entry, _| {
+            animate_width(entry, SEARCH_NARROW);
+            glib::Propagation::Proceed
+        });
+        // Botão ✕ da barra de filtros: fecha a busca (como o Esc).
+        self.add_action("close-search", |w| {
+            w.syncing_search.set(true);
+            w.search_entry.set_text("");
+            w.syncing_search.set(false);
+            if let Some(tab) = w.current_tab() {
+                tab.end_search();
+                tab.focus();
+            }
         });
         // Esc no campo: limpa a busca e volta para a pasta.
         let weak = self.me.clone();

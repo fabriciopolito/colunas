@@ -274,16 +274,17 @@ janela, que também está no menu ≡ e na paleta. Na cópia entre pastas locais
 nome final quando está completo: cancelar nunca deixa um arquivo pela
 metade, e as permissões, as datas e a origem do download são mantidas.
 
-**Busca com filtros (Ctrl+F).** Ao entrar no campo Buscar, aparece uma
-barra de filtros no alto da pasta: **Tipo** (pasta, imagem, vídeo, música,
-documento, texto e código, compactado), **Tamanho** (maior ou menor que um
-valor em KB, MB ou GB; vale só para arquivos), **Modificado** (hoje,
-últimos 7 ou 30 dias, este ano, há mais de 1 ano, ou entre duas datas) e
-**Nome como expressão regular** (ex.: `^IMG_\d+\.jpe?g$`; maiúsculas não
-fazem diferença). Com algum filtro ligado, a busca funciona mesmo sem
-digitar nada: por exemplo, todos os vídeos maiores que 1 GB. A barra de
-status mostra os filtros em uso; Esc sai da busca e volta os filtros ao
-padrão.
+**Busca com filtros (Ctrl+F).** Ao entrar no campo Buscar, ele se alarga
+e aparece uma barra no alto da pasta: à esquerda, onde a busca acontece; ao
+lado, os botões **Tipo** (pasta, imagem, vídeo, música, documento, texto e
+código, compactado), **Tamanho** (maior ou menor que um valor em KB, MB ou
+GB; vale só para arquivos), **Modificado** (hoje, últimos 7 ou 30 dias,
+este ano, há mais de 1 ano, ou entre duas datas) e **.\*** (nome como
+expressão regular, ex.: `^IMG_\d+\.jpe?g$`; maiúsculas não fazem
+diferença). Cada botão mostra o filtro escolhido em negrito. Com algum
+filtro ligado, a busca funciona mesmo sem digitar nada: por exemplo, todos
+os vídeos maiores que 1 GB. **Limpar** volta os filtros ao padrão; **✕**
+(ou Esc) fecha a busca.
 
 **Item já existe.** Ao copiar, mover ou criar atalho num lugar que já tem
 um item com o mesmo nome, o Colunas pergunta item por item, mostrando o

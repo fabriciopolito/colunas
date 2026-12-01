@@ -752,6 +752,9 @@ impl Tab {
 
     /// Mostra a barra de filtros (ao entrar no campo Buscar).
     pub fn show_filters(&self) {
+        if let Some(dir) = self.current() {
+            self.filters.set_scope(&util::friendly_dir_name(&dir));
+        }
         self.filters.set_visible(true);
     }
 
@@ -771,7 +774,7 @@ impl Tab {
             return;
         }
         let Some(root) = self.current() else { return };
-        self.filters.set_visible(true);
+        self.show_filters();
         *self.search_query.borrow_mut() = query.clone();
         self.searching.set(true);
         let generation = self.search_gen.get() + 1;
