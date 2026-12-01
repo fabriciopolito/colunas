@@ -315,9 +315,11 @@ fn open_in_meld(parent: Option<&gtk::Window>, a: &Path, b: &Path) {
 
 /// Um lado da comparação.
 struct Pane {
-    numbers: gtk::TextView,
     view: sourceview4::View,
     buffer: sourceview4::Buffer,
+    /// Número da linha no arquivo para cada linha da tela (`None` nos
+    /// vazios), lido pela margem de números.
+    numbers: Rc<RefCell<Vec<Option<usize>>>>,
 }
 
 struct DiffWindow {
@@ -327,6 +329,8 @@ struct DiffWindow {
     aligned: RefCell<Aligned>,
     current: Cell<Option<usize>>,
     summary: gtk::Label,
+    /// "2 de 5": em qual diferença está.
+    position: gtk::Label,
     prev: gtk::Button,
     next: gtk::Button,
     ignore_spaces: gtk::CheckButton,
@@ -367,29 +371,39 @@ impl Pane {
         let view = sourceview4::View::with_buffer(&buffer);
         view.set_editable(false);
         view.set_monospace(true);
-        view.set_show_line_numbers(false); // os números ficam ao lado (pulam os vazios)
+        view.set_show_line_numbers(false); // números próprios, que pulam os vazios
         view.set_highlight_current_line(false);
         view.set_left_margin(6);
         if let Some(scheme) = crate::preview::style_scheme(&view) {
             buffer.set_style_scheme(Some(&scheme));
         }
 
-        let numbers = gtk::TextView::new();
-        numbers.set_editable(false);
-        numbers.set_cursor_visible(false);
-        numbers.set_monospace(true);
-        numbers.set_justification(gtk::Justification::Right);
-        numbers.set_left_margin(6);
-        numbers.set_right_margin(6);
-        numbers.set_can_focus(false);
-        numbers.style_context().add_class("dim-label");
-
-        let content = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        content.pack_start(&numbers, false, false, 0);
-        content.pack_start(&gtk::Separator::new(gtk::Orientation::Vertical), false, false, 0);
-        content.pack_start(&view, true, true, 0);
+        // Números de linha na margem do próprio editor. Ele precisa ser o
+        // filho direto da área de rolagem: só assim "rolar até a linha"
+        // funciona e arquivos grandes não são montados inteiros de uma vez.
+        let numbers: Rc<RefCell<Vec<Option<usize>>>> = Rc::new(RefCell::new(Vec::new()));
+        if let Some(gutter) = view.gutter(gtk::TextWindowType::Left) {
+            let renderer = sourceview4::GutterRendererText::new();
+            renderer.set_alignment(1.0, 0.5);
+            renderer.set_padding(6, 0);
+            let n = numbers.clone();
+            renderer.connect_query_data(move |r, start, _, _| {
+                let line = start.line() as usize;
+                let text = n.borrow().get(line).copied().flatten().map(|k| (k + 1).to_string());
+                r.set_text(text.as_deref().unwrap_or(""));
+            });
+            gutter.insert(&renderer, 0);
+            let n = numbers.clone();
+            let r = renderer.clone();
+            // Largura: a do maior número do arquivo.
+            buffer.connect_changed(move |_| {
+                let max = n.borrow().iter().flatten().max().copied().unwrap_or(0) + 1;
+                let (w, _) = r.measure(&max.to_string());
+                r.set_size(w);
+            });
+        }
         let scrolled = gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
-        scrolled.add(&content);
+        scrolled.add(&view);
 
         // Cabeçalho: nome, pasta, tamanho e data.
         let title = gtk::Label::new(None);
@@ -424,29 +438,26 @@ impl Pane {
         column.pack_start(&header, false, false, 0);
         column.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
         column.pack_start(&scrolled, true, true, 0);
-        (Pane { numbers, view, buffer }, column, scrolled)
+        (Pane { view, buffer, numbers }, column, scrolled)
     }
 
     /// Escreve as linhas alinhadas (vazios onde este lado não tem linha).
     fn fill(&self, text: &str, aligned: &Aligned, left_side: bool) {
         let lines: Vec<&str> = text.lines().collect();
         let mut body = String::new();
-        let mut nums = String::new();
+        let mut nums = Vec::with_capacity(aligned.rows.len());
         for (i, row) in aligned.rows.iter().enumerate() {
             if i > 0 {
                 body.push('\n');
-                nums.push('\n');
             }
             let index = if left_side { row.left } else { row.right };
             if let Some(n) = index {
                 body.push_str(lines.get(n).copied().unwrap_or(""));
-                nums.push_str(&(n + 1).to_string());
             }
+            nums.push(index);
         }
+        *self.numbers.borrow_mut() = nums;
         self.buffer.set_text(&body);
-        if let Some(b) = self.numbers.buffer() {
-            b.set_text(&nums);
-        }
 
         for (i, row) in aligned.rows.iter().enumerate() {
             let index = if left_side { row.left } else { row.right };
@@ -499,6 +510,9 @@ impl DiffWindow {
         nav.style_context().add_class("linked");
         nav.pack_start(&prev, false, false, 0);
         nav.pack_start(&next, false, false, 0);
+        let position = gtk::Label::new(None);
+        position.set_width_chars(7);
+        position.style_context().add_class("dim-label");
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.0);
         let ignore_spaces = gtk::CheckButton::with_label("Ignorar espaços em branco");
@@ -509,6 +523,7 @@ impl DiffWindow {
         bar.set_margin_top(6);
         bar.set_margin_bottom(6);
         bar.pack_start(&nav, false, false, 0);
+        bar.pack_start(&position, false, false, 0);
         bar.pack_start(&summary, false, false, 0);
         if meld_available() {
             let meld = gtk::Button::with_label("Abrir no Meld");
@@ -523,7 +538,7 @@ impl DiffWindow {
         // Os dois lados, rolando juntos na vertical.
         let (left, left_col, left_scroll) = Pane::new(&lp);
         let (right, right_col, right_scroll) = Pane::new(&rp);
-        right_scroll.set_vadjustment(Some(&left_scroll.vadjustment()));
+        sync_scroll(&left_scroll.vadjustment(), &right_scroll.vadjustment());
         let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
         paned.pack1(&left_col, true, false);
         paned.pack2(&right_col, true, false);
@@ -542,6 +557,7 @@ impl DiffWindow {
             aligned: RefCell::new(Aligned::default()),
             current: Cell::new(None),
             summary,
+            position,
             prev: prev.clone(),
             next: next.clone(),
             ignore_spaces: ignore_spaces.clone(),
@@ -606,6 +622,11 @@ impl DiffWindow {
     fn update_nav(&self) {
         let hunks = self.aligned.borrow().hunks.len();
         let cur = self.current.get();
+        self.position.set_text(&match (cur, hunks) {
+            (_, 0) => String::new(),
+            (Some(c), n) => format!("{} de {n}", c + 1),
+            (None, n) => format!("– de {n}"),
+        });
         self.prev.set_sensitive(cur.is_some_and(|c| c > 0));
         self.next.set_sensitive(match cur {
             None => hunks > 0,
@@ -627,11 +648,38 @@ impl DiffWindow {
         self.current.set(Some(target));
         let line = hunks[target] as i32;
         for pane in [&self.left, &self.right] {
-            let mut iter = pane.buffer.iter_at_line(line);
+            let iter = pane.buffer.iter_at_line(line);
             pane.buffer.place_cursor(&iter);
-            pane.view.scroll_to_iter(&mut iter, 0.0, true, 0.0, 0.3);
+            // Uma marca (e não a posição direto): funciona mesmo antes de o
+            // texto estar todo medido, como logo depois de abrir.
+            let mark = match pane.buffer.mark("diferenca") {
+                Some(m) => {
+                    pane.buffer.move_mark(&m, &iter);
+                    m
+                }
+                None => match pane.buffer.create_mark(Some("diferenca"), &iter, true) {
+                    Some(m) => m,
+                    None => continue,
+                },
+            };
+            pane.view.scroll_to_mark(&mark, 0.0, true, 0.0, 0.3);
         }
         self.update_nav();
+    }
+}
+
+/// Os dois lados rolam juntos na vertical (as linhas estão alinhadas).
+fn sync_scroll(a: &gtk::Adjustment, b: &gtk::Adjustment) {
+    let busy = Rc::new(Cell::new(false));
+    for (from, to) in [(a.clone(), b.clone()), (b.clone(), a.clone())] {
+        let busy = busy.clone();
+        from.connect_value_changed(move |from| {
+            if busy.replace(true) {
+                return;
+            }
+            to.set_value(from.value());
+            busy.set(false);
+        });
     }
 }
 
