@@ -86,10 +86,10 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
     let play_icon = gtk::Image::from_icon_name(Some("media-playback-start-symbolic"), gtk::IconSize::Button);
     let play_button = gtk::Button::new();
     play_button.set_image(Some(&play_icon));
-    play_button.set_tooltip_text(Some("Tocar"));
+    play_button.set_tooltip_text(Some(tr!("Tocar")));
     play_button.set_sensitive(false);
     let stop_button = gtk::Button::from_icon_name(Some("media-playback-stop-symbolic"), gtk::IconSize::Button);
-    stop_button.set_tooltip_text(Some("Parar"));
+    stop_button.set_tooltip_text(Some(tr!("Parar")));
     stop_button.set_sensitive(false);
     let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     buttons.style_context().add_class("linked");
@@ -117,7 +117,7 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
     player_box.show_all();
 
     if !gst_ready() {
-        show_message(&message, "Não foi possível iniciar o som (GStreamer).");
+        show_message(&message, tr!("Não foi possível iniciar o som (GStreamer)."));
         return;
     }
 
@@ -132,7 +132,7 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
         let playbin = match gst::ElementFactory::make("playbin").property("uri", file.uri().as_str()).build() {
             Ok(p) => p,
             Err(_) => {
-                show_message(&message, "Falta o componente de reprodução do GStreamer (playbin).");
+                show_message(&message, tr!("Falta o componente de reprodução do GStreamer (playbin)."));
                 return;
             }
         };
@@ -297,9 +297,9 @@ impl Player {
 
     fn set_playing_ui(&self, playing: bool) {
         let (icon, tip) = if playing {
-            ("media-playback-pause-symbolic", "Pausar")
+            ("media-playback-pause-symbolic", tr!("Pausar"))
         } else {
-            ("media-playback-start-symbolic", "Tocar")
+            ("media-playback-start-symbolic", tr!("Tocar"))
         };
         self.play_icon.set_from_icon_name(Some(icon), gtk::IconSize::Button);
         self.play_button.set_tooltip_text(Some(tip));
@@ -343,10 +343,10 @@ impl Player {
                 show_message(
                     &self.message,
                     if missing {
-                        "Não foi possível tocar: falta o decodificador deste formato.\n\
-                         Instale com: sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly"
+                        tr!("Não foi possível tocar: falta o decodificador deste formato.\n\
+                         Instale com: sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly")
                     } else {
-                        "Não foi possível tocar este arquivo."
+                        tr!("Não foi possível tocar este arquivo.")
                     },
                 );
             }
@@ -369,22 +369,22 @@ impl Player {
             }
         };
         if let Some(v) = tags.get::<gst::tags::Title>() {
-            put("Título", v.get().to_string());
+            put(tr!("Título"), v.get().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::Artist>() {
-            put("Artista", v.get().to_string());
+            put(tr!("Artista"), v.get().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::Album>() {
-            put("Álbum", v.get().to_string());
+            put(tr!("Álbum"), v.get().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::DateTime>() {
-            put("Ano", v.get().year().to_string());
+            put(tr!("Ano"), v.get().year().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::Genre>() {
-            put("Gênero", v.get().to_string());
+            put(tr!("Gênero"), v.get().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::Bitrate>() {
-            put("Qualidade", format!("{} kbps", v.get() / 1000));
+            put(tr!("Qualidade"), format!("{} kbps", v.get() / 1000));
         }
         drop(rows);
 
@@ -410,7 +410,7 @@ impl Player {
             return;
         }
         self.tags_shown.set(true);
-        crate::preview::add_section(&content, "Música", &rows);
+        crate::preview::add_section(&content, tr!("Música"), &rows);
     }
 }
 

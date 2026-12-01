@@ -250,7 +250,7 @@ pub fn show_window(parent: Option<gtk::Window>) {
         m.jobs.is_empty()
     });
     if empty {
-        util::show_info(parent.as_ref(), "Nenhuma operação em andamento", "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem.");
+        util::show_info(parent.as_ref(), tr!("Nenhuma operação em andamento"), tr!("Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem."));
         return;
     }
     refresh_window(true);
@@ -332,7 +332,7 @@ fn log_finished(job: &Job) {
     let mut errors = p.errors.lock().unwrap().clone();
     for op in p.denied.lock().unwrap().iter() {
         let name = op.a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        errors.push(format!("“{name}”: sem permissão"));
+        errors.push(tr!("“{}”: sem permissão", name));
     }
     let duration_ms = job
         .started_at
@@ -348,8 +348,8 @@ fn log_finished(job: &Job) {
         p.done.load(Ordering::Relaxed),
         duration_ms,
     );
-    if job.admin && !entry.title.contains("administrador") {
-        entry.title.push_str(" (como administrador)");
+    if job.admin && !entry.title.contains(tr!("administrador")) {
+        entry.title.push_str(tr!(" (como administrador)"));
     }
     oplog::record(entry);
 }
@@ -481,20 +481,17 @@ fn update_indicators(jobs: &[Rc<Job>]) {
     let running = jobs.iter().filter(|j| j.running()).count();
     let waiting = jobs.iter().filter(|j| j.waiting()).count();
     let paused = jobs.iter().filter(|j| j.running() && j.progress.paused.load(Ordering::Relaxed)).count();
-    let mut tip = match running {
-        1 => "1 operação em andamento".to_string(),
-        n => format!("{n} operações em andamento"),
-    };
+    let mut tip = trn!("{} operação em andamento", "{} operações em andamento", running);
     if let Some(f) = overall {
         tip.push_str(&format!(" ({:.0}%)", f * 100.0));
     }
     if paused > 0 {
-        tip.push_str(&format!(", {paused} pausada{}", if paused > 1 { "s" } else { "" }));
+        tip.push_str(&trn!(", {} pausada", ", {} pausadas", paused));
     }
     if waiting > 0 {
-        tip.push_str(&format!(", {waiting} na fila"));
+        tip.push_str(&tr!(", {} na fila", waiting));
     }
-    tip.push_str("\nClique para ver as operações de arquivo");
+    tip.push_str(tr!("\nClique para ver as operações de arquivo"));
 
     let indicators = MANAGER.with(|m| {
         let mut m = m.borrow_mut();
@@ -563,7 +560,8 @@ fn refresh_window(force: bool) {
         if hidden || !(slow || force) {
             return;
         }
-        let parent = jobs.iter().rev().find_map(|j| j.parent.clone());
+        // (Uma janela fechada, por exemplo refeita na troca de idioma, não serve.)
+        let parent = jobs.iter().rev().find_map(|j| j.parent.clone().filter(|p| p.is_visible()));
         let w = OpsWindow::new(parent.as_ref());
         MANAGER.with(|m| m.borrow_mut().window = Some(w));
     }
@@ -580,6 +578,20 @@ fn refresh_window(force: bool) {
         }
     });
     keep_questions_on_top();
+}
+
+/// Refaz a janela de operações depois da troca de idioma (as operações
+/// continuam; só os textos mudam).
+pub fn relabel() {
+    if let Some(w) = MANAGER.with(|m| m.borrow_mut().window.take()) {
+        let visible = w.window.is_visible();
+        unsafe { w.window.destroy() };
+        if visible {
+            refresh_window(true);
+            return;
+        }
+    }
+    refresh_window(false);
 }
 
 /// Registra uma pergunta aberta durante uma operação (ex.: "Item já
@@ -618,7 +630,7 @@ fn keep_questions_on_top() {
 impl OpsWindow {
     fn new(parent: Option<&gtk::Window>) -> Self {
         let window = gtk::Window::new(gtk::WindowType::Toplevel);
-        window.set_title("Operações de arquivo");
+        window.set_title(tr!("Operações de arquivo"));
         window.set_transient_for(parent);
         window.set_type_hint(gdk::WindowTypeHint::Dialog);
         window.set_default_size(480, -1);
@@ -649,11 +661,11 @@ impl OpsWindow {
         bottom.set_margin_bottom(10);
         bottom.set_margin_start(14);
         bottom.set_margin_end(14);
-        let label = gtk::Label::new(Some("Limite de velocidade:"));
+        let label = gtk::Label::new(Some(tr!("Limite de velocidade:")));
         label.style_context().add_class("dim-label");
         let combo = gtk::ComboBoxText::new();
         for limit in LIMITS {
-            let text = if limit == 0 { "Sem limite".to_string() } else { format!("{}/s", util::format_size(limit)) };
+            let text = if limit == 0 { tr!("Sem limite").to_string() } else { format!("{}/s", util::format_size(limit)) };
             combo.append(Some(&limit.to_string()), &text);
         }
         let current = SPEED_LIMIT.load(Ordering::Relaxed);
@@ -739,10 +751,10 @@ impl Row {
         text.pack_start(&detail, false, false, 0);
         widget.pack_start(&text, true, true, 0);
 
-        let up = icon_button("go-up-symbolic", "Subir na fila");
-        let down = icon_button("go-down-symbolic", "Descer na fila");
-        let pause = icon_button("media-playback-pause-symbolic", "Pausar");
-        let stop = icon_button("process-stop-symbolic", "Cancelar");
+        let up = icon_button("go-up-symbolic", tr!("Subir na fila"));
+        let down = icon_button("go-down-symbolic", tr!("Descer na fila"));
+        let pause = icon_button("media-playback-pause-symbolic", tr!("Pausar"));
+        let stop = icon_button("process-stop-symbolic", tr!("Cancelar"));
         let id = job.id;
         up.connect_clicked(move |_| move_in_queue(id, true));
         down.connect_clicked(move |_| move_in_queue(id, false));
@@ -777,7 +789,7 @@ impl Row {
             self.pause.set_visible(false);
             self.current.set_text("");
             self.bar.set_fraction(0.0);
-            self.detail.set_text(if pos == 0 { "Na fila: é a próxima" } else { "Na fila" });
+            self.detail.set_text(if pos == 0 { tr!("Na fila: é a próxima") } else { tr!("Na fila") });
             return;
         }
         self.up.set_visible(false);
@@ -785,9 +797,9 @@ impl Row {
         self.pause.set_visible(job.running() && !cancelling);
 
         let (icon, tip) = if paused {
-            ("media-playback-start-symbolic", "Continuar")
+            ("media-playback-start-symbolic", tr!("Continuar"))
         } else {
-            ("media-playback-pause-symbolic", "Pausar")
+            ("media-playback-pause-symbolic", tr!("Pausar"))
         };
         self.pause.set_image(Some(&gtk::Image::from_icon_name(Some(icon), gtk::IconSize::Button)));
         self.pause.set_tooltip_text(Some(tip));
@@ -814,11 +826,11 @@ impl Row {
         if total > 0 {
             let done = done.min(total);
             self.bar.set_fraction(done as f64 / total as f64);
-            let mut text = format!("{} de {}", util::format_size(done), util::format_size(total));
+            let mut text = tr!("{} de {}", util::format_size(done), util::format_size(total));
             if cancelling {
-                text = "Cancelando…".to_string();
+                text = tr!("Cancelando…").to_string();
             } else if paused {
-                text = format!("Pausado: {text}");
+                text = tr!("Pausado: {}", text);
             } else if let Some(speed) = speed.filter(|s| *s >= 1.0) {
                 text.push_str(&format!(" · {}/s", util::format_size(speed as u64)));
                 let left = (total - done) as f64 / speed;
@@ -830,9 +842,9 @@ impl Row {
                 self.bar.pulse();
             }
             self.detail.set_text(if cancelling {
-                "Cancelando…"
+                tr!("Cancelando…")
             } else if paused {
-                "Pausado"
+                tr!("Pausado")
             } else {
                 ""
             });
@@ -844,11 +856,11 @@ impl Row {
 fn remaining_text(seconds: f64) -> String {
     let s = seconds.ceil().max(1.0) as u64;
     if s < 60 {
-        format!("faltam {s} s")
+        tr!("faltam {} s", s)
     } else if s < 3600 {
-        format!("faltam {} min", s.div_ceil(60))
+        tr!("faltam {} min", s.div_ceil(60))
     } else {
-        format!("faltam {} h {} min", s / 3600, (s % 3600) / 60)
+        tr!("faltam {} h {} min", s / 3600, (s % 3600) / 60)
     }
 }
 

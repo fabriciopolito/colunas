@@ -45,10 +45,22 @@ pub fn show(parent: Option<gtk::Window>, reveal: RevealFn) {
     win.window.present();
 }
 
+/// Refaz a janela, se estiver aberta, com os textos no idioma novo.
+pub fn relabel() {
+    let Some(old) = WINDOW.with(|w| w.borrow_mut().take()) else { return };
+    let parent = old.window.transient_for();
+    unsafe { old.window.destroy() };
+    let w = HistoryWindow::new();
+    WINDOW.with(|slot| *slot.borrow_mut() = Some(w.clone()));
+    // A janela de antes pode ter sido refeita também: fica sem "pai".
+    w.window.set_transient_for(parent.filter(|p| p.is_visible()).as_ref());
+    w.window.present();
+}
+
 impl HistoryWindow {
     fn new() -> Rc<Self> {
         let window = gtk::Window::new(gtk::WindowType::Toplevel);
-        window.set_title("Histórico de operações");
+        window.set_title(tr!("Histórico de operações"));
         window.set_type_hint(gdk::WindowTypeHint::Dialog);
         window.set_default_size(540, 520);
         window.set_icon_name(Some("system-file-manager"));
@@ -56,9 +68,9 @@ impl HistoryWindow {
 
         let list = gtk::ListBox::new();
         list.set_selection_mode(gtk::SelectionMode::None);
-        let empty = gtk::Label::new(Some(
-            "Nenhuma operação registrada ainda.\n\nCópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui.",
-        ));
+        let empty = gtk::Label::new(Some(tr!(
+            "Nenhuma operação registrada ainda.\n\nCópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui."
+        )));
         empty.set_justify(gtk::Justification::Center);
         empty.set_line_wrap(true);
         empty.style_context().add_class("dim-label");
@@ -71,10 +83,10 @@ impl HistoryWindow {
         scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
         scroll.add(&list);
 
-        let clear_button = gtk::Button::with_label("Limpar histórico");
-        clear_button.set_tooltip_text(Some("Apaga só o histórico; nenhum arquivo é mexido"));
+        let clear_button = gtk::Button::with_label(tr!("Limpar histórico"));
+        clear_button.set_tooltip_text(Some(tr!("Apaga só o histórico; nenhum arquivo é mexido")));
         clear_button.connect_clicked(|_| oplog::clear());
-        let close = gtk::Button::with_label("Fechar");
+        let close = gtk::Button::with_label(tr!("Fechar"));
         let w = window.clone();
         close.connect_clicked(move |_| w.close());
         let actions = gtk::ActionBar::new();
@@ -119,7 +131,8 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
     icon.set_margin_top(2);
     icon.style_context().add_class("dim-label");
 
-    let title = gtk::Label::new(Some(&entry.title));
+    let title_text = entry.display_title();
+    let title = gtk::Label::new(Some(&title_text));
     title.set_xalign(0.0);
     title.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
 
@@ -133,12 +146,8 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
     }
     match entry.status {
         Status::Done => {}
-        Status::Cancelled => parts.push("<b>Cancelada</b>".to_string()),
-        Status::Errors => parts.push(format!(
-            "<b>{} erro{}</b>",
-            entry.errors.len(),
-            if entry.errors.len() == 1 { "" } else { "s" }
-        )),
+        Status::Cancelled => parts.push(tr!("<b>Cancelada</b>").to_string()),
+        Status::Errors => parts.push(trn!("<b>{} erro</b>", "<b>{} erros</b>", entry.errors.len())),
     }
     let detail = gtk::Label::new(None);
     detail.set_markup(&parts.join(" · "));
@@ -149,7 +158,7 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
     let text = gtk::Box::new(gtk::Orientation::Vertical, 2);
     text.pack_start(&title, false, false, 0);
     text.pack_start(&detail, false, false, 0);
-    let mut tooltip = entry.title.clone();
+    let mut tooltip = title_text.clone();
     if !entry.errors.is_empty() {
         tooltip.push_str("\n\n");
         tooltip.push_str(&entry.errors.iter().take(5).cloned().collect::<Vec<_>>().join("\n"));
@@ -165,12 +174,12 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
     hbox.pack_start(&text, true, true, 0);
 
     if !entry.errors.is_empty() {
-        let errors = icon_button("dialog-warning-symbolic", "Ver os erros");
-        let (title, list) = (entry.title.clone(), entry.errors.clone());
+        let errors = icon_button("dialog-warning-symbolic", tr!("Ver os erros"));
+        let (title, list) = (title_text.clone(), entry.errors.clone());
         errors.connect_clicked(move |b| {
             let mut text = list.iter().take(20).cloned().collect::<Vec<_>>().join("\n");
             if list.len() > 20 {
-                text.push_str(&format!("\n… e mais {}.", list.len() - 20));
+                text.push_str(&tr!("\n… e mais {}.", list.len() - 20));
             }
             util::show_error(util::parent_window(b).as_ref(), &title, &text);
         });
@@ -178,7 +187,7 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
     }
 
     if entry.dest.is_some() && !entry.items.is_empty() {
-        let show = icon_button("folder-open-symbolic", "Mostrar na pasta");
+        let show = icon_button("folder-open-symbolic", tr!("Mostrar na pasta"));
         show.connect_clicked(move |b| {
             let Some(reveal) = REVEAL.with(|r| r.borrow().clone()) else { return };
             // O primeiro item que ainda existe; se nenhum existir, a pasta.
@@ -192,8 +201,8 @@ fn row(entry: Entry) -> gtk::ListBoxRow {
                 Some(dest) => reveal(&dest),
                 None => util::show_error(
                     util::parent_window(b).as_ref(),
-                    "Os itens não estão mais lá",
-                    "Eles foram movidos, renomeados ou apagados depois desta operação.",
+                    tr!("Os itens não estão mais lá"),
+                    tr!("Eles foram movidos, renomeados ou apagados depois desta operação."),
                 ),
             }
         });

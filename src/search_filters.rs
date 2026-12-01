@@ -112,15 +112,15 @@ impl FilterBar {
     pub fn new() -> Rc<Self> {
         // Tipo
         let kind_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        kind_box.pack_start(&heading("Tipo"), false, false, 0);
-        let kind_labels: Vec<&str> = TypeFilter::ALL.iter().map(|t| t.1).collect();
+        kind_box.pack_start(&heading(tr!("Tipo")), false, false, 0);
+        let kind_labels: Vec<&str> = TypeFilter::ALL.iter().map(|t| crate::i18n::tr(t.1)).collect();
         let kind = radios(&kind_labels, &kind_box);
-        let kind_chip = Chip::new("Tipo", &kind_box);
+        let kind_chip = Chip::new(tr!("Tipo"), &kind_box);
 
         // Tamanho
         let size_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        size_box.pack_start(&heading("Tamanho do arquivo"), false, false, 0);
-        let size_cmp = radios(&["Qualquer tamanho", "Maior que", "Menor que"], &size_box);
+        size_box.pack_start(&heading(tr!("Tamanho do arquivo")), false, false, 0);
+        let size_cmp = radios(&[tr!("Qualquer tamanho"), tr!("Maior que"), tr!("Menor que")], &size_box);
         let size_amount = gtk::SpinButton::with_range(0.0, 999_999.0, 1.0);
         size_amount.set_digits(1);
         size_amount.set_value(10.0);
@@ -137,18 +137,18 @@ impl FilterBar {
         size_row.pack_start(&size_amount, false, false, 0);
         size_row.pack_start(&size_unit, false, false, 0);
         size_box.pack_start(&size_row, false, false, 0);
-        let note = gtk::Label::new(Some("Vale só para arquivos: as pastas ficam de fora."));
+        let note = gtk::Label::new(Some(tr!("Vale só para arquivos: as pastas ficam de fora.")));
         note.style_context().add_class("dim-label");
         note.set_xalign(0.0);
         note.set_margin_top(8);
         size_box.pack_start(&note, false, false, 0);
-        let size_chip = Chip::new("Tamanho", &size_box);
+        let size_chip = Chip::new(tr!("Tamanho"), &size_box);
 
         // Modificado
         let date_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
-        date_box.pack_start(&heading("Data de modificação"), false, false, 0);
-        let mut date_labels: Vec<&str> = DateFilter::PRESETS.iter().map(|p| p.1).collect();
-        date_labels.push("Entre datas");
+        date_box.pack_start(&heading(tr!("Data de modificação")), false, false, 0);
+        let mut date_labels: Vec<&str> = DateFilter::PRESETS.iter().map(|p| crate::i18n::tr(p.1)).collect();
+        date_labels.push(tr!("Entre datas"));
         let date = radios(&date_labels, &date_box);
         let from = gtk::Calendar::new();
         let to = gtk::Calendar::new();
@@ -168,20 +168,20 @@ impl FilterBar {
         let range_box = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         range_box.set_margin_top(6);
         range_box.set_margin_start(24);
-        range_box.pack_start(&calendar("De", &from), false, false, 0);
-        range_box.pack_start(&calendar("Até (inclusive)", &to), false, false, 0);
+        range_box.pack_start(&calendar(tr!("De"), &from), false, false, 0);
+        range_box.pack_start(&calendar(tr!("Até (inclusive)"), &to), false, false, 0);
         date_box.pack_start(&range_box, false, false, 0);
-        let date_chip = Chip::new("Modificado", &date_box);
+        let date_chip = Chip::new(tr!("Modificado"), &date_box);
 
         // Nome como expressão regular
         let regex = gtk::ToggleButton::with_label(".*");
         regex.set_valign(gtk::Align::Center);
-        regex.set_tooltip_text(Some(
+        regex.set_tooltip_text(Some(tr!(
             "Nome como expressão regular (regex)\n\n\
              Ex.: ^IMG_\\d+\\.jpe?g$ acha IMG_4821.jpg e IMG_7.jpeg\n\
              relat(ó|o)rio acha “relatório” e “relatorio”\n\
-             Maiúsculas e minúsculas não fazem diferença.",
-        ));
+             Maiúsculas e minúsculas não fazem diferença."
+        )));
 
         // Onde está buscando, à esquerda.
         let icon = gtk::Image::from_icon_name(Some("edit-find-symbolic"), gtk::IconSize::Menu);
@@ -191,15 +191,15 @@ impl FilterBar {
         scope.set_max_width_chars(36);
         scope.style_context().add_class("dim-label");
 
-        let clear = gtk::Button::with_label("Limpar");
+        let clear = gtk::Button::with_label(tr!("Limpar"));
         clear.set_relief(gtk::ReliefStyle::None);
         clear.set_valign(gtk::Align::Center);
-        clear.set_tooltip_text(Some("Volta todos os filtros ao padrão"));
+        clear.set_tooltip_text(Some(tr!("Volta todos os filtros ao padrão")));
         clear.set_no_show_all(true);
         let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
         close.set_relief(gtk::ReliefStyle::None);
         close.set_valign(gtk::Align::Center);
-        close.set_tooltip_text(Some("Fechar a busca (Esc)"));
+        close.set_tooltip_text(Some(tr!("Fechar a busca (Esc)")));
         close.set_action_name(Some("win.close-search"));
 
         let chips = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -321,8 +321,12 @@ impl FilterBar {
         self.size_chip.set_value(size.as_deref());
         let date = match c.modified {
             DateFilter::Any => None,
-            DateFilter::Range(a, b) => Some(format!("{:02}/{:02} a {:02}/{:02}/{}", a.2, a.1, b.2, b.1, b.0)),
-            other => DateFilter::PRESETS.iter().find(|p| p.0 == other).map(|p| p.1.to_lowercase()),
+            DateFilter::Range(a, b) => Some(tr!(
+                "{} a {}",
+                crate::i18n::format_day_month(a.1, a.2),
+                crate::i18n::format_day(b.0, b.1, b.2)
+            )),
+            other => DateFilter::PRESETS.iter().find(|p| p.0 == other).map(|p| crate::i18n::tr(p.1).to_lowercase()),
         };
         self.date_chip.set_value(date.as_deref());
 
@@ -343,7 +347,7 @@ impl FilterBar {
 
     /// Onde a busca acontece ("Documentos").
     pub fn set_scope(&self, folder: &str) {
-        self.scope.set_text(&format!("Em “{folder}” e subpastas"));
+        self.scope.set_text(&tr!("Em “{}” e subpastas", folder));
     }
 
     /// Volta tudo ao padrão (sem avisar).

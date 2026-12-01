@@ -20,7 +20,7 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
         } else {
             String::new()
         };
-        rows.push(("Dimensões".to_string(), format!("{w} × {h} pixels{mp}")));
+        rows.push((tr!("Dimensões").to_string(), format!("{w} × {h} pixels{mp}")));
     }
 
     let Ok(file) = std::fs::File::open(path) else { return rows };
@@ -55,7 +55,7 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
 
     // Data em que a foto foi tirada: "2024:05:01 14:30:00" → "01/05/2024 às 14:30"
     if let Some(dt) = text(Tag::DateTimeOriginal).or_else(|| text(Tag::DateTime)) {
-        rows.push(("Tirada em".to_string(), format_exif_date(&dt)));
+        rows.push((tr!("Tirada em").to_string(), format_exif_date(&dt)));
     }
 
     // Câmera: evita "Canon Canon EOS R6".
@@ -67,21 +67,21 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
         format!("{make} {model}")
     };
     if !camera.trim().is_empty() {
-        rows.push(("Câmera".to_string(), camera));
+        rows.push((tr!("Câmera").to_string(), camera));
     }
     if let Some(lens) = text(Tag::LensModel) {
-        rows.push(("Lente".to_string(), lens));
+        rows.push((tr!("Lente").to_string(), lens));
     }
 
     if let Some(focal) = rational(Tag::FocalLength) {
         let mut v = format!("{} mm", decimal(focal, 1));
         if let Some(eq) = uint(Tag::FocalLengthIn35mmFilm).filter(|e| *e > 0) {
-            v.push_str(&format!(" (equivale a {eq} mm)"));
+            v.push_str(&tr!(" (equivale a {} mm)", eq));
         }
-        rows.push(("Distância focal".to_string(), v));
+        rows.push((tr!("Distância focal").to_string(), v));
     }
     if let Some(f) = rational(Tag::FNumber) {
-        rows.push(("Abertura".to_string(), format!("f/{}", decimal(f, 1))));
+        rows.push((tr!("Abertura").to_string(), format!("f/{}", decimal(f, 1))));
     }
     if let Some(t) = rational(Tag::ExposureTime) {
         let v = if t > 0.0 && t < 1.0 {
@@ -89,13 +89,13 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
         } else {
             format!("{} s", decimal(t, 1))
         };
-        rows.push(("Exposição".to_string(), v));
+        rows.push((tr!("Exposição").to_string(), v));
     }
     if let Some(iso) = uint(Tag::PhotographicSensitivity) {
         rows.push(("ISO".to_string(), iso.to_string()));
     }
     if let Some(flash) = uint(Tag::Flash) {
-        let v = if flash & 1 == 1 { "Disparado" } else { "Não disparado" };
+        let v = if flash & 1 == 1 { tr!("Disparado") } else { tr!("Não disparado") };
         rows.push(("Flash".to_string(), v.to_string()));
     }
 
@@ -114,7 +114,7 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
         coord(Tag::GPSLatitude, Tag::GPSLatitudeRef),
         coord(Tag::GPSLongitude, Tag::GPSLongitudeRef),
     ) {
-        rows.push(("Local".to_string(), format!("{}; {}", decimal(lat, 5), decimal(lon, 5))));
+        rows.push((tr!("Local").to_string(), format!("{}; {}", decimal(lat, 5), decimal(lon, 5))));
     }
 
     rows
@@ -158,7 +158,7 @@ pub fn date_and_camera(path: &Path) -> (Option<(String, String)>, Option<String>
     (date, (!camera.trim().is_empty()).then_some(camera))
 }
 
-/// Número com vírgula decimal (padrão brasileiro), sem zeros inúteis.
+/// Número com o separador decimal do idioma, sem zeros inúteis.
 fn decimal(value: f64, places: usize) -> String {
     let s = format!("{value:.places$}");
     let s = if s.contains('.') {
@@ -166,14 +166,15 @@ fn decimal(value: f64, places: usize) -> String {
     } else {
         s
     };
-    s.replace('.', ",")
+    s.replace('.', &crate::i18n::decimal_separator().to_string())
 }
 
 fn format_exif_date(raw: &str) -> String {
     // "AAAA:MM:DD HH:MM:SS"
     let parts: Vec<&str> = raw.split(|c| c == ':' || c == ' ').collect();
-    if parts.len() >= 5 {
-        format!("{}/{}/{} às {}:{}", parts[2], parts[1], parts[0], parts[3], parts[4])
+    let n: Vec<i32> = parts.iter().take(5).filter_map(|p| p.parse().ok()).collect();
+    if let [y, mo, d, h, mi] = n[..] {
+        tr!("{} às {}", crate::i18n::format_day(y, mo, d), crate::i18n::format_hm(h, mi))
     } else {
         raw.to_string()
     }

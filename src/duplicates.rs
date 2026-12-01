@@ -113,7 +113,7 @@ fn digest(path: &Path, whole: bool, size: u64, cancel: &AtomicBool) -> Option<St
 /// Procura duplicados. `report(texto, fração)` dá notícias do andamento.
 pub fn find(opts: &Options, cancel: &AtomicBool, report: &dyn Fn(String, Option<f64>)) -> Result<Found, String> {
     use std::os::unix::fs::MetadataExt;
-    let cancelled = || Err("Busca cancelada.".to_string());
+    let cancelled = || Err(tr!("Busca cancelada.").to_string());
 
     // 1. Listar, juntando por tamanho e deixando de fora os links físicos
     //    (e o mesmo arquivo visto duas vezes, se uma pasta estiver dentro
@@ -155,7 +155,7 @@ pub fn find(opts: &Options, cancel: &AtomicBool, report: &dyn Fn(String, Option<
             }
             listed += 1;
             if listed.is_multiple_of(2000) {
-                report(format!("Listando arquivos… {listed}"), None);
+                report(tr!("Listando arquivos… {}", listed), None);
             }
             by_size.entry(meta.len()).or_default().push(Candidate { path, size: meta.len(), mtime: meta.mtime() });
         }
@@ -175,7 +175,7 @@ pub fn find(opts: &Options, cancel: &AtomicBool, report: &dyn Fn(String, Option<
             }
             done += 1;
             if done.is_multiple_of(50) {
-                report(format!("Comparando o começo e o fim… {done} de {total}"), Some(done as f64 / total as f64 * 0.5));
+                report(tr!("Comparando o começo e o fim… {} de {}", done, total), Some(done as f64 / total as f64 * 0.5));
             }
             if let Some(key) = digest(&c.path, false, size, cancel) {
                 by_edges.entry(key).or_default().push(c);
@@ -189,7 +189,7 @@ pub fn find(opts: &Options, cancel: &AtomicBool, report: &dyn Fn(String, Option<
             } else {
                 for c in same_edges {
                     report(
-                        format!("Comparando o conteúdo… {}", util::file_name(&gio::File::for_path(&c.path))),
+                        tr!("Comparando o conteúdo… {}", util::file_name(&gio::File::for_path(&c.path))),
                         Some(0.5 + done as f64 / total as f64 * 0.5),
                     );
                     match digest(&c.path, true, size, cancel) {
@@ -301,7 +301,7 @@ struct DupWindow {
 pub fn show(parent: Option<&gtk::Window>, roots: Vec<gio::File>, reveal: RevealFn) {
     let paths: Vec<PathBuf> = roots.iter().filter_map(|f| f.path()).collect();
     if paths.is_empty() || paths.len() != roots.len() {
-        util::show_error(parent, "Não foi possível procurar", "Só é possível procurar duplicados em pastas deste computador.");
+        util::show_error(parent, tr!("Não foi possível procurar"), tr!("Só é possível procurar duplicados em pastas deste computador."));
         return;
     }
     DupWindow::open(parent, paths, reveal);
@@ -321,7 +321,7 @@ impl DupWindow {
         window.set_icon_name(Some("system-file-manager"));
 
         // Opções da procura.
-        let hidden = gtk::CheckButton::with_label("Incluir arquivos ocultos");
+        let hidden = gtk::CheckButton::with_label(tr!("Incluir arquivos ocultos"));
         let min_amount = gtk::SpinButton::with_range(0.0, 1_000_000.0, 1.0);
         min_amount.set_value(1.0);
         min_amount.set_width_chars(5);
@@ -329,10 +329,10 @@ impl DupWindow {
         min_unit.append(Some("1000"), "KB");
         min_unit.append(Some("1000000"), "MB");
         min_unit.set_active(Some(0));
-        let rescan = gtk::Button::with_label("Procurar de novo");
+        let rescan = gtk::Button::with_label(tr!("Procurar de novo"));
         let options = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         options.pack_start(&hidden, false, false, 0);
-        let ignore = gtk::Label::new(Some("Ignorar menores que"));
+        let ignore = gtk::Label::new(Some(tr!("Ignorar menores que")));
         ignore.set_margin_start(12);
         options.pack_start(&ignore, false, false, 0);
         options.pack_start(&min_amount, false, false, 0);
@@ -341,17 +341,17 @@ impl DupWindow {
 
         // Marcar por regra: nada vem marcado; só age ao clicar em Aplicar.
         let rule = gtk::ComboBoxText::new();
-        rule.append(Some("nenhuma"), "Escolha uma regra…");
-        rule.append(Some("antigo"), "Manter o mais antigo de cada grupo");
-        rule.append(Some("novo"), "Manter o mais novo de cada grupo");
-        rule.append(Some("pasta"), "Manter os que estão numa pasta…");
+        rule.append(Some("nenhuma"), tr!("Escolha uma regra…"));
+        rule.append(Some("antigo"), tr!("Manter o mais antigo de cada grupo"));
+        rule.append(Some("novo"), tr!("Manter o mais novo de cada grupo"));
+        rule.append(Some("pasta"), tr!("Manter os que estão numa pasta…"));
         rule.set_active_id(Some("nenhuma"));
-        let apply = gtk::Button::with_label("Aplicar");
+        let apply = gtk::Button::with_label(tr!("Aplicar"));
         apply.set_sensitive(false);
-        apply.set_tooltip_text(Some("Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)"));
-        let unmark = gtk::Button::with_label("Desmarcar tudo");
+        apply.set_tooltip_text(Some(tr!("Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)")));
+        let unmark = gtk::Button::with_label(tr!("Desmarcar tudo"));
         let rules = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        rules.pack_start(&gtk::Label::new(Some("Marcar:")), false, false, 0);
+        rules.pack_start(&gtk::Label::new(Some(tr!("Marcar:"))), false, false, 0);
         rules.pack_start(&rule, false, false, 0);
         rules.pack_start(&apply, false, false, 0);
         rules.pack_start(&unmark, false, false, 0);
@@ -360,13 +360,13 @@ impl DupWindow {
         let scope = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let scope_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let scope_label = gtk::Label::new(None);
-        scope_label.set_markup("<b>Procurar em:</b>");
+        scope_label.set_markup(tr!("<b>Procurar em:</b>"));
         scope_row.pack_start(&scope_label, false, false, 0);
         scope_row.pack_start(&scope, false, false, 0);
-        scope_row.set_tooltip_text(Some(
+        scope_row.set_tooltip_text(Some(tr!(
             "Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n\
-             Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também.",
-        ));
+             Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também."
+        )));
 
         let top = gtk::Box::new(gtk::Orientation::Vertical, 8);
         top.set_margin_start(10);
@@ -391,13 +391,13 @@ impl DupWindow {
         tree.set_headers_visible(true);
         let toggle = gtk::CellRendererToggle::new();
         let check_col = gtk::TreeViewColumn::new();
-        check_col.set_title("Lixeira");
+        check_col.set_title(tr!("Lixeira"));
         TreeViewColumnExt::pack_start(&check_col, &toggle, false);
         TreeViewColumnExt::add_attribute(&check_col, &toggle, "active", COL_CHECK as i32);
         TreeViewColumnExt::add_attribute(&check_col, &toggle, "visible", COL_IS_FILE as i32);
         tree.append_column(&check_col);
         let name_col = gtk::TreeViewColumn::new();
-        name_col.set_title("Arquivo");
+        name_col.set_title(tr!("Arquivo"));
         name_col.set_expand(true);
         let icon = gtk::CellRendererPixbuf::new();
         TreeViewColumnExt::pack_start(&name_col, &icon, false);
@@ -408,7 +408,7 @@ impl DupWindow {
         TreeViewColumnExt::add_attribute(&name_col, &text, "markup", COL_TEXT as i32);
         tree.append_column(&name_col);
         let date = gtk::CellRendererText::new();
-        let date_col = gtk::TreeViewColumn::with_attributes("Modificado", &date, &[("text", COL_DATE as i32)]);
+        let date_col = gtk::TreeViewColumn::with_attributes(tr!("Modificado"), &date, &[("text", COL_DATE as i32)]);
         tree.append_column(&date_col);
         tree.set_tooltip_column(COL_PATH as i32);
         let scrolled = gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
@@ -417,11 +417,11 @@ impl DupWindow {
         // Procurando…
         let spinner = gtk::Spinner::new();
         spinner.start();
-        let status = gtk::Label::new(Some("Listando arquivos…"));
+        let status = gtk::Label::new(Some(tr!("Listando arquivos…")));
         status.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
         let bar = gtk::ProgressBar::new();
         bar.set_size_request(320, -1);
-        let stop = gtk::Button::with_label("Cancelar");
+        let stop = gtk::Button::with_label(tr!("Cancelar"));
         stop.set_halign(gtk::Align::Center);
         let busy = gtk::Box::new(gtk::Orientation::Vertical, 10);
         busy.set_valign(gtk::Align::Center);
@@ -436,9 +436,9 @@ impl DupWindow {
         empty.set_justify(gtk::Justification::Center);
         empty.set_line_wrap(true);
         empty.set_max_width_chars(60);
-        let empty_add = gtk::Button::with_label("Adicionar outra pasta…");
-        let empty_home = gtk::Button::with_label("Procurar na pasta pessoal inteira");
-        empty_home.set_tooltip_text(Some("Pode demorar alguns minutos se a pasta pessoal for grande"));
+        let empty_add = gtk::Button::with_label(tr!("Adicionar outra pasta…"));
+        let empty_home = gtk::Button::with_label(tr!("Procurar na pasta pessoal inteira"));
+        empty_home.set_tooltip_text(Some(tr!("Pode demorar alguns minutos se a pasta pessoal for grande")));
         let empty_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         empty_buttons.set_halign(gtk::Align::Center);
         empty_buttons.pack_start(&empty_add, false, false, 0);
@@ -467,7 +467,7 @@ impl DupWindow {
         texts.pack_start(&summary, false, false, 0);
         texts.pack_start(&marked, false, false, 0);
         texts.pack_start(&notice, false, false, 0);
-        let trash = gtk::Button::with_label("Mandar marcados para a Lixeira…");
+        let trash = gtk::Button::with_label(tr!("Mandar marcados para a Lixeira…"));
         trash.style_context().add_class("destructive-action");
         trash.set_sensitive(false);
         trash.set_valign(gtk::Align::Center);
@@ -586,13 +586,13 @@ impl DupWindow {
             let chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
             chip.style_context().add_class("linked");
             let name_button = gtk::Button::with_label(&name);
-            name_button.set_tooltip_text(Some(&format!("{}\nClique para mostrar na janela do Colunas", root.display())));
+            name_button.set_tooltip_text(Some(&tr!("{}\nClique para mostrar na janela do Colunas", root.display())));
             let (t, r) = (self.clone(), root.clone());
             name_button.connect_clicked(move |_| (t.reveal)(&gio::File::for_path(&r)));
             chip.pack_start(&name_button, false, false, 0);
             if roots.len() > 1 {
                 let remove = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
-                remove.set_tooltip_text(Some("Tirar esta pasta da procura"));
+                remove.set_tooltip_text(Some(tr!("Tirar esta pasta da procura")));
                 let (t, r) = (self.clone(), root.clone());
                 remove.connect_clicked(move |_| {
                     t.roots.borrow_mut().retain(|x| *x != r);
@@ -602,8 +602,8 @@ impl DupWindow {
             }
             self.scope.pack_start(&chip, false, false, 0);
         }
-        let add = gtk::Button::with_label("+ Adicionar pasta…");
-        add.set_tooltip_text(Some("Procurar também em outra pasta (ex.: onde está a cópia)"));
+        let add = gtk::Button::with_label(tr!("+ Adicionar pasta…"));
+        add.set_tooltip_text(Some(tr!("Procurar também em outra pasta (ex.: onde está a cópia)")));
         let t = self.clone();
         add.connect_clicked(move |_| t.add_folders());
         self.scope.pack_start(&add, false, false, 0);
@@ -611,9 +611,9 @@ impl DupWindow {
 
         let names: Vec<String> = roots.iter().map(|p| util::friendly_dir_name(&gio::File::for_path(p))).collect();
         self.window.set_title(&match names.as_slice() {
-            [one] => format!("Duplicados em “{one}”"),
-            [a, b] => format!("Duplicados em “{a}” e “{b}”"),
-            many => format!("Duplicados em {} pastas", many.len()),
+            [one] => tr!("Duplicados em “{}”", one),
+            [a, b] => tr!("Duplicados em “{}” e “{}”", a, b),
+            many => tr!("Duplicados em {} pastas", many.len()),
         });
         // Já procura na pasta pessoal inteira (ou em algo que a contém).
         let home = glib::home_dir();
@@ -624,10 +624,10 @@ impl DupWindow {
     /// Escolhe uma ou mais pastas para somar à procura.
     fn add_folders(self: &Rc<Self>) {
         let chooser = gtk::FileChooserDialog::with_buttons(
-            Some("Procurar duplicados também em…"),
+            Some(tr!("Procurar duplicados também em…")),
             Some(&self.window),
             gtk::FileChooserAction::SelectFolder,
-            &[("Cancelar", gtk::ResponseType::Cancel), ("Adicionar", gtk::ResponseType::Accept)],
+            &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Adicionar"), gtk::ResponseType::Accept)],
         );
         chooser.set_select_multiple(true);
         if let Some(parent) = self.roots.borrow().first().and_then(|r| r.parent()) {
@@ -665,7 +665,7 @@ impl DupWindow {
         *self.cancel.borrow_mut() = cancel.clone();
         self.store.clear();
         self.stack.set_visible_child_name("procurando");
-        self.status.set_text("Listando arquivos…");
+        self.status.set_text(tr!("Listando arquivos…"));
         self.bar.set_fraction(0.0);
         self.rescan.set_sensitive(false);
         self.trash.set_sensitive(false);
@@ -723,10 +723,10 @@ impl DupWindow {
         if found.groups.is_empty() {
             let roots = self.roots.borrow();
             let place = match roots.as_slice() {
-                [one] => format!("dentro de “{}” e das subpastas", util::friendly_dir_name(&gio::File::for_path(one))),
-                _ => "dentro destas pastas e das subpastas".to_string(),
+                [one] => tr!("dentro de “{}” e das subpastas", util::friendly_dir_name(&gio::File::for_path(one))),
+                _ => tr!("dentro destas pastas e das subpastas").to_string(),
             };
-            self.empty.set_markup(&format!(
+            self.empty.set_markup(&tr!(
                 "<b>Nenhum arquivo repetido {}.</b>\n\n\
                  A procura só compara os arquivos que estão nas pastas de “Procurar em”. \
                  Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), \
@@ -739,12 +739,10 @@ impl DupWindow {
             self.stack.set_visible_child_name("resultados");
         }
         if found.hard_links > 0 {
-            self.notice.set_text(&format!(
-                "{} link{} físico{} ignorado{} (o mesmo arquivo com dois nomes não ocupa espaço a mais).",
-                found.hard_links,
-                plural_s(found.hard_links),
-                plural_s(found.hard_links),
-                plural_s(found.hard_links)
+            self.notice.set_text(&trn!(
+                "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais).",
+                "{} links físicos ignorados (o mesmo arquivo com dois nomes não ocupa espaço a mais).",
+                found.hard_links
             ));
         }
         self.update_totals();
@@ -755,7 +753,7 @@ impl DupWindow {
         for g in groups {
             let first = &g.files[0].path;
             let name = first.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            let header = format!(
+            let header = tr!(
                 "<b>{}</b>   <span alpha=\"65%\">{} cópias · {} cada · libera {}</span>",
                 glib::markup_escape_text(&name),
                 g.files.len(),
@@ -852,7 +850,7 @@ impl DupWindow {
                 }
             }
             if marked + 1 >= n {
-                self.flash("Pelo menos uma cópia de cada grupo fica. Desmarque outra antes.");
+                self.flash(tr!("Pelo menos uma cópia de cada grupo fica. Desmarque outra antes."));
                 return;
             }
         }
@@ -880,10 +878,10 @@ impl DupWindow {
     /// "Manter os que estão numa pasta…": pergunta a pasta e aplica.
     fn choose_folder_then_apply(self: &Rc<Self>) {
         let chooser = gtk::FileChooserDialog::with_buttons(
-            Some("Manter as cópias que estão em qual pasta?"),
+            Some(tr!("Manter as cópias que estão em qual pasta?")),
             Some(&self.window),
             gtk::FileChooserAction::SelectFolder,
-            &[("Cancelar", gtk::ResponseType::Cancel), ("Escolher", gtk::ResponseType::Accept)],
+            &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Escolher"), gtk::ResponseType::Accept)],
         );
         if let Some(root) = self.roots.borrow().first() {
             let _ = chooser.set_current_folder(root);
@@ -914,7 +912,7 @@ impl DupWindow {
             }
         }
         if rule == Rule::InFolder && changed == 0 {
-            self.flash("Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado.");
+            self.flash(tr!("Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado."));
         }
         self.update_totals();
     }
@@ -953,12 +951,10 @@ impl DupWindow {
         if groups.is_empty() {
             self.summary.set_text("");
         } else {
-            self.summary.set_markup(&format!(
-                "<b>{} grupo{}</b> · {} cópia{} a mais · <b>{}</b> podem ser liberados",
-                groups.len(),
-                plural_s(groups.len()),
-                copies,
-                plural_s(copies),
+            self.summary.set_markup(&tr!(
+                "{} · {} · <b>{}</b> podem ser liberados",
+                trn!("<b>{} grupo</b>", "<b>{} grupos</b>", groups.len()),
+                trn!("{} cópia a mais", "{} cópias a mais", copies),
                 util::format_size(wasted)
             ));
         }
@@ -966,8 +962,8 @@ impl DupWindow {
         let bytes: u64 = marked.iter().map(|m| m.1).sum();
         self.marked.set_text(&match marked.len() {
             0 if groups.is_empty() => String::new(),
-            0 => "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar.".to_string(),
-            n => format!("Marcados: {n} arquivo{} · {}", plural_s(n), util::format_size(bytes)),
+            0 => tr!("Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar.").to_string(),
+            n => trn!("Marcados: {} arquivo · {}", "Marcados: {} arquivos · {}", n, n, util::format_size(bytes)),
         });
         self.trash.set_sensitive(!marked.is_empty());
     }
@@ -997,19 +993,20 @@ impl DupWindow {
             gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
             gtk::MessageType::Question,
             gtk::ButtonsType::None,
-            &format!(
-                "Mandar {} arquivo{} ({}) para a Lixeira?",
+            &trn!(
+                "Mandar {} arquivo ({}) para a Lixeira?",
+                "Mandar {} arquivos ({}) para a Lixeira?",
                 marked.len(),
-                plural_s(marked.len()),
+                marked.len(),
                 util::format_size(bytes)
             ),
         );
-        dialog.set_secondary_text(Some(
+        dialog.set_secondary_text(Some(tr!(
             "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela \
-             Lixeira ou desfazer com Ctrl+Z na janela do Colunas.",
-        ));
-        dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
-        let ok = dialog.add_button("Mandar para a Lixeira", gtk::ResponseType::Accept);
+             Lixeira ou desfazer com Ctrl+Z na janela do Colunas."
+        )));
+        dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
+        let ok = dialog.add_button(tr!("Mandar para a Lixeira"), gtk::ResponseType::Accept);
         ok.style_context().add_class("destructive-action");
         dialog.set_default_response(gtk::ResponseType::Cancel);
         let this = self.clone();
@@ -1042,7 +1039,7 @@ impl DupWindow {
             }
         }
         if self.store.iter_first().is_none() {
-            self.empty.set_text("Não sobrou nenhum arquivo repetido.");
+            self.empty.set_text(tr!("Não sobrou nenhum arquivo repetido."));
             self.stack.set_visible_child_name("vazio");
         }
         self.update_totals();
@@ -1069,14 +1066,6 @@ impl DupWindow {
         } else {
             self.preview_cursor();
         }
-    }
-}
-
-fn plural_s(n: usize) -> &'static str {
-    if n == 1 {
-        ""
-    } else {
-        "s"
     }
 }
 

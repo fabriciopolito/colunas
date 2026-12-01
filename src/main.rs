@@ -1,6 +1,10 @@
 //! Colunas — gerenciador de arquivos com visualização em colunas e a cara
 //! do Linux Mint (GTK3, tema e ícones do sistema).
 
+// Primeiro: as macros de tradução (tr!, trn!...) valem para os módulos abaixo.
+#[macro_use]
+mod i18n;
+
 mod admin;
 mod archive;
 mod audio;
@@ -47,6 +51,8 @@ use gtk::{gio, glib};
 const APP_ID: &str = "org.colunas.Colunas";
 
 fn main() -> glib::ExitCode {
+    // Idioma escolhido (antes do GTK, para os textos dele seguirem a escolha).
+    i18n::init();
     let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::HANDLES_OPEN);
 
     app.connect_startup(|app| {
@@ -54,6 +60,9 @@ fn main() -> glib::ExitCode {
         // Depois de mover, renomear ou apagar algo, a Prateleira confere
         // se os itens dela ainda estão no lugar.
         undo::connect_changed(shelf::prune_missing);
+        // Trocou o idioma: as janelas se refazem com os textos novos.
+        let app = app.clone();
+        i18n::connect_changed(move || window::rebuild_all(&app));
     });
 
     // Abrir pelo menu: uma janela na pasta pessoal.

@@ -223,7 +223,7 @@ fn load(path: &Path) -> Result<Loaded, String> {
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let meta = std::fs::metadata(path).map_err(|e| format!("“{name}”: {e}"))?;
     if meta.is_dir() {
-        return Err(format!("“{name}” é uma pasta. Para pastas, use “Comparar pastas”."));
+        return Err(tr!("“{}” é uma pasta. Para pastas, use “Comparar pastas”.", name));
     }
     if meta.len() > MAX_BYTES {
         return Ok(Loaded::TooBig);
@@ -252,7 +252,7 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
 /// Abre a comparação de dois arquivos deste computador.
 pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
     let (Some(lp), Some(rp)) = (left.path(), right.path()) else {
-        util::show_error(parent, "Não foi possível comparar", "Só é possível comparar arquivos deste computador.");
+        util::show_error(parent, tr!("Não foi possível comparar"), tr!("Só é possível comparar arquivos deste computador."));
         return;
     };
     let parent = parent.cloned();
@@ -261,7 +261,7 @@ pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
         let loaded = gio::spawn_blocking(move || (load(&paths.0), load(&paths.1))).await;
         let Ok((l, r)) = loaded else { return };
         match (l, r) {
-            (Err(e), _) | (_, Err(e)) => util::show_error(parent.as_ref(), "Não foi possível comparar", &e),
+            (Err(e), _) | (_, Err(e)) => util::show_error(parent.as_ref(), tr!("Não foi possível comparar"), &e),
             (Ok(Loaded::Text(a)), Ok(Loaded::Text(b))) => DiffWindow::open(parent.as_ref(), lp, rp, a, b),
             (Ok(l), Ok(r)) => not_text(parent.as_ref(), &lp, &rp, &l, &r),
         }
@@ -272,11 +272,11 @@ pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
 fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &Loaded) {
     let big = matches!(l, Loaded::TooBig) || matches!(r, Loaded::TooBig);
     let equal = same_bytes(lp, rp);
-    let primary = if equal { "Os arquivos são idênticos" } else { "Os arquivos são diferentes" };
+    let primary = if equal { tr!("Os arquivos são idênticos") } else { tr!("Os arquivos são diferentes") };
     let reason = if big {
-        format!("Eles são grandes demais para comparar aqui (mais de {}).", util::format_size(MAX_BYTES))
+        tr!("Eles são grandes demais para comparar aqui (mais de {}).", util::format_size(MAX_BYTES))
     } else {
-        "Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas.".to_string()
+        tr!("Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas.").to_string()
     };
     let dialog = gtk::MessageDialog::new(
         parent,
@@ -288,9 +288,9 @@ fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &
     dialog.set_secondary_text(Some(&reason));
     let meld = meld_available() && big && !equal;
     if meld {
-        dialog.add_button("Abrir no Meld", gtk::ResponseType::Other(1));
+        dialog.add_button(tr!("Abrir no Meld"), gtk::ResponseType::Other(1));
     }
-    dialog.add_button("Fechar", gtk::ResponseType::Close);
+    dialog.add_button(tr!("Fechar"), gtk::ResponseType::Close);
     let (a, b) = (lp.to_path_buf(), rp.to_path_buf());
     let parent = parent.cloned();
     dialog.connect_response(move |d, response| {
@@ -308,8 +308,9 @@ fn meld_available() -> bool {
 
 fn open_in_meld(parent: Option<&gtk::Window>, a: &Path, b: &Path) {
     let launcher = gio::SubprocessLauncher::new(gio::SubprocessFlags::NONE);
+    crate::i18n::prepare_launcher(&launcher);
     if let Err(e) = launcher.spawn(&[std::ffi::OsStr::new("meld"), a.as_os_str(), b.as_os_str()]) {
-        util::show_error(parent, "Não foi possível abrir o Meld", e.message());
+        util::show_error(parent, tr!("Não foi possível abrir o Meld"), e.message());
     }
 }
 
@@ -419,7 +420,7 @@ impl Pane {
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .and_then(|d| glib::DateTime::from_unix_utc(d.as_secs() as i64).ok())
             {
-                detail.push_str(&format!(" · modificado {}", util::format_date(&dt)));
+                detail.push_str(&tr!(" · modificado {}", util::format_date(&dt)));
             }
         }
         let sub = gtk::Label::new(Some(&detail));
@@ -496,16 +497,16 @@ impl DiffWindow {
             lp.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
             rp.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
         );
-        window.set_title(&if ln == rn { format!("Comparar “{ln}”") } else { format!("Comparar “{ln}” × “{rn}”") });
+        window.set_title(&if ln == rn { tr!("Comparar “{}”", ln) } else { tr!("Comparar “{}” × “{}”", ln, rn) });
         window.set_transient_for(parent);
         window.set_default_size(1100, 720);
         window.set_icon_name(Some("system-file-manager"));
 
         // Barra de cima.
         let prev = gtk::Button::from_icon_name(Some("go-up-symbolic"), gtk::IconSize::Button);
-        prev.set_tooltip_text(Some("Diferença anterior (Alt+↑)"));
+        prev.set_tooltip_text(Some(tr!("Diferença anterior (Alt+↑)")));
         let next = gtk::Button::from_icon_name(Some("go-down-symbolic"), gtk::IconSize::Button);
-        next.set_tooltip_text(Some("Próxima diferença (Alt+↓)"));
+        next.set_tooltip_text(Some(tr!("Próxima diferença (Alt+↓)")));
         let nav = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         nav.style_context().add_class("linked");
         nav.pack_start(&prev, false, false, 0);
@@ -515,8 +516,8 @@ impl DiffWindow {
         position.style_context().add_class("dim-label");
         let summary = gtk::Label::new(None);
         summary.set_xalign(0.0);
-        let ignore_spaces = gtk::CheckButton::with_label("Ignorar espaços em branco");
-        ignore_spaces.set_tooltip_text(Some("Linhas que só mudam em espaços, tabulações ou recuo contam como iguais"));
+        let ignore_spaces = gtk::CheckButton::with_label(tr!("Ignorar espaços em branco"));
+        ignore_spaces.set_tooltip_text(Some(tr!("Linhas que só mudam em espaços, tabulações ou recuo contam como iguais")));
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         bar.set_margin_start(8);
         bar.set_margin_end(8);
@@ -526,8 +527,8 @@ impl DiffWindow {
         bar.pack_start(&position, false, false, 0);
         bar.pack_start(&summary, false, false, 0);
         if meld_available() {
-            let meld = gtk::Button::with_label("Abrir no Meld");
-            meld.set_tooltip_text(Some("Para editar os arquivos e juntar as mudanças"));
+            let meld = gtk::Button::with_label(tr!("Abrir no Meld"));
+            meld.set_tooltip_text(Some(tr!("Para editar os arquivos e juntar as mudanças")));
             let (a2, b2) = (lp.clone(), rp.clone());
             let w = window.clone();
             meld.connect_clicked(move |_| open_in_meld(Some(w.upcast_ref()), &a2, &b2));
@@ -588,7 +589,7 @@ impl DiffWindow {
         });
 
         window.show_all();
-        this.summary.set_text("Comparando…");
+        this.summary.set_text(tr!("Comparando…"));
         this.recompute();
     }
 
@@ -624,8 +625,8 @@ impl DiffWindow {
         let cur = self.current.get();
         self.position.set_text(&match (cur, hunks) {
             (_, 0) => String::new(),
-            (Some(c), n) => format!("{} de {n}", c + 1),
-            (None, n) => format!("– de {n}"),
+            (Some(c), n) => tr!("{} de {}", c + 1, n),
+            (None, n) => tr!("– de {}", n),
         });
         self.prev.set_sensitive(cur.is_some_and(|c| c > 0));
         self.next.set_sensitive(match cur {
@@ -687,25 +688,24 @@ fn sync_scroll(a: &gtk::Adjustment, b: &gtk::Adjustment) {
 fn summary_text(a: &Aligned, ignore: bool) -> String {
     if a.hunks.is_empty() {
         return if ignore {
-            "<b>Os arquivos são iguais</b> (ignorando espaços em branco)".to_string()
+            tr!("<b>Os arquivos são iguais</b> (ignorando espaços em branco)").to_string()
         } else {
-            "<b>Os arquivos são iguais</b>".to_string()
+            tr!("<b>Os arquivos são iguais</b>").to_string()
         };
     }
-    let plural = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
     let mut parts = Vec::new();
     if a.changed > 0 {
-        parts.push(plural(a.changed, "linha alterada", "linhas alteradas"));
+        parts.push(trn!("{} linha alterada", "{} linhas alteradas", a.changed));
     }
     if a.removed > 0 {
-        parts.push(plural(a.removed, "removida", "removidas"));
+        parts.push(trn!("{} removida", "{} removidas", a.removed));
     }
     if a.added > 0 {
-        parts.push(plural(a.added, "adicionada", "adicionadas"));
+        parts.push(trn!("{} adicionada", "{} adicionadas", a.added));
     }
     format!(
         "<b>{}</b> · {}",
-        plural(a.hunks.len(), "diferença", "diferenças"),
+        trn!("{} diferença", "{} diferenças", a.hunks.len()),
         glib::markup_escape_text(&parts.join(", "))
     )
 }
@@ -714,10 +714,10 @@ fn summary_text(a: &Aligned, ignore: bool) -> String {
 pub fn choose_and_show(parent: Option<&gtk::Window>, left: gio::File) {
     let name = util::file_name(&left);
     let chooser = gtk::FileChooserDialog::with_buttons(
-        Some(&format!("Comparar “{name}” com…")),
+        Some(&tr!("Comparar “{}” com…", name)),
         parent,
         gtk::FileChooserAction::Open,
-        &[("Cancelar", gtk::ResponseType::Cancel), ("Comparar", gtk::ResponseType::Accept)],
+        &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Comparar"), gtk::ResponseType::Accept)],
     );
     if let Some(p) = left.parent() {
         let _ = chooser.set_current_folder_file(&p);

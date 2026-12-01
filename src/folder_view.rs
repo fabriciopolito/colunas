@@ -565,7 +565,7 @@ impl FolderView {
                     this.insert_rows(None, &items);
                     this.set_model_attached(true);
                     if items.is_empty() {
-                        this.show_message("Pasta vazia");
+                        this.show_message(tr!("Pasta vazia"));
                     } else {
                         this.message.hide();
                     }
@@ -645,7 +645,7 @@ impl FolderView {
                 let cached = sizes.then(|| cached_size(file)).flatten();
                 match cached {
                     Some(bytes) => (bytes as i64, util::format_size(bytes)),
-                    None if sizes => (-1i64, "Calculando…".to_string()),
+                    None if sizes => (-1i64, tr!("Calculando…").to_string()),
                     None => (-1i64, "—".to_string()),
                 }
             } else {
@@ -692,7 +692,7 @@ impl FolderView {
             Some(parent),
             None,
             &[
-                (COL_NAME, &"Carregando…".to_string()),
+                (COL_NAME, &tr!("Carregando…").to_string()),
                 (COL_ICON, &icon),
                 (COL_IS_DIR, &false),
                 (COL_INFO, &gio::FileInfo::new()),
@@ -967,7 +967,7 @@ impl FolderView {
         *self.monitor.borrow_mut() = None;
         self.store.clear();
         self.count.set(0);
-        self.show_message("Buscando…");
+        self.show_message(tr!("Buscando…"));
     }
 
     pub fn append_results(&self, items: &[(gio::File, gio::FileInfo)]) {
@@ -1686,7 +1686,7 @@ fn build_list(
 
     // Nome: ícone + texto
     let name = gtk::TreeViewColumn::new();
-    name.set_title("Nome");
+    name.set_title(tr!("Nome"));
     name.set_sizing(gtk::TreeViewColumnSizing::Fixed);
     name.set_fixed_width(320);
     name.set_expand(true);
@@ -1704,15 +1704,15 @@ fn build_list(
     tree.append_column(&name);
 
     if with_location {
-        tree.append_column(&text_column("Local", COL_LOCATION, COL_LOCATION, 240, 0.0));
+        tree.append_column(&text_column(tr!("Local"), COL_LOCATION, COL_LOCATION, 240, 0.0));
     }
-    tree.append_column(&text_column("Modificado em", COL_MTIME_TEXT, COL_MTIME, 160, 0.0));
-    tree.append_column(&text_column("Tamanho", COL_SIZE_TEXT, COL_SIZE, 100, 1.0));
-    tree.append_column(&text_column("Tipo", COL_TYPE_TEXT, COL_TYPE_TEXT, 180, 0.0));
+    tree.append_column(&text_column(tr!("Modificado em"), COL_MTIME_TEXT, COL_MTIME, 160, 0.0));
+    tree.append_column(&text_column(tr!("Tamanho"), COL_SIZE_TEXT, COL_SIZE, 100, 1.0));
+    tree.append_column(&text_column(tr!("Tipo"), COL_TYPE_TEXT, COL_TYPE_TEXT, 180, 0.0));
 
     // Origem: site de onde o arquivo foi baixado (só em Downloads).
     let origin = gtk::TreeViewColumn::new();
-    origin.set_title("Origem");
+    origin.set_title(tr!("Origem"));
     origin.set_sizing(gtk::TreeViewColumnSizing::Fixed);
     origin.set_fixed_width(170);
     origin.set_resizable(true);

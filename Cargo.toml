@@ -22,3 +22,5 @@ bzip2 = "0.5"
 xz2 = { version = "0.1", features = ["static"] }
 regex = "1"
 similar = "3"
+# Trocar o idioma do GTK em tempo de execução (setlocale)
+libc = "0.2"

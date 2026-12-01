@@ -114,13 +114,11 @@ pub fn natural_cmp(a: &str, b: &str) -> Ordering {
         .then_with(|| a.cmp(b))
 }
 
-/// Data no formato brasileiro: 21/11/2026 às 14:05
+/// Data e hora no idioma escolhido: "21/11/2026 às 14:05" ou
+/// "Nov 21, 2026 at 2:05 PM".
 pub fn format_date(dt: &glib::DateTime) -> String {
     let local = dt.to_local().unwrap_or_else(|_| dt.clone());
-    local
-        .format("%d/%m/%Y às %H:%M")
-        .map(|s| s.to_string())
-        .unwrap_or_else(|_| "—".to_string())
+    crate::i18n::format_date_time(&local)
 }
 
 /// Fuso horário local e o "hoje"/"ontem", guardados para não reler a
@@ -134,7 +132,7 @@ struct DateCache {
 
 thread_local! {
     static DATE_CACHE: std::cell::RefCell<Option<DateCache>> = const { std::cell::RefCell::new(None) };
-    static TYPE_NAMES: std::cell::RefCell<std::collections::HashMap<String, String>> =
+    static TYPE_NAMES: std::cell::RefCell<std::collections::HashMap<(crate::i18n::Lang, String), String>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
@@ -160,47 +158,64 @@ fn with_date_cache<R>(f: impl FnOnce(&DateCache) -> R) -> R {
     })
 }
 
-/// Data curta para a visualização em Lista: "Hoje às 14:05",
-/// "Ontem às 09:30" ou "21/11/2026".
-pub fn format_date_short(dt: &glib::DateTime) -> String {
+/// "Hoje às 14:05" ou "Ontem às 09:30"; `None` para outros dias.
+pub fn format_date_relative(dt: &glib::DateTime) -> Option<String> {
     with_date_cache(|cache| {
         let local = dt.to_timezone(&cache.tz).unwrap_or_else(|_| dt.clone());
         let day = (local.year(), local.day_of_year());
-        let time = || local.format("%H:%M").map(|s| s.to_string()).unwrap_or_default();
+        let time = crate::i18n::format_time(&local);
         if day == cache.today {
-            format!("Hoje às {}", time())
+            Some(tr!("Hoje às {}", time))
         } else if day == cache.yesterday {
-            format!("Ontem às {}", time())
+            Some(tr!("Ontem às {}", time))
         } else {
-            local
-                .format("%d/%m/%Y")
-                .map(|s| s.to_string())
-                .unwrap_or_else(|_| "—".to_string())
+            None
         }
     })
 }
 
-/// Tamanho legível (ex.: "2,3 MB"), usando a formatação do GLib.
-pub fn format_size(size: u64) -> String {
-    glib::format_size(size).to_string()
+/// Data curta para a visualização em Lista: "Hoje às 14:05",
+/// "Ontem às 09:30" ou "21/11/2026" (no idioma escolhido).
+pub fn format_date_short(dt: &glib::DateTime) -> String {
+    format_date_relative(dt).unwrap_or_else(|| {
+        let tz = with_date_cache(|cache| cache.tz.clone());
+        let local = dt.to_timezone(&tz).unwrap_or_else(|_| dt.clone());
+        crate::i18n::format_date_only(&local)
+    })
 }
 
-/// Descrição do tipo de arquivo ("Imagem PNG", "Documento PDF"...).
+/// Tamanho legível (ex.: "2,3 MB" ou "2.3 MB", conforme o idioma), com as
+/// mesmas unidades do GLib.
+pub fn format_size(size: u64) -> String {
+    crate::i18n::format_size(size)
+}
+
+/// Descrição do tipo de arquivo ("Imagem PNG", "Documento PDF"...), no
+/// idioma escolhido.
 pub fn type_description(info: &gio::FileInfo) -> String {
     if info.file_type() == gio::FileType::Directory {
-        return "Pasta".to_string();
+        return tr!("Pasta").to_string();
     }
     match content_type(info) {
-        // Guardado por tipo: numa pasta grande o mesmo tipo se repete muito.
-        Some(ct) => TYPE_NAMES.with(|names| {
-            names
-                .borrow_mut()
-                .entry(ct.clone())
-                .or_insert_with(|| gio::content_type_get_description(&ct).to_string())
-                .clone()
-        }),
-        None => "Arquivo".to_string(),
+        Some(ct) => content_type_description(&ct),
+        None => tr!("Arquivo").to_string(),
     }
+}
+
+/// Descrição de um tipo MIME no idioma escolhido ("Imagem PNG" / "PNG image").
+pub fn content_type_description(ct: &str) -> String {
+    // Guardado por tipo: numa pasta grande o mesmo tipo se repete muito.
+    let lang = crate::i18n::current();
+    TYPE_NAMES.with(|names| {
+        names
+            .borrow_mut()
+            .entry((lang, ct.to_string()))
+            .or_insert_with(|| {
+                crate::i18n::mime_description(ct)
+                    .unwrap_or_else(|| gio::content_type_get_description(ct).to_string())
+            })
+            .clone()
+    })
 }
 
 /// Tipo MIME do arquivo, usando o tipo exato se já foi lido ou o rápido
@@ -219,14 +234,14 @@ pub fn content_type(info: &gio::FileInfo) -> Option<String> {
 /// Nome amigável de uma pasta para o título da janela.
 pub fn friendly_dir_name(file: &gio::File) -> String {
     if file.uri() == "trash:///" {
-        return "Lixeira".to_string();
+        return tr!("Lixeira").to_string();
     }
     if let Some(path) = file.path() {
         if path == glib::home_dir() {
-            return "Pasta pessoal".to_string();
+            return tr!("Pasta pessoal").to_string();
         }
         if path.as_os_str() == "/" {
-            return "Sistema de arquivos".to_string();
+            return tr!("Sistema de arquivos").to_string();
         }
     }
     file.basename()
@@ -267,6 +282,9 @@ pub fn open_with_default_app(file: &gio::File, widget: &impl IsA<gtk::Widget>) {
     let uri = file.uri().to_string();
     let display = widget.as_ref().display();
     let ctx = display.app_launch_context();
+    if let Some(ctx) = &ctx {
+        crate::i18n::prepare_launch_context(ctx);
+    }
     let parent = widget
         .as_ref()
         .toplevel()
@@ -284,7 +302,7 @@ pub fn open_with_default_app(file: &gio::File, widget: &impl IsA<gtk::Widget>) {
         if let Err(err) = gio::AppInfo::launch_default_for_uri_future(&uri, ctx.as_ref()).await {
             show_error(
                 parent.as_ref(),
-                &format!("Não foi possível abrir “{name}”"),
+                &tr!("Não foi possível abrir “{}”", name),
                 err.message(),
             );
         }

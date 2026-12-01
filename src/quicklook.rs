@@ -194,7 +194,7 @@ impl QuickLook {
                 let data: &[u8] = &bytes;
                 let mut text = String::from_utf8_lossy(data).to_string();
                 if data.len() >= TEXT_LIMIT {
-                    text.push_str("\n\n… (arquivo grande: mostrando só o começo)");
+                    text.push_str(tr!("\n\n… (arquivo grande: mostrando só o começo)"));
                 }
                 Some(text)
             }

@@ -33,15 +33,15 @@ impl Op {
     /// Nome curto para o menu ("Desfazer Renomear").
     pub fn label(&self) -> &'static str {
         match self {
-            Op::Copy(_) => "Copiar",
-            Op::Move(_) => "Mover",
-            Op::Link(_) => "Criar atalho",
-            Op::Trash(_) => "Mover para a Lixeira",
-            Op::Rename { .. } => "Renomear",
-            Op::NewFolder(_) => "Nova pasta",
-            Op::Created { label, .. } => label,
-            Op::Group(ops) if ops.iter().all(|o| matches!(o, Op::Rename { .. })) => "Renomear",
-            Op::Group(_) => "Nova pasta com itens",
+            Op::Copy(_) => tr!("Copiar"),
+            Op::Move(_) => tr!("Mover"),
+            Op::Link(_) => tr!("Criar atalho"),
+            Op::Trash(_) => tr!("Mover para a Lixeira"),
+            Op::Rename { .. } => tr!("Renomear"),
+            Op::NewFolder(_) => tr!("Nova pasta"),
+            Op::Created { label, .. } => crate::i18n::tr(label),
+            Op::Group(ops) if ops.iter().all(|o| matches!(o, Op::Rename { .. })) => tr!("Renomear"),
+            Op::Group(_) => tr!("Nova pasta com itens"),
         }
     }
 }
@@ -156,7 +156,7 @@ fn apply(parent: Option<gtk::Window>, op: Op, reverse: bool, done: Box<dyn FnOnc
         (Op::NewFolder(folder), false) => {
             glib::MainContext::default().spawn_local(async move {
                 if let Err(err) = folder.make_directory_future(glib::Priority::DEFAULT).await {
-                    util::show_error(parent.as_ref(), "Não foi possível refazer", err.message());
+                    util::show_error(parent.as_ref(), tr!("Não foi possível refazer"), err.message());
                 }
                 finish(Vec::new());
             });
@@ -169,7 +169,7 @@ fn apply(parent: Option<gtk::Window>, op: Op, reverse: bool, done: Box<dyn FnOnc
             };
             glib::MainContext::default().spawn_local(async move {
                 if let Err(err) = current.set_display_name_future(&name, glib::Priority::DEFAULT).await {
-                    util::show_error(parent.as_ref(), "Não foi possível desfazer", err.message());
+                    util::show_error(parent.as_ref(), tr!("Não foi possível desfazer"), err.message());
                 }
                 finish(Vec::new());
             });
@@ -198,12 +198,12 @@ fn run_sequence(parent: Option<gtk::Window>, mut ops: Vec<Op>, reverse: bool, do
 /// Atualiza os rótulos "Desfazer …"/"Refazer …" de um item de menu.
 pub fn menu_labels() -> (String, String) {
     let undo = match undo_label() {
-        Some(l) => format!("Desfazer {l}"),
-        None => "Desfazer".to_string(),
+        Some(l) => tr!("Desfazer {}", l),
+        None => tr!("Desfazer").to_string(),
     };
     let redo = match redo_label() {
-        Some(l) => format!("Refazer {l}"),
-        None => "Refazer".to_string(),
+        Some(l) => tr!("Refazer {}", l),
+        None => tr!("Refazer").to_string(),
     };
     (undo, redo)
 }

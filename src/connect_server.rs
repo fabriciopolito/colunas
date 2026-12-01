@@ -84,8 +84,8 @@ impl Target {
 
     /// "usuario@servidor" para usar em comandos do terminal.
     fn ssh_dest(&self) -> String {
-        let user = self.user.clone().unwrap_or_else(|| "usuario".into());
-        let host = if self.host.is_empty() { "servidor" } else { &self.host };
+        let user = self.user.clone().unwrap_or_else(|| tr!("usuario").into());
+        let host = if self.host.is_empty() { tr!("servidor") } else { &self.host };
         format!("{user}@{host}")
     }
 
@@ -101,10 +101,10 @@ impl Target {
 /// Mostra a janela. Ao conectar, chama `on_connected` com a pasta do servidor.
 pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 'static) {
     let dialog = gtk::Dialog::with_buttons(
-        Some("Conectar a Servidor"),
+        Some(tr!("Conectar a Servidor")),
         Some(parent),
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
-        &[("Cancelar", gtk::ResponseType::Cancel), ("Conectar", gtk::ResponseType::Accept)],
+        &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Conectar"), gtk::ResponseType::Accept)],
     );
     dialog.set_default_response(gtk::ResponseType::Accept);
     dialog.set_default_size(520, -1);
@@ -116,28 +116,28 @@ pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 
     area.set_margin_start(12);
     area.set_margin_end(12);
 
-    let label = gtk::Label::new(Some("Endereço do servidor:"));
+    let label = gtk::Label::new(Some(tr!("Endereço do servidor:")));
     label.set_xalign(0.0);
     area.pack_start(&label, false, false, 0);
 
     let entry = gtk::Entry::new();
-    entry.set_placeholder_text(Some("smb://computador/compartilhamento"));
+    entry.set_placeholder_text(Some(tr!("smb://computador/compartilhamento")));
     entry.set_activates_default(true);
     area.pack_start(&entry, false, false, 0);
 
-    let help = gtk::Label::new(Some(
+    let help = gtk::Label::new(Some(tr!(
         "Exemplos: smb://computador/pasta (Windows), sftp://usuario@servidor (SSH), \
-         sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta",
-    ));
+         sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta"
+    )));
     help.set_xalign(0.0);
     help.set_line_wrap(true);
     help.style_context().add_class("dim-label");
     area.pack_start(&help, false, false, 0);
 
     // Ajuda fixa sobre chave SSH (fechada por padrão).
-    let key_help = gtk::Expander::new(Some("Como entrar com chave SSH (sem senha)"));
+    let key_help = gtk::Expander::new(Some(tr!("Como entrar com chave SSH (sem senha)")));
     let key_text = gtk::Label::new(None);
-    key_text.set_markup(&ssh_key_help(&Target::parse("sftp://usuario@servidor")));
+    key_text.set_markup(&ssh_key_help(&Target::parse(tr!("sftp://usuario@servidor"))));
     key_text.set_xalign(0.0);
     key_text.set_line_wrap(true);
     key_text.set_selectable(true);
@@ -150,7 +150,7 @@ pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 
     let recent = settings::load_recent_servers();
     if !recent.is_empty() {
         let title = gtk::Label::new(None);
-        title.set_markup("<b>Servidores recentes</b>");
+        title.set_markup(tr!("<b>Servidores recentes</b>"));
         title.set_xalign(0.0);
         title.set_margin_top(8);
         area.pack_start(&title, false, false, 0);
@@ -216,7 +216,7 @@ pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 
                     on_connected(gio::File::for_uri(uri));
                     return;
                 }
-                Outcome::Cancelled => "Conexão cancelada.".to_string(),
+                Outcome::Cancelled => tr!("Conexão cancelada.").to_string(),
                 Outcome::Message(m) => m,
                 Outcome::TimedOut => timeout_message(&target),
                 Outcome::Error(e) if e.matches(gio::IOErrorEnum::AlreadyMounted) => {
@@ -253,14 +253,14 @@ pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 
         }
         let text = entry_c.text().trim().to_string();
         if text.is_empty() {
-            status_c.set_text("Digite o endereço do servidor.");
+            status_c.set_text(tr!("Digite o endereço do servidor."));
             return;
         }
         // Sem "protocolo://", supõe compartilhamento do Windows (smb).
         let uri = if text.contains("://") { text } else { format!("smb://{text}") };
         let target = Target::parse(&uri);
         if target.host.is_empty() {
-            status_c.set_markup("Endereço incompleto: falta o nome ou IP do servidor.\nEx.: <tt>sftp://usuario@servidor</tt>");
+            status_c.set_markup(tr!("Endereço incompleto: falta o nome ou IP do servidor.\nEx.: <tt>sftp://usuario@servidor</tt>"));
             return;
         }
 
@@ -277,9 +277,9 @@ pub fn show(parent: &gtk::ApplicationWindow, on_connected: impl Fn(gio::File) + 
         current_c.replace(Some(attempt.clone()));
 
         spinner_c.start();
-        let mut msg = String::from("Conectando…");
+        let mut msg = String::from(tr!("Conectando…"));
         if target.is_ssh() && target.user.is_none() {
-            msg.push_str(&format!(
+            msg.push_str(&tr!(
                 "\nAviso: sem usuário no endereço, será usado o seu usuário local ({}). \
                  Se o servidor usar outro, escreva sftp://usuario@{}",
                 glib::user_name().to_string_lossy(),
@@ -414,16 +414,16 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
     let config = match run(&argv, None).await {
         Ok((true, out, _)) => out,
         Ok((false, _, err)) => {
-            return Err(Outcome::Message(format!(
+            return Err(Outcome::Message(tr!(
                 "<b>O endereço SSH é inválido.</b>\n<small>{}</small>",
                 esc(err.trim())
             )))
         }
         Err(_) => {
             return Err(Outcome::Message(
-                "<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n\
-                 Instale-o com: <tt>sudo apt install openssh-client</tt>"
-                    .into(),
+                tr!("<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n\
+                 Instale-o com: <tt>sudo apt install openssh-client</tt>")
+                .into(),
             ))
         }
     };
@@ -467,7 +467,7 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
     }
     let lines: Vec<&str> = scan.lines().filter(|l| !l.trim().is_empty() && !l.starts_with('#')).collect();
     if lines.is_empty() {
-        return Err(Outcome::Message(format!(
+        return Err(Outcome::Message(tr!(
             "<b>O servidor <tt>{}</tt> não respondeu na porta {}.</b>\n\
              • Confira o endereço e a porta (o SSH usa a 22; para outra escreva \
              <tt>sftp://usuario@servidor:PORTA</tt>).\n\
@@ -496,10 +496,10 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
         gtk::MessageType::Question,
         gtk::ButtonsType::None,
-        "Primeira conexão com este servidor",
+        tr!("Primeira conexão com este servidor"),
     );
     ask.set_secondary_use_markup(true);
-    ask.set_secondary_text(Some(&format!(
+    ask.set_secondary_text(Some(&tr!(
         "O computador ainda não conhece <tt>{}</tt>.\n\
          Esta é a identidade que ele enviou:\n\n<tt>{}</tt>\n\n\
          Se o servidor é seu ou da sua hospedagem, pode confiar. Para ter certeza \
@@ -508,15 +508,15 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
         esc(&host_ref),
         esc(&fingerprints)
     )));
-    ask.add_button("Cancelar", gtk::ResponseType::Cancel);
-    ask.add_button("Confiar e conectar", gtk::ResponseType::Accept);
+    ask.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
+    ask.add_button(tr!("Confiar e conectar"), gtk::ResponseType::Accept);
     ask.set_default_response(gtk::ResponseType::Accept);
     let answer = ask.run_future().await;
     ask.close();
     a.waiting_user.set(false);
     if answer != gtk::ResponseType::Accept {
         return Err(Outcome::Message(
-            "Conexão cancelada: a identidade do servidor não foi confirmada.".into(),
+            tr!("Conexão cancelada: a identidade do servidor não foi confirmada.").into(),
         ));
     }
 
@@ -537,7 +537,7 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
         Ok(())
     })();
     if let Err(e) = saved {
-        return Err(Outcome::Message(format!(
+        return Err(Outcome::Message(tr!(
             "<b>Não foi possível guardar a identidade do servidor</b> em <tt>{}</tt>: {}\n\
              Confira as permissões da pasta <tt>~/.ssh</tt>.",
             esc(&path.to_string_lossy()),
@@ -559,20 +559,20 @@ fn esc(s: &str) -> String {
 }
 
 fn timeout_message(t: &Target) -> String {
-    let mut m = format!(
+    let mut m = tr!(
         "<b>O servidor não respondeu em {} segundos.</b>\n\
          • Confira o endereço e a porta",
         TIMEOUT.as_secs()
     );
     if t.is_ssh() {
-        m.push_str(&format!(
+        m.push_str(&tr!(
             " (SSH usa a 22; para outra, escreva <tt>sftp://{}:PORTA</tt>)",
             esc(&t.ssh_dest())
         ));
     }
-    m.push_str(".\n• Verifique sua internet/VPN e se um firewall não bloqueia a porta.");
+    m.push_str(tr!(".\n• Verifique sua internet/VPN e se um firewall não bloqueia a porta."));
     if t.is_ssh() {
-        m.push_str(&format!(
+        m.push_str(&tr!(
             "\n• Teste no terminal: <tt>ssh{} {}</tt>",
             esc(&t.ssh_port_flag()),
             esc(&t.ssh_dest())
@@ -586,23 +586,24 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     let raw = e.message().to_string();
     let low = raw.to_lowercase();
     let has = |keys: &[&str]| keys.iter().any(|k| low.contains(k));
-    let detail = format!("\n<small>Detalhe do sistema: {}</small>", esc(&raw));
+    let detail = tr!("\n<small>Detalhe do sistema: {}</small>", esc(&raw));
     let ssh_test = format!("<tt>ssh{} {}</tt>", esc(&t.ssh_port_flag()), esc(&t.ssh_dest()));
 
     // Você fechou a janela de pergunta/senha.
     if e.matches(gio::IOErrorEnum::FailedHandled) {
         return match prompt {
-            Prompt::HostKey => format!(
+            Prompt::HostKey => tr!(
                 "<b>Conexão cancelada: a identidade do servidor não foi confirmada.</b>\n\
                  Isso é normal na primeira conexão com um servidor. Se ele é seu (ou da sua \
                  hospedagem), clique em <b>Conectar</b> de novo e escolha \
                  <b>“Efetuar login mesmo assim”</b>. A identidade fica guardada em \
                  <tt>~/.ssh/known_hosts</tt> e a pergunta não volta.\n\
-                 Para conferir antes, rode no terminal {ssh_test} e compare a \
-                 impressão digital (SHA256) com a informada pelo administrador."
+                 Para conferir antes, rode no terminal {} e compare a \
+                 impressão digital (SHA256) com a informada pelo administrador.",
+                ssh_test
             ),
-            Prompt::Password => "Login cancelado (a senha não foi informada).".to_string(),
-            _ => "Conexão cancelada.".to_string(),
+            Prompt::Password => tr!("Login cancelado (a senha não foi informada).").to_string(),
+            _ => tr!("Conexão cancelada.").to_string(),
         };
     }
 
@@ -612,52 +613,54 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
             Some(p) if p != "22" => format!("[{}]:{}", t.host, p),
             _ => t.host.clone(),
         };
-        return format!(
+        return tr!(
             "<b>A identidade do servidor é diferente da guardada.</b>\n\
              Se o servidor foi reinstalado ou trocado, apague a identidade antiga e conecte \
              de novo:\n<tt>ssh-keygen -R '{}'</tt>\n\
-             Se você não esperava essa mudança, não continue e fale com o administrador.{detail}",
-            esc(&host_ref)
+             Se você não esperava essa mudança, não continue e fale com o administrador.{}",
+            esc(&host_ref),
+            detail
         );
     }
 
     if e.matches(gio::IOErrorEnum::PermissionDenied)
         || has(&["permission denied", "permissão negada", "authentication", "autentica", "too many", "login"])
     {
-        let mut m = String::from("<b>O servidor recusou o login.</b>\n");
+        let mut m = String::from(tr!("<b>O servidor recusou o login.</b>\n"));
         if t.is_ssh() {
             if t.user.is_none() {
-                m.push_str(&format!(
+                m.push_str(&tr!(
                     "• Falta o usuário no endereço: foi usado <tt>{}</tt>. Escreva \
                      <tt>sftp://usuario@{}</tt>.\n",
                     esc(&glib::user_name().to_string_lossy()),
                     esc(&t.host)
                 ));
             }
-            m.push_str(
+            m.push_str(tr!(
                 "• Confira usuário e senha. Muitos servidores (e hospedagens) aceitam só \
-                 <b>chave SSH</b>, sem senha.\n\n",
-            );
+                 <b>chave SSH</b>, sem senha.\n\n"
+            ));
             m.push_str(&ssh_key_help(t));
         } else {
-            m.push_str("Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio).");
+            m.push_str(tr!("Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio)."));
         }
         m.push_str(&detail);
         return m;
     }
 
     if e.matches(gio::IOErrorEnum::HostNotFound) || has(&["not known", "could not resolve", "resolve", "desconhecido", "não encontrado"]) {
-        return format!(
+        return tr!(
             "<b>Servidor não encontrado:</b> <tt>{}</tt>\n\
-             Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{detail}",
-            esc(&t.host)
+             Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}",
+            esc(&t.host),
+            detail
         );
     }
 
     if e.matches(gio::IOErrorEnum::ConnectionRefused) || has(&["refused", "recusad"]) {
-        let mut m = String::from("<b>O servidor recusou a conexão.</b>\nA porta pode estar errada ou o serviço desligado.");
+        let mut m = String::from(tr!("<b>O servidor recusou a conexão.</b>\nA porta pode estar errada ou o serviço desligado."));
         if t.is_ssh() {
-            m.push_str(&format!(
+            m.push_str(&tr!(
                 " O SSH usa a porta 22; se o seu usa outra (ex.: 65002 em algumas hospedagens), \
                  escreva <tt>sftp://{}:PORTA</tt>.",
                 esc(&t.ssh_dest())
@@ -676,20 +679,22 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     }
 
     if e.matches(gio::IOErrorEnum::NotSupported) || has(&["not supported", "não suportad", "não é suportad"]) {
-        return format!(
+        return tr!(
             "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n\
              Instale os módulos de rede do GIO e abra o Colunas de novo:\n\
-             <tt>sudo apt install gvfs-backends</tt>{detail}",
-            esc(&t.scheme)
+             <tt>sudo apt install gvfs-backends</tt>{}",
+            esc(&t.scheme),
+            detail
         );
     }
 
-    let mut m = format!("<b>Não foi possível conectar.</b>\n{}", esc(&raw));
+    let mut m = tr!("<b>Não foi possível conectar.</b>\n{}", esc(&raw));
     if t.is_ssh() {
-        m.push_str(&format!(
-            "\n\nPara ver o motivo exato, teste no terminal: {ssh_test}\n\
+        m.push_str(&tr!(
+            "\n\nPara ver o motivo exato, teste no terminal: {}\n\
              Se lá funcionar com chave, aqui também funciona (o sistema usa o mesmo \
-             <tt>~/.ssh</tt>)."
+             <tt>~/.ssh</tt>).",
+            ssh_test
         ));
     }
     m
@@ -699,25 +704,30 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
 fn ssh_key_help(t: &Target) -> String {
     let dest = esc(&t.ssh_dest());
     let pflag = esc(&t.ssh_port_flag());
-    let host = esc(if t.host.is_empty() { "servidor" } else { &t.host });
-    let user = esc(t.user.as_deref().unwrap_or("usuario"));
+    let host = esc(if t.host.is_empty() { tr!("servidor") } else { &t.host });
+    let user = esc(t.user.as_deref().unwrap_or(tr!("usuario")));
     let port = esc(t.port.as_deref().unwrap_or("22"));
-    format!(
+    tr!(
         "<b>Entrar com chave SSH:</b>\n\
          1. Crie uma chave (só uma vez; se já tem <tt>~/.ssh/id_ed25519</tt>, pule):\n\
          \u{2003}<tt>ssh-keygen -t ed25519</tt>\n\
          2. Envie a chave pública para o servidor:\n\
-         \u{2003}<tt>ssh-copy-id{pflag} {dest}</tt>\n\
+         \u{2003}<tt>ssh-copy-id{0} {1}</tt>\n\
          \u{2003}(ou cole o conteúdo de <tt>~/.ssh/id_ed25519.pub</tt> no painel da \
          hospedagem / em <tt>~/.ssh/authorized_keys</tt> no servidor)\n\
-         3. Teste no terminal: <tt>ssh{pflag} {dest}</tt>\n\
+         3. Teste no terminal: <tt>ssh{0} {1}</tt>\n\
          4. Se a chave tem outro nome/lugar, diga qual usar em <tt>~/.ssh/config</tt>:\n\
          <tt>\u{2003}Host meuservidor\n\
-         \u{2003}\u{2003}HostName {host}\n\
-         \u{2003}\u{2003}Port {port}\n\
-         \u{2003}\u{2003}User {user}\n\
+         \u{2003}\u{2003}HostName {2}\n\
+         \u{2003}\u{2003}Port {3}\n\
+         \u{2003}\u{2003}User {4}\n\
          \u{2003}\u{2003}IdentityFile ~/.ssh/minha_chave</tt>\n\
          \u{2003}e conecte com <tt>sftp://meuservidor</tt>\n\
-         Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes)."
+         Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes).",
+        pflag,
+        dest,
+        host,
+        port,
+        user
     )
 }

@@ -159,6 +159,7 @@ dependencies = [
  "gstreamer",
  "gtk",
  "kamadak-exif",
+ "libc",
  "regex",
  "similar",
  "sourceview4",

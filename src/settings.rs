@@ -258,3 +258,18 @@ pub fn add_recent_server(uri: &str) {
     file.set_string("servidores", "recentes", &list.join("\n"));
     write(&file);
 }
+
+// ----------------------------------------------------------------------
+// Idioma da interface
+// ----------------------------------------------------------------------
+
+/// Código do idioma escolhido ("pt-BR", "en"), se o usuário já escolheu um.
+pub fn load_language() -> Option<String> {
+    open_existing().string("interface", "idioma").ok().map(|s| s.to_string())
+}
+
+pub fn save_language(code: &str) {
+    let file = open_existing();
+    file.set_string("interface", "idioma", code);
+    write(&file);
+}

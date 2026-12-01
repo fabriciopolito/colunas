@@ -1509,7 +1509,7 @@ fn populate(col: &Column, entries: &[gio::FileInfo]) {
     col.view.set_model(Some(&col.store));
     col.item_count.set(entries.len());
     if entries.is_empty() {
-        col.show_message("Pasta vazia");
+        col.show_message(tr!("Pasta vazia"));
     } else {
         col.message.hide();
     }

@@ -126,7 +126,7 @@ impl Tab {
 
         // Campo para digitar um caminho (Ctrl+L), no lugar da barra de caminho.
         let location_entry = gtk::Entry::new();
-        location_entry.set_placeholder_text(Some("Digite um caminho, ex.: ~/Documentos"));
+        location_entry.set_placeholder_text(Some(tr!("Digite um caminho, ex.: ~/Documentos")));
         location_entry.set_margin_start(6);
         location_entry.set_margin_end(6);
         location_entry.set_margin_top(3);
@@ -158,13 +158,13 @@ impl Tab {
         let trash_bar = gtk::InfoBar::new();
         trash_bar.set_message_type(gtk::MessageType::Other);
         let trash_label = gtk::Label::new(None);
-        trash_label.set_markup("<b>Lixeira</b>");
+        trash_label.set_markup(tr!("<b>Lixeira</b>"));
         trash_label.set_xalign(0.0);
         trash_bar.content_area().add(&trash_label);
-        let restore_button = gtk::Button::with_label("Colocar de volta");
+        let restore_button = gtk::Button::with_label(tr!("Colocar de volta"));
         restore_button.set_action_name(Some("win.restore"));
         trash_bar.add_action_widget(&restore_button, gtk::ResponseType::None);
-        let empty_button = gtk::Button::with_label("Esvaziar Lixeira…");
+        let empty_button = gtk::Button::with_label(tr!("Esvaziar Lixeira…"));
         empty_button.set_action_name(Some("win.empty-trash"));
         trash_bar.add_action_widget(&empty_button, gtk::ResponseType::None);
 
@@ -787,13 +787,13 @@ impl Tab {
         let filters = criteria.describe_filters();
         let what = match (query.is_empty(), filters.is_empty()) {
             (false, true) => format!("“{query}”"),
-            (false, false) => format!("“{query}” ({filters})"),
+            (false, false) => tr!("“{}” ({})", query, filters),
             _ => filters,
         };
 
         let Some(root_path) = root.path() else {
             *self.search.borrow_mut() = None;
-            self.search_view.finish_results("A busca só funciona em pastas deste computador.");
+            self.search_view.finish_results(tr!("A busca só funciona em pastas deste computador."));
             self.status.set_text("");
             self.emit_state_changed();
             return;
@@ -808,7 +808,7 @@ impl Tab {
                 return;
             }
         };
-        self.status.set_text(&format!("Buscando {what} em “{folder}”…"));
+        self.status.set_text(&tr!("Buscando {} em “{}”…", what, folder));
         *self.search.borrow_mut() = Some(search::start(&root_path, matcher, self.show_hidden.get()));
         self.emit_state_changed();
 
@@ -839,17 +839,16 @@ impl Tab {
             this.search_view.append_results(&items);
             let n = this.search_view.result_count();
             let count = match n {
-                0 => "Nenhum resultado".to_string(),
-                1 => "1 resultado".to_string(),
-                n => format!("{n} resultados"),
+                0 => tr!("Nenhum resultado").to_string(),
+                n => trn!("{} resultado", "{} resultados", n),
             };
             if finished {
-                this.search_view.finish_results("Nenhum resultado");
-                this.status.set_text(&format!("{count} para {what} em “{folder}” e subpastas"));
+                this.search_view.finish_results(tr!("Nenhum resultado"));
+                this.status.set_text(&tr!("{} para {} em “{}” e subpastas", count, what, folder));
                 *this.search.borrow_mut() = None;
                 return glib::ControlFlow::Break;
             }
-            this.status.set_text(&format!("Buscando… {count}"));
+            this.status.set_text(&tr!("Buscando… {}", count));
             glib::ControlFlow::Continue
         });
     }
@@ -983,9 +982,8 @@ impl Tab {
 
 fn update_status(label: &gtk::Label, dir: &gio::File, count: usize) {
     let items = match count {
-        0 => "Nenhum item".to_string(),
-        1 => "1 item".to_string(),
-        n => format!("{n} itens"),
+        0 => tr!("Nenhum item").to_string(),
+        n => trn!("{} item", "{} itens", n),
     };
     label.set_text(&items);
 
@@ -1000,7 +998,7 @@ fn update_status(label: &gtk::Label, dir: &gio::File, count: usize) {
                 let free = info.attribute_uint64("filesystem::free");
                 // Só atualiza se o texto ainda for o desta pasta.
                 if label.text() == items {
-                    label.set_text(&format!("{items}, {} livres", util::format_size(free)));
+                    label.set_text(&tr!("{}, {} livres", items, util::format_size(free)));
                 }
             }
         }

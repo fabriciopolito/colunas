@@ -71,11 +71,11 @@ pub fn is_dir(info: &gio::FileInfo) -> bool {
 /// Mensagem amigável para erros ao abrir uma pasta.
 pub fn error_message(err: &glib::Error) -> String {
     if err.matches(gio::IOErrorEnum::PermissionDenied) {
-        "Você não tem permissão para ver o conteúdo desta pasta.".to_string()
+        tr!("Você não tem permissão para ver o conteúdo desta pasta.").to_string()
     } else if err.matches(gio::IOErrorEnum::NotFound) {
-        "Esta pasta não existe mais.".to_string()
+        tr!("Esta pasta não existe mais.").to_string()
     } else {
-        format!("Não foi possível abrir a pasta.\n{}", err.message())
+        tr!("Não foi possível abrir a pasta.\n{}", err.message())
     }
 }
 

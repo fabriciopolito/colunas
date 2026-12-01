@@ -189,7 +189,7 @@ impl Resolver {
                 };
                 let before = std::mem::replace(
                     &mut *p.current.lock().unwrap(),
-                    format!("Esperando sua decisão sobre “{}”…", q.name),
+                    tr!("Esperando sua decisão sobre “{}”…", q.name),
                 );
                 let answer = self.ask(q, c);
                 *p.current.lock().unwrap() = before;
@@ -262,7 +262,7 @@ fn show_dialog(
     reply: impl FnOnce(Option<(Choice, bool)>) + 'static,
 ) {
     let dialog = gtk::Dialog::new();
-    dialog.set_title("Item já existe");
+    dialog.set_title(tr!("Item já existe"));
     dialog.set_transient_for(parent.as_ref());
     dialog.set_modal(true);
     dialog.set_resizable(false);
@@ -270,21 +270,21 @@ fn show_dialog(
 
     let (primary, secondary) = match q.shape {
         Shape::Files => (
-            format!("Já existe um arquivo chamado “{}” em “{}”.", q.name, q.folder),
-            "“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” \
+            tr!("Já existe um arquivo chamado “{}” em “{}”.", q.name, q.folder),
+            tr!("“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” \
              só troca se o existente for mais antigo; senão, pula. “Manter ambos” dá um \
-             número ao nome do novo.",
+             número ao nome do novo."),
         ),
         Shape::Folders => (
-            format!("Já existe uma pasta chamada “{}” em “{}”.", q.name, q.folder),
-            "“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo \
+            tr!("Já existe uma pasta chamada “{}” em “{}”.", q.name, q.folder),
+            tr!("“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo \
              nome, você escolhe de novo. “Substituir” manda a pasta existente para a \
-             Lixeira e põe a nova no lugar.",
+             Lixeira e põe a nova no lugar."),
         ),
         Shape::Mixed => (
-            format!("Já existe um item chamado “{}” em “{}”.", q.name, q.folder),
-            "Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para \
-             a Lixeira e põe o novo no lugar.",
+            tr!("Já existe um item chamado “{}” em “{}”.", q.name, q.folder),
+            tr!("Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para \
+             a Lixeira e põe o novo no lugar."),
         ),
     };
 
@@ -305,7 +305,7 @@ fn show_dialog(
     grid.set_column_spacing(12);
     grid.set_row_spacing(10);
     grid.set_margin_top(6);
-    let rows = [("Existente", &q.dst, q.dst.mtime > q.src.mtime), ("Novo", &q.src, q.src.mtime > q.dst.mtime)];
+    let rows = [(tr!("Existente"), &q.dst, q.dst.mtime > q.src.mtime), (tr!("Novo"), &q.src, q.src.mtime > q.dst.mtime)];
     for (i, (label, side, newer)) in rows.into_iter().enumerate() {
         let gicon = if side.is_dir {
             gio::ThemedIcon::new("folder").upcast::<gio::Icon>()
@@ -329,8 +329,8 @@ fn show_dialog(
     }
 
     let apply_all = gtk::CheckButton::with_label(match q.shape {
-        Shape::Folders => "Fazer o mesmo com as próximas pastas repetidas desta operação",
-        _ => "Fazer o mesmo com os próximos arquivos repetidos desta operação",
+        Shape::Folders => tr!("Fazer o mesmo com as próximas pastas repetidas desta operação"),
+        _ => tr!("Fazer o mesmo com os próximos arquivos repetidos desta operação"),
     });
     apply_all.set_margin_top(6);
 
@@ -350,23 +350,23 @@ fn show_dialog(
     hbox.pack_start(&right, true, true, 0);
     dialog.content_area().pack_start(&hbox, true, true, 0);
 
-    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
-    dialog.add_button("Pular", gtk::ResponseType::Other(R_SKIP));
-    dialog.add_button("Manter ambos", gtk::ResponseType::Other(R_KEEP));
+    dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
+    dialog.add_button(tr!("Pular"), gtk::ResponseType::Other(R_SKIP));
+    dialog.add_button(tr!("Manter ambos"), gtk::ResponseType::Other(R_KEEP));
     let default = match q.shape {
         Shape::Files => {
-            dialog.add_button("Substituir se mais antigo", gtk::ResponseType::Other(R_IF_OLDER));
-            dialog.add_button("Substituir", gtk::ResponseType::Other(R_REPLACE));
+            dialog.add_button(tr!("Substituir se mais antigo"), gtk::ResponseType::Other(R_IF_OLDER));
+            dialog.add_button(tr!("Substituir"), gtk::ResponseType::Other(R_REPLACE));
             R_KEEP
         }
         Shape::Folders => {
-            dialog.add_button("Substituir", gtk::ResponseType::Other(R_REPLACE));
-            let merge = dialog.add_button("Mesclar", gtk::ResponseType::Other(R_MERGE));
+            dialog.add_button(tr!("Substituir"), gtk::ResponseType::Other(R_REPLACE));
+            let merge = dialog.add_button(tr!("Mesclar"), gtk::ResponseType::Other(R_MERGE));
             merge.style_context().add_class("suggested-action");
             R_MERGE
         }
         Shape::Mixed => {
-            dialog.add_button("Substituir", gtk::ResponseType::Other(R_REPLACE));
+            dialog.add_button(tr!("Substituir"), gtk::ResponseType::Other(R_REPLACE));
             R_KEEP
         }
     };
@@ -409,23 +409,23 @@ fn show_dialog(
 fn side_text(side: &Side, newer: bool) -> String {
     let size = if side.is_dir {
         match side.items {
-            0 => "Pasta vazia".to_string(),
-            1 => "Pasta com 1 item".to_string(),
-            9999 => "Pasta com mais de 9999 itens".to_string(),
-            n => format!("Pasta com {n} itens"),
+            0 => tr!("Pasta vazia").to_string(),
+            9999 => tr!("Pasta com mais de 9999 itens").to_string(),
+            n => trn!("Pasta com {} item", "Pasta com {} itens", n),
         }
     } else {
         util::format_size(side.size)
     };
     let mut text = glib::markup_escape_text(&size).to_string();
     if let Ok(dt) = glib::DateTime::from_unix_utc(side.mtime) {
-        text.push_str(&format!(
-            " · modificado {}",
-            glib::markup_escape_text(&util::format_date_short(&dt).to_lowercase_first())
-        ));
+        // "hoje às 14:05" em minúsculas; datas comuns ("Nov 21") ficam como são.
+        let when = util::format_date_relative(&dt)
+            .map(|s| s.to_lowercase_first())
+            .unwrap_or_else(|| util::format_date_short(&dt));
+        text.push_str(&tr!(" · modificado {}", glib::markup_escape_text(&when)));
     }
     if newer {
-        text.push_str(" · <b>mais novo</b>");
+        text.push_str(tr!(" · <b>mais novo</b>"));
     }
     text
 }

@@ -28,50 +28,50 @@ struct Command {
 }
 
 const COMMANDS: &[Command] = &[
-    Command { label: "Nova pasta", action: "new-folder", target: None, icon: "folder-new-symbolic", keywords: "criar diretorio" },
-    Command { label: "Nova pasta com seleção", action: "new-folder-with-selection", target: None, icon: "folder-new-symbolic", keywords: "agrupar juntar" },
-    Command { label: "Nova aba", action: "new-tab", target: None, icon: "tab-new-symbolic", keywords: "" },
-    Command { label: "Nova janela", action: "new-window", target: None, icon: "window-new-symbolic", keywords: "" },
-    Command { label: "Fechar aba", action: "close-tab", target: None, icon: "window-close-symbolic", keywords: "" },
-    Command { label: "Adicionar à Prateleira", action: "add-to-shelf", target: None, icon: "list-add-symbolic", keywords: "bandeja guardar juntar shelf" },
-    Command { label: "Prateleira", action: "show-shelf", target: None, icon: "user-bookmarks-symbolic", keywords: "mostrar ocultar painel bandeja shelf" },
-    Command { label: "Tocar músicas ao selecionar", action: "autoplay", target: None, icon: "audio-x-generic-symbolic", keywords: "reproducao automatica mp3 audio som player" },
-    Command { label: "Arquivos ocultos", action: "show-hidden", target: None, icon: "view-reveal-symbolic", keywords: "mostrar ocultar escondidos ponto" },
-    Command { label: "Painel de pré-visualização", action: "show-preview", target: None, icon: "view-dual-symbolic", keywords: "mostrar ocultar previa detalhes" },
-    Command { label: "Barra lateral", action: "show-sidebar", target: None, icon: "view-left-pane-symbolic", keywords: "mostrar ocultar" },
-    Command { label: "Barra de caminho", action: "show-pathbar", target: None, icon: "view-continuous-symbolic", keywords: "mostrar ocultar" },
-    Command { label: "Barra de status", action: "show-statusbar", target: None, icon: "view-continuous-symbolic", keywords: "mostrar ocultar" },
-    Command { label: "Ícones no menu de contexto", action: "menu-icons", target: None, icon: "view-list-symbolic", keywords: "icones menu contexto botao direito" },
-    Command { label: "Calcular tamanho das pastas", action: "folder-sizes", target: None, icon: "drive-harddisk-symbolic", keywords: "espaco" },
-    Command { label: "Ver como ícones", action: "view-mode", target: Some("icons"), icon: "view-grid-symbolic", keywords: "visualizacao exibir" },
-    Command { label: "Ver como lista", action: "view-mode", target: Some("list"), icon: "view-list-symbolic", keywords: "visualizacao exibir" },
-    Command { label: "Ver como colunas", action: "view-mode", target: Some("columns"), icon: "view-column-symbolic", keywords: "visualizacao exibir" },
-    Command { label: "Ver como galeria", action: "view-mode", target: Some("gallery"), icon: "view-paged-symbolic", keywords: "visualizacao exibir fotos" },
-    Command { label: "Buscar nesta pasta", action: "find", target: None, icon: "edit-find-symbolic", keywords: "procurar pesquisar" },
-    Command { label: "Ir para pasta…", action: "go-to-folder", target: None, icon: "go-jump-symbolic", keywords: "caminho digitar" },
-    Command { label: "Conectar a servidor…", action: "connect-server", target: None, icon: "network-server-symbolic", keywords: "rede smb sftp ftp webdav ssh windows" },
-    Command { label: "Abrir no terminal", action: "open-terminal", target: None, icon: "utilities-terminal-symbolic", keywords: "console shell" },
-    Command { label: "Renomear…", action: "rename", target: None, icon: "document-edit-symbolic", keywords: "nome lote varios" },
-    Command { label: "Duplicar", action: "duplicate", target: None, icon: "edit-copy-symbolic", keywords: "copia" },
-    Command { label: "Comparar pastas…", action: "compare-folders", target: None, icon: "edit-find-replace-symbolic", keywords: "diferenca diferencas sincronizar backup pendrive copia igual" },
-    Command { label: "Comparar arquivos…", action: "compare-files", target: None, icon: "edit-find-replace-symbolic", keywords: "diff diferenca diferencas linhas texto codigo meld" },
-    Command { label: "Achar arquivos duplicados…", action: "find-duplicates", target: None, icon: "edit-copy-symbolic", keywords: "duplicados repetidos copias iguais liberar espaco limpar" },
-    Command { label: "Comprimir em .zip", action: "compress", target: None, icon: "package-x-generic-symbolic", keywords: "zip compactar" },
-    Command { label: "Extrair aqui", action: "extract", target: None, icon: "package-x-generic-symbolic", keywords: "descompactar descomprimir unzip zip tar gz rar 7z" },
-    Command { label: "Copiar", action: "copy", target: None, icon: "edit-copy-symbolic", keywords: "" },
-    Command { label: "Recortar", action: "cut", target: None, icon: "edit-cut-symbolic", keywords: "mover" },
-    Command { label: "Colar", action: "paste", target: None, icon: "edit-paste-symbolic", keywords: "" },
-    Command { label: "Mover para a lixeira", action: "trash", target: None, icon: "user-trash-symbolic", keywords: "apagar excluir deletar remover" },
-    Command { label: "Excluir permanentemente…", action: "delete", target: None, icon: "edit-delete-symbolic", keywords: "apagar excluir deletar remover definitivo shift" },
-    Command { label: "Esvaziar Lixeira…", action: "empty-trash", target: None, icon: "user-trash-full-symbolic", keywords: "apagar limpar" },
-    Command { label: "Operações de arquivo", action: "show-operations", target: None, icon: "emblem-synchronizing-symbolic", keywords: "fila progresso copias pausar velocidade transferencias" },
-    Command { label: "Histórico de operações", action: "show-history", target: None, icon: "document-open-recent-symbolic", keywords: "log registro historico operacoes copias feito" },
-    Command { label: "Propriedades", action: "properties", target: None, icon: "document-properties-symbolic", keywords: "informacoes detalhes permissoes" },
-    Command { label: "Desfazer", action: "undo", target: None, icon: "edit-undo-symbolic", keywords: "voltar" },
-    Command { label: "Refazer", action: "redo", target: None, icon: "edit-redo-symbolic", keywords: "" },
-    Command { label: "Pasta pessoal", action: "go-home", target: None, icon: "user-home-symbolic", keywords: "inicio home casa" },
-    Command { label: "Lixeira", action: "go-to-uri", target: Some("trash:///"), icon: "user-trash-symbolic", keywords: "abrir" },
-    Command { label: "Recentes", action: "go-to-uri", target: Some("recent:///"), icon: "document-open-recent-symbolic", keywords: "abrir ultimos usados" },
+    Command { label: n_!("Nova pasta"), action: "new-folder", target: None, icon: "folder-new-symbolic", keywords: n_!("criar diretorio") },
+    Command { label: n_!("Nova pasta com seleção"), action: "new-folder-with-selection", target: None, icon: "folder-new-symbolic", keywords: n_!("agrupar juntar") },
+    Command { label: n_!("Nova aba"), action: "new-tab", target: None, icon: "tab-new-symbolic", keywords: "" },
+    Command { label: n_!("Nova janela"), action: "new-window", target: None, icon: "window-new-symbolic", keywords: "" },
+    Command { label: n_!("Fechar aba"), action: "close-tab", target: None, icon: "window-close-symbolic", keywords: "" },
+    Command { label: n_!("Adicionar à Prateleira"), action: "add-to-shelf", target: None, icon: "list-add-symbolic", keywords: n_!("bandeja guardar juntar shelf") },
+    Command { label: n_!("Prateleira"), action: "show-shelf", target: None, icon: "user-bookmarks-symbolic", keywords: n_!("mostrar ocultar painel bandeja shelf") },
+    Command { label: n_!("Tocar músicas ao selecionar"), action: "autoplay", target: None, icon: "audio-x-generic-symbolic", keywords: n_!("reproducao automatica mp3 audio som player") },
+    Command { label: n_!("Arquivos ocultos"), action: "show-hidden", target: None, icon: "view-reveal-symbolic", keywords: n_!("mostrar ocultar escondidos ponto") },
+    Command { label: n_!("Painel de pré-visualização"), action: "show-preview", target: None, icon: "view-dual-symbolic", keywords: n_!("mostrar ocultar previa detalhes") },
+    Command { label: n_!("Barra lateral"), action: "show-sidebar", target: None, icon: "view-left-pane-symbolic", keywords: n_!("mostrar ocultar") },
+    Command { label: n_!("Barra de caminho"), action: "show-pathbar", target: None, icon: "view-continuous-symbolic", keywords: n_!("mostrar ocultar") },
+    Command { label: n_!("Barra de status"), action: "show-statusbar", target: None, icon: "view-continuous-symbolic", keywords: n_!("mostrar ocultar") },
+    Command { label: n_!("Ícones no menu de contexto"), action: "menu-icons", target: None, icon: "view-list-symbolic", keywords: n_!("icones menu contexto botao direito") },
+    Command { label: n_!("Calcular tamanho das pastas"), action: "folder-sizes", target: None, icon: "drive-harddisk-symbolic", keywords: n_!("espaco") },
+    Command { label: n_!("Ver como ícones"), action: "view-mode", target: Some("icons"), icon: "view-grid-symbolic", keywords: n_!("visualizacao exibir") },
+    Command { label: n_!("Ver como lista"), action: "view-mode", target: Some("list"), icon: "view-list-symbolic", keywords: n_!("visualizacao exibir") },
+    Command { label: n_!("Ver como colunas"), action: "view-mode", target: Some("columns"), icon: "view-column-symbolic", keywords: n_!("visualizacao exibir") },
+    Command { label: n_!("Ver como galeria"), action: "view-mode", target: Some("gallery"), icon: "view-paged-symbolic", keywords: n_!("visualizacao exibir fotos") },
+    Command { label: n_!("Buscar nesta pasta"), action: "find", target: None, icon: "edit-find-symbolic", keywords: n_!("procurar pesquisar") },
+    Command { label: n_!("Ir para pasta…"), action: "go-to-folder", target: None, icon: "go-jump-symbolic", keywords: n_!("caminho digitar") },
+    Command { label: n_!("Conectar a servidor…"), action: "connect-server", target: None, icon: "network-server-symbolic", keywords: n_!("rede smb sftp ftp webdav ssh windows") },
+    Command { label: n_!("Abrir no terminal"), action: "open-terminal", target: None, icon: "utilities-terminal-symbolic", keywords: n_!("console shell") },
+    Command { label: n_!("Renomear…"), action: "rename", target: None, icon: "document-edit-symbolic", keywords: n_!("nome lote varios") },
+    Command { label: n_!("Duplicar"), action: "duplicate", target: None, icon: "edit-copy-symbolic", keywords: n_!("copia") },
+    Command { label: n_!("Comparar pastas…"), action: "compare-folders", target: None, icon: "edit-find-replace-symbolic", keywords: n_!("diferenca diferencas sincronizar backup pendrive copia igual") },
+    Command { label: n_!("Comparar arquivos…"), action: "compare-files", target: None, icon: "edit-find-replace-symbolic", keywords: n_!("diff diferenca diferencas linhas texto codigo meld") },
+    Command { label: n_!("Achar arquivos duplicados…"), action: "find-duplicates", target: None, icon: "edit-copy-symbolic", keywords: n_!("duplicados repetidos copias iguais liberar espaco limpar") },
+    Command { label: n_!("Comprimir em .zip"), action: "compress", target: None, icon: "package-x-generic-symbolic", keywords: n_!("zip compactar") },
+    Command { label: n_!("Extrair aqui"), action: "extract", target: None, icon: "package-x-generic-symbolic", keywords: n_!("descompactar descomprimir unzip zip tar gz rar 7z") },
+    Command { label: n_!("Copiar"), action: "copy", target: None, icon: "edit-copy-symbolic", keywords: "" },
+    Command { label: n_!("Recortar"), action: "cut", target: None, icon: "edit-cut-symbolic", keywords: n_!("mover") },
+    Command { label: n_!("Colar"), action: "paste", target: None, icon: "edit-paste-symbolic", keywords: "" },
+    Command { label: n_!("Mover para a lixeira"), action: "trash", target: None, icon: "user-trash-symbolic", keywords: n_!("apagar excluir deletar remover") },
+    Command { label: n_!("Excluir permanentemente…"), action: "delete", target: None, icon: "edit-delete-symbolic", keywords: n_!("apagar excluir deletar remover definitivo shift") },
+    Command { label: n_!("Esvaziar Lixeira…"), action: "empty-trash", target: None, icon: "user-trash-full-symbolic", keywords: n_!("apagar limpar") },
+    Command { label: n_!("Operações de arquivo"), action: "show-operations", target: None, icon: "emblem-synchronizing-symbolic", keywords: n_!("fila progresso copias pausar velocidade transferencias") },
+    Command { label: n_!("Histórico de operações"), action: "show-history", target: None, icon: "document-open-recent-symbolic", keywords: n_!("log registro historico operacoes copias feito") },
+    Command { label: n_!("Propriedades"), action: "properties", target: None, icon: "document-properties-symbolic", keywords: n_!("informacoes detalhes permissoes") },
+    Command { label: n_!("Desfazer"), action: "undo", target: None, icon: "edit-undo-symbolic", keywords: n_!("voltar") },
+    Command { label: n_!("Refazer"), action: "redo", target: None, icon: "edit-redo-symbolic", keywords: "" },
+    Command { label: n_!("Pasta pessoal"), action: "go-home", target: None, icon: "user-home-symbolic", keywords: n_!("inicio home casa") },
+    Command { label: n_!("Lixeira"), action: "go-to-uri", target: Some("trash:///"), icon: "user-trash-symbolic", keywords: n_!("abrir") },
+    Command { label: n_!("Recentes"), action: "go-to-uri", target: Some("recent:///"), icon: "document-open-recent-symbolic", keywords: n_!("abrir ultimos usados") },
 ];
 
 /// O que cada linha da lista faz.
@@ -98,16 +98,16 @@ impl Palette {
         popover.set_position(gtk::PositionType::Bottom);
 
         let entry = gtk::SearchEntry::new();
-        entry.set_placeholder_text(Some("Pasta ou comando…"));
+        entry.set_placeholder_text(Some(tr!("Pasta ou comando…")));
         entry.set_width_chars(48);
 
         let list = gtk::ListBox::new();
         list.set_selection_mode(gtk::SelectionMode::Browse);
         list.set_activate_on_single_click(true);
-        let placeholder = gtk::Label::new(Some(
+        let placeholder = gtk::Label::new(Some(tr!(
             "Digite parte do nome de uma pasta ou de um comando.\n\
-             Enter abre aqui; Ctrl+Enter abre numa aba nova.",
-        ));
+             Enter abre aqui; Ctrl+Enter abre numa aba nova."
+        )));
         placeholder.style_context().add_class("dim-label");
         placeholder.set_justify(gtk::Justification::Center);
         placeholder.set_margin_top(18);
@@ -122,8 +122,8 @@ impl Palette {
                 return;
             }
             let title = match kind.as_str() {
-                "pasta" => "Pastas",
-                "comando" => "Comandos",
+                "pasta" => tr!("Pastas"),
+                "comando" => tr!("Comandos"),
                 _ => "",
             };
             let label = gtk::Label::new(None);
@@ -314,8 +314,8 @@ impl Palette {
             if !enabled {
                 continue;
             }
-            let label = util::fold_for_search(cmd.label);
-            let haystack = format!("{label} {}", util::fold_for_search(cmd.keywords));
+            let label = util::fold_for_search(crate::i18n::tr(cmd.label));
+            let haystack = format!("{label} {}", util::fold_for_search(crate::i18n::tr(cmd.keywords)));
             if !terms.iter().all(|t| haystack.contains(t.as_str())) {
                 continue;
             }
@@ -338,7 +338,7 @@ impl Palette {
             Entry::Folder(path) if *path == glib::home_dir() => (
                 "pasta",
                 folder_icon(path),
-                "Pasta pessoal".to_string(),
+                tr!("Pasta pessoal").to_string(),
                 "~".to_string(),
                 String::new(),
             ),
@@ -354,8 +354,8 @@ impl Palette {
             Entry::Typed(text) => (
                 "pasta",
                 "go-jump-symbolic".to_string(),
-                format!("Ir para {text}"),
-                "Caminho digitado".to_string(),
+                tr!("Ir para {}", text),
+                tr!("Caminho digitado").to_string(),
                 String::new(),
             ),
             Entry::Command(i) => {
@@ -363,7 +363,7 @@ impl Palette {
                 (
                     "comando",
                     cmd.icon.to_string(),
-                    cmd.label.to_string(),
+                    crate::i18n::tr(cmd.label).to_string(),
                     self.command_state(cmd),
                     self.accel_label(cmd),
                 )
@@ -419,8 +419,8 @@ impl Palette {
             .and_then(|a| a.state())
             .and_then(|s| s.get::<bool>());
         match state {
-            Some(true) => "Ligado".to_string(),
-            Some(false) => "Desligado".to_string(),
+            Some(true) => tr!("Ligado").to_string(),
+            Some(false) => tr!("Desligado").to_string(),
             None => String::new(),
         }
     }

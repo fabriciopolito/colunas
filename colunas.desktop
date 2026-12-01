@@ -2,10 +2,13 @@
 Type=Application
 Name=Colunas
 GenericName=Gerenciador de arquivos
+GenericName[en]=File Manager
 Comment=Navegue pelos seus arquivos em colunas
+Comment[en]=Browse your files in columns
 Exec=colunas %U
 Icon=system-file-manager
 Terminal=false
 StartupNotify=true
 Categories=GTK;Utility;Core;System;FileTools;FileManager;
 Keywords=pastas;arquivos;colunas;gerenciador;navegador;
+Keywords[en]=folders;files;columns;manager;browser;

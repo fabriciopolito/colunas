@@ -203,13 +203,13 @@ impl ShelfPanel {
 
         // Título: "Prateleira   3 itens   [x]"
         let title = gtk::Label::new(None);
-        title.set_markup("<b>Prateleira</b>");
+        title.set_markup(tr!("<b>Prateleira</b>"));
         title.set_xalign(0.0);
         let count = gtk::Label::new(None);
         count.style_context().add_class("dim-label");
         let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
         close.set_relief(gtk::ReliefStyle::None);
-        close.set_tooltip_text(Some("Esconder a Prateleira (Ctrl+Alt+B)"));
+        close.set_tooltip_text(Some(tr!("Esconder a Prateleira (Ctrl+Alt+B)")));
         close.set_action_name(Some("win.show-shelf"));
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         header.set_margin_start(10);
@@ -226,10 +226,10 @@ impl ShelfPanel {
             gtk::IconSize::Dialog,
         );
         empty_icon.style_context().add_class("dim-label");
-        let empty_text = gtk::Label::new(Some(
+        let empty_text = gtk::Label::new(Some(tr!(
             "Arraste arquivos para cá para juntá-los enquanto navega.\n\n\
-             Depois, arraste tudo para o destino ou use os botões abaixo.",
-        ));
+             Depois, arraste tudo para o destino ou use os botões abaixo."
+        )));
         empty_text.set_line_wrap(true);
         empty_text.set_justify(gtk::Justification::Center);
         empty_text.set_max_width_chars(32);
@@ -252,16 +252,16 @@ impl ShelfPanel {
         stack.add_named(&empty, "vazia");
         stack.add_named(&scroller, "lista");
 
-        let copy_button = gtk::Button::with_label("Copiar aqui");
-        copy_button.set_tooltip_text(Some(
-            "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta",
-        ));
-        let move_button = gtk::Button::with_label("Mover aqui");
-        move_button.set_tooltip_text(Some(
-            "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta",
-        ));
+        let copy_button = gtk::Button::with_label(tr!("Copiar aqui"));
+        copy_button.set_tooltip_text(Some(tr!(
+            "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+        )));
+        let move_button = gtk::Button::with_label(tr!("Mover aqui"));
+        move_button.set_tooltip_text(Some(tr!(
+            "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+        )));
         let clear_button = gtk::Button::from_icon_name(Some("edit-clear-all-symbolic"), gtk::IconSize::Button);
-        clear_button.set_tooltip_text(Some("Limpar a Prateleira (os arquivos não são apagados)"));
+        clear_button.set_tooltip_text(Some(tr!("Limpar a Prateleira (os arquivos não são apagados)")));
         let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         buttons.style_context().add_class("linked");
         buttons.pack_start(&copy_button, true, true, 0);
@@ -489,9 +489,9 @@ impl ShelfPanel {
             return;
         }
         let menu = gtk::Menu::new();
-        let open = gtk::MenuItem::with_label("Abrir");
-        let reveal = gtk::MenuItem::with_label("Mostrar na pasta");
-        let take = gtk::MenuItem::with_label("Tirar da Prateleira");
+        let open = gtk::MenuItem::with_label(tr!("Abrir"));
+        let reveal = gtk::MenuItem::with_label(tr!("Mostrar na pasta"));
+        let take = gtk::MenuItem::with_label(tr!("Tirar da Prateleira"));
         reveal.set_sensitive(files.len() == 1);
 
         let weak = self.me.clone();
@@ -537,8 +537,7 @@ impl ShelfPanel {
         let n = files.len();
         self.count.set_text(&match n {
             0 => String::new(),
-            1 => "1 item".to_string(),
-            n => format!("{n} itens"),
+            n => trn!("{} item", "{} itens", n),
         });
         self.stack.set_visible_child_name(if n == 0 { "vazia" } else { "lista" });
         self.copy_button.set_sensitive(n > 0);
@@ -581,7 +580,7 @@ impl ShelfPanel {
         remove_button.set_relief(gtk::ReliefStyle::None);
         remove_button.set_focus_on_click(false);
         remove_button.set_valign(gtk::Align::Center);
-        remove_button.set_tooltip_text(Some("Tirar da Prateleira (o arquivo não é apagado)"));
+        remove_button.set_tooltip_text(Some(tr!("Tirar da Prateleira (o arquivo não é apagado)")));
         let f = file.clone();
         remove_button.connect_clicked(move |_| remove(&[f.clone()]));
         hbox.pack_end(&remove_button, false, false, 0);

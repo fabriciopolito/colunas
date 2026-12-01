@@ -141,12 +141,22 @@ impl Entry {
     /// "Hoje às 14:05", "Ontem às 09:30" ou "21/11/2026 às 14:05".
     pub fn when(&self) -> String {
         let Ok(dt) = glib::DateTime::from_unix_utc(self.time) else { return String::new() };
-        let short = util::format_date_short(&dt);
-        if short.contains("às") {
-            short
-        } else {
-            util::format_date(&dt)
+        util::format_date_relative(&dt).unwrap_or_else(|| util::format_date(&dt))
+    }
+
+    /// Título no idioma escolhido agora. O título guardado ficou no idioma
+    /// da época; quando dá, ele é refeito a partir do tipo e dos itens.
+    pub fn display_title(&self) -> String {
+        let complete = self.items.len() < KEEP_ITEMS && !self.items.is_empty();
+        if self.kind != Kind::EmptyTrash && !complete {
+            return self.title.clone();
         }
+        let Some(mut title) = describe(self.kind, &self.files()) else { return self.title.clone() };
+        // Feita como administrador (anotado no fim do título, em qualquer idioma).
+        if [" (como administrador)", " (as administrator)"].iter().any(|s| self.title.ends_with(s)) {
+            title.push_str(tr!(" (como administrador)"));
+        }
+        title
     }
 
     pub fn files(&self) -> Vec<gio::File> {
@@ -158,31 +168,33 @@ impl Entry {
 /// "“foto.jpg” copiado para “Downloads”", "3 itens movidos para a Lixeira".
 fn describe(kind: Kind, items: &[gio::File]) -> Option<String> {
     if kind == Kind::EmptyTrash {
-        return Some("Lixeira esvaziada".to_string());
+        return Some(tr!("Lixeira esvaziada").to_string());
     }
     let first = items.first()?;
     let n = items.len();
-    let what = |sing: &str, plur: &str| {
-        if n == 1 {
-            format!("“{}” {sing}", util::file_name(first))
-        } else {
-            format!("{n} itens {plur}")
-        }
-    };
+    let name = util::file_name(first);
     let folder = first.parent().map(|p| util::friendly_dir_name(&p)).unwrap_or_default();
+    // Com um item, o nome dele; com vários, quantos são.
+    let one = n == 1;
     Some(match kind {
-        Kind::Copy => format!("{} para “{folder}”", what("copiado", "copiados")),
-        Kind::Move => format!("{} para “{folder}”", what("movido", "movidos")),
-        Kind::Link => format!("{} em “{folder}”", what("ganhou um atalho", "ganharam atalhos")),
-        Kind::Trash => format!("{} para a Lixeira", what("movido", "movidos")),
-        Kind::Restore => what("colocado de volta", "colocados de volta"),
-        Kind::Delete => what("excluído permanentemente", "excluídos permanentemente"),
-        Kind::Compress => format!("Comprimido em “{}”", util::file_name(first)),
-        Kind::Extract if n == 1 => format!("“{}” extraído em “{folder}”", util::file_name(first)),
-        Kind::Extract => format!("{n} arquivos extraídos em “{folder}”"),
-        Kind::Rename if n == 1 => format!("Renomeado para “{}”", util::file_name(first)),
-        Kind::Rename => format!("{n} itens renomeados em “{folder}”"),
-        Kind::NewFolder => format!("Pasta “{}” criada em “{folder}”", util::file_name(first)),
+        Kind::Copy if one => tr!("“{}” copiado para “{}”", name, folder),
+        Kind::Copy => tr!("{} itens copiados para “{}”", n, folder),
+        Kind::Move if one => tr!("“{}” movido para “{}”", name, folder),
+        Kind::Move => tr!("{} itens movidos para “{}”", n, folder),
+        Kind::Link if one => tr!("“{}” ganhou um atalho em “{}”", name, folder),
+        Kind::Link => tr!("{} itens ganharam atalhos em “{}”", n, folder),
+        Kind::Trash if one => tr!("“{}” movido para a Lixeira", name),
+        Kind::Trash => tr!("{} itens movidos para a Lixeira", n),
+        Kind::Restore if one => tr!("“{}” colocado de volta", name),
+        Kind::Restore => tr!("{} itens colocados de volta", n),
+        Kind::Delete if one => tr!("“{}” excluído permanentemente", name),
+        Kind::Delete => tr!("{} itens excluídos permanentemente", n),
+        Kind::Compress => tr!("Comprimido em “{}”", name),
+        Kind::Extract if one => tr!("“{}” extraído em “{}”", name, folder),
+        Kind::Extract => tr!("{} arquivos extraídos em “{}”", n, folder),
+        Kind::Rename if one => tr!("Renomeado para “{}”", name),
+        Kind::Rename => tr!("{} itens renomeados em “{}”", n, folder),
+        Kind::NewFolder => tr!("Pasta “{}” criada em “{}”", name, folder),
         Kind::EmptyTrash => unreachable!(),
     })
 }
@@ -353,7 +365,7 @@ fn decode(line: &str) -> Option<Entry> {
 pub fn format_duration(ms: u64) -> String {
     let s = ms / 1000;
     if s == 0 {
-        format!("0,{} s", ms / 100)
+        format!("0{}{} s", crate::i18n::decimal_separator(), ms / 100)
     } else if s < 60 {
         format!("{s} s")
     } else if s < 3600 {

@@ -38,18 +38,19 @@ pub enum TypeFilter {
 
 impl TypeFilter {
     pub const ALL: [(TypeFilter, &'static str); 8] = [
-        (TypeFilter::Any, "Qualquer tipo"),
-        (TypeFilter::Folder, "Pasta"),
-        (TypeFilter::Image, "Imagem"),
-        (TypeFilter::Video, "Vídeo"),
-        (TypeFilter::Audio, "Música e áudio"),
-        (TypeFilter::Document, "Documento (PDF, Office…)"),
-        (TypeFilter::Text, "Texto e código"),
-        (TypeFilter::Archive, "Compactado"),
+        (TypeFilter::Any, n_!("Qualquer tipo")),
+        (TypeFilter::Folder, n_!("Pasta")),
+        (TypeFilter::Image, n_!("Imagem")),
+        (TypeFilter::Video, n_!("Vídeo")),
+        (TypeFilter::Audio, n_!("Música e áudio")),
+        (TypeFilter::Document, n_!("Documento (PDF, Office…)")),
+        (TypeFilter::Text, n_!("Texto e código")),
+        (TypeFilter::Archive, n_!("Compactado")),
     ];
 
+    /// Nome do tipo no idioma escolhido.
     pub fn label(self) -> &'static str {
-        Self::ALL.iter().find(|t| t.0 == self).map(|t| t.1).unwrap_or("")
+        Self::ALL.iter().find(|t| t.0 == self).map(|t| crate::i18n::tr(t.1)).unwrap_or("")
     }
 
     /// O item é deste tipo? `content_type` vem do nome (rápido).
@@ -134,10 +135,13 @@ impl SizeFilter {
         }
     }
     pub fn describe(&self) -> String {
-        let cmp = if self.cmp == SizeCmp::Greater { "maior que" } else { "menor que" };
         let unit = SizeUnit::ALL.iter().find(|u| u.0 == self.unit).map(|u| u.1).unwrap_or("");
-        let amount = format!("{}", self.amount).replace('.', ",");
-        format!("{cmp} {amount} {unit}")
+        let amount = format!("{}", self.amount).replace('.', &crate::i18n::decimal_separator().to_string());
+        if self.cmp == SizeCmp::Greater {
+            tr!("maior que {} {}", amount, unit)
+        } else {
+            tr!("menor que {} {}", amount, unit)
+        }
     }
 }
 
@@ -157,23 +161,24 @@ pub enum DateFilter {
 
 impl DateFilter {
     pub const PRESETS: [(DateFilter, &'static str); 6] = [
-        (DateFilter::Any, "Qualquer data"),
-        (DateFilter::Today, "Hoje"),
-        (DateFilter::Last7, "Últimos 7 dias"),
-        (DateFilter::Last30, "Últimos 30 dias"),
-        (DateFilter::ThisYear, "Este ano"),
-        (DateFilter::OlderThanYear, "Há mais de 1 ano"),
+        (DateFilter::Any, n_!("Qualquer data")),
+        (DateFilter::Today, n_!("Hoje")),
+        (DateFilter::Last7, n_!("Últimos 7 dias")),
+        (DateFilter::Last30, n_!("Últimos 30 dias")),
+        (DateFilter::ThisYear, n_!("Este ano")),
+        (DateFilter::OlderThanYear, n_!("Há mais de 1 ano")),
     ];
 
     pub fn describe(&self) -> String {
         match self {
-            DateFilter::Range(a, b) => format!(
-                "modificado entre {:02}/{:02}/{} e {:02}/{:02}/{}",
-                a.2, a.1, a.0, b.2, b.1, b.0
+            DateFilter::Range(a, b) => tr!(
+                "modificado entre {} e {}",
+                crate::i18n::format_day(a.0, a.1, a.2),
+                crate::i18n::format_day(b.0, b.1, b.2)
             ),
             other => {
-                let label = Self::PRESETS.iter().find(|p| p.0 == *other).map(|p| p.1).unwrap_or("");
-                format!("modificado: {}", label.to_lowercase())
+                let label = Self::PRESETS.iter().find(|p| p.0 == *other).map(|p| crate::i18n::tr(p.1)).unwrap_or("");
+                tr!("modificado: {}", label.to_lowercase())
             }
         }
     }
@@ -271,10 +276,10 @@ fn regex_error(e: &regex::Error) -> String {
         regex::Error::Syntax(text) => {
             let last = text.lines().rfind(|l| !l.trim().is_empty()).unwrap_or("").trim();
             let last = last.strip_prefix("error: ").unwrap_or(last);
-            format!("Expressão regular inválida: {last}")
+            tr!("Expressão regular inválida: {}", last)
         }
-        regex::Error::CompiledTooBig(_) => "Expressão regular grande demais".to_string(),
-        _ => "Expressão regular inválida".to_string(),
+        regex::Error::CompiledTooBig(_) => tr!("Expressão regular grande demais").to_string(),
+        _ => tr!("Expressão regular inválida").to_string(),
     }
 }
 

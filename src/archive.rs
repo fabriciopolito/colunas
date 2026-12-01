@@ -94,7 +94,7 @@ pub fn compress_zip(paths: &[PathBuf], archive: &Path, t: &TaskProgress) -> Resu
         inner.flush().map_err(|e| io_err(archive, e))?;
         inner.get_ref().sync_all().map_err(|e| io_err(archive, e))?;
         if archive.exists() {
-            return Err(io_err(archive, "já existe um arquivo com este nome"));
+            return Err(io_err(archive, tr!("já existe um arquivo com este nome")));
         }
         fs::rename(&temp, archive).map_err(|e| io_err(archive, e))
     })();
@@ -245,7 +245,7 @@ impl<R: Read> Read for Counting<'_, R> {
 /// Extrai `archive` em `dest_dir` e devolve o item criado (a pasta com o
 /// conteúdo, ou o próprio item quando o conteúdo é um só).
 pub fn extract(archive: &Path, dest_dir: &Path, t: &TaskProgress) -> Result<PathBuf, String> {
-    let format = Format::detect(archive).ok_or_else(|| io_err(archive, "formato não reconhecido"))?;
+    let format = Format::detect(archive).ok_or_else(|| io_err(archive, tr!("formato não reconhecido")))?;
     t.set_current(&archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
 
     // Pasta provisória oculta, ao lado do arquivo comprimido.
@@ -312,7 +312,7 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
     let damaged = |e: io::Error| {
         // Sem o caminho da pasta provisória na mensagem.
         let detail = e.to_string().replace(&format!("{}/", temp.display()), "");
-        io_err(archive, format!("o arquivo comprimido parece danificado ou incompleto ({detail})"))
+        io_err(archive, tr!("o arquivo comprimido parece danificado ou incompleto ({})", detail))
     };
     let entries = tar.entries().map_err(damaged)?;
     for entry in entries {
@@ -406,7 +406,7 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
         .map(|e| e.path())
         .collect();
     match entries.as_slice() {
-        [] => Err(io_err(archive, "o arquivo comprimido está vazio")),
+        [] => Err(io_err(archive, tr!("o arquivo comprimido está vazio"))),
         [only] => {
             let name = only.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let is_dir = fs::symlink_metadata(only).map(|m| m.is_dir()).unwrap_or(false);

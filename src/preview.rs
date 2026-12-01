@@ -146,7 +146,7 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     content.pack_start(&separator, false, false, 0);
 
     let info_title = gtk::Label::new(None);
-    info_title.set_markup("<b>Informações</b>");
+    info_title.set_markup(tr!("<b>Informações</b>"));
     info_title.set_xalign(0.0);
     info_title.set_widget_name(HEADING_NAME);
     // Título + botão discreto que copia tudo o que o painel mostra.
@@ -161,10 +161,10 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     grid.set_margin_top(4);
     content.pack_start(&grid, false, false, 0);
 
-    let type_value = add_row(&grid, 0, "Tipo");
-    let size_value = add_row(&grid, 1, "Tamanho");
-    let created_value = add_row(&grid, 2, "Criado em");
-    let modified_value = add_row(&grid, 3, "Modificado em");
+    let type_value = add_row(&grid, 0, tr!("Tipo"));
+    let size_value = add_row(&grid, 1, tr!("Tamanho"));
+    let created_value = add_row(&grid, 2, tr!("Criado em"));
+    let modified_value = add_row(&grid, 3, tr!("Modificado em"));
 
     // Preenche com os dados rápidos que já temos.
     let fill = {
@@ -185,7 +185,7 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
                 summary_label.set_text(&format!("{kind} — {size}"));
                 let bytes = info.size().max(0) as u64;
                 if bytes >= 1000 {
-                    size_value.set_text(&format!("{size} ({} bytes)", group_thousands(bytes)));
+                    size_value.set_text(&tr!("{} ({} bytes)", size, group_thousands(bytes)));
                 } else {
                     size_value.set_text(&size);
                 }
@@ -227,7 +227,7 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
         // De onde veio (site do download) e com quais programas foi aberto.
         let origin = crate::provenance::rows(&file, &info);
         if !origin.is_empty() {
-            add_section(&content_box, "Origem", &origin);
+            add_section(&content_box, tr!("Origem"), &origin);
         }
 
         // Pastas: soma o tamanho do conteúdo em segundo plano.
@@ -244,7 +244,7 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
                     .await
                     .unwrap_or_default();
                 if !rows.is_empty() {
-                    add_section(&content_box, "Detalhes da foto", &rows);
+                    add_section(&content_box, tr!("Detalhes da foto"), &rows);
                 }
             }
         }
@@ -751,7 +751,7 @@ fn copy_info_button(content: &gtk::Box, name_label: &gtk::Label) -> gtk::Button 
     button.set_relief(gtk::ReliefStyle::None);
     button.set_focus_on_click(false);
     button.set_valign(gtk::Align::Center);
-    button.set_tooltip_text(Some("Copiar informações"));
+    button.set_tooltip_text(Some(tr!("Copiar informações")));
     let content = content.downgrade();
     let name_label = name_label.downgrade();
     button.connect_clicked(move |button| {
@@ -842,7 +842,7 @@ pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, Stri
 fn show_folder_size(dir: &gio::File, label: &gtk::Label) {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
-    label.set_text("Calculando…");
+    label.set_text(tr!("Calculando…"));
     let cancel = Arc::new(AtomicBool::new(false));
     let c = cancel.clone();
     label.connect_destroy(move |_| c.store(true, Ordering::Relaxed));
@@ -855,8 +855,8 @@ fn show_folder_size(dir: &gio::File, label: &gtk::Label) {
             return;
         }
         if let (Ok((bytes, items)), Some(label)) = (result, label.upgrade()) {
-            let items_text = if items == 1 { "1 item".to_string() } else { format!("{} itens", group_thousands(items)) };
-            label.set_text(&format!("{} em {items_text}", util::format_size(bytes)));
+            let items_text = trn!("{} item", "{} itens", items, group_thousands(items));
+            label.set_text(&tr!("{} em {}", util::format_size(bytes), items_text));
         }
     });
 }
@@ -881,15 +881,7 @@ fn add_row(grid: &gtk::Grid, row: i32, title: &str) -> gtk::Label {
 
 /// 1234567 -> "1.234.567"
 fn group_thousands(n: u64) -> String {
-    let s = n.to_string();
-    let mut out = String::new();
-    for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
-            out.push('.');
-        }
-        out.push(c);
-    }
-    out
+    crate::i18n::format_number(n)
 }
 
 /// Lê o começo de um arquivo de texto sem travar a interface.
@@ -965,7 +957,7 @@ pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
     content.pack_start(&stack, false, false, 0);
 
     let title = gtk::Label::new(None);
-    title.set_markup(&format!("<b>{} itens</b>", items.len()));
+    title.set_markup(&tr!("<b>{} itens</b>", items.len()));
     title.set_margin_top(10);
     content.pack_start(&title, false, false, 0);
 
@@ -974,22 +966,10 @@ pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
     let bytes: u64 = files.iter().map(|i| i.info.size().max(0) as u64).sum();
     let mut summary = Vec::new();
     if !files.is_empty() {
-        summary.push(format!(
-            "{} {} — {}",
-            files.len(),
-            if files.len() == 1 {
-                "arquivo"
-            } else {
-                "arquivos"
-            },
-            util::format_size(bytes)
-        ));
+        summary.push(trn!("{} arquivo — {}", "{} arquivos — {}", files.len(), files.len(), util::format_size(bytes)));
     }
     if folders > 0 {
-        summary.push(format!(
-            "{folders} {}",
-            if folders == 1 { "pasta" } else { "pastas" }
-        ));
+        summary.push(trn!("{} pasta", "{} pastas", folders));
     }
     let detail = gtk::Label::new(Some(&summary.join("\n")));
     detail.style_context().add_class("dim-label");

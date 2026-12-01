@@ -223,7 +223,7 @@ impl Sidebar {
                 Err(err) if err.matches(gio::IOErrorEnum::FailedHandled) => {}
                 Err(err) => util::show_error(
                     window.as_ref(),
-                    &format!("Não foi possível montar “{name}”"),
+                    &tr!("Não foi possível montar “{}”", name),
                     err.message(),
                 ),
             }
@@ -248,7 +248,7 @@ impl Sidebar {
                 if !err.matches(gio::IOErrorEnum::FailedHandled) {
                     util::show_error(
                         window.as_ref(),
-                        &format!("Não foi possível ejetar “{name}”"),
+                        &tr!("Não foi possível ejetar “{}”", name),
                         err.message(),
                     );
                 }
@@ -265,26 +265,26 @@ impl Sidebar {
         self.rows.borrow_mut().clear();
 
         // ---- Favoritos ----
-        self.add_header("Favoritos", true);
+        self.add_header(n_!("Favoritos"), true);
         let home = glib::home_dir();
         let mut seen: Vec<PathBuf> = Vec::new();
         // Arquivos usados ultimamente (o Linux guarda essa lista: recent:///).
         self.add_location(
             "document-open-recent-symbolic",
-            "Recentes",
+            tr!("Recentes"),
             gio::File::for_uri("recent:///"),
             None,
         );
-        self.add_location("user-home-symbolic", "Pasta pessoal", gio::File::for_path(&home), None);
+        self.add_location("user-home-symbolic", tr!("Pasta pessoal"), gio::File::for_path(&home), None);
         seen.push(home.clone());
 
         let specials = [
-            (glib::UserDirectory::Desktop, "user-desktop-symbolic", "Área de trabalho"),
-            (glib::UserDirectory::Documents, "folder-documents-symbolic", "Documentos"),
-            (glib::UserDirectory::Downloads, "folder-download-symbolic", "Downloads"),
-            (glib::UserDirectory::Pictures, "folder-pictures-symbolic", "Imagens"),
-            (glib::UserDirectory::Music, "folder-music-symbolic", "Músicas"),
-            (glib::UserDirectory::Videos, "folder-videos-symbolic", "Vídeos"),
+            (glib::UserDirectory::Desktop, "user-desktop-symbolic", tr!("Área de trabalho")),
+            (glib::UserDirectory::Documents, "folder-documents-symbolic", tr!("Documentos")),
+            (glib::UserDirectory::Downloads, "folder-download-symbolic", tr!("Downloads")),
+            (glib::UserDirectory::Pictures, "folder-pictures-symbolic", tr!("Imagens")),
+            (glib::UserDirectory::Music, "folder-music-symbolic", tr!("Músicas")),
+            (glib::UserDirectory::Videos, "folder-videos-symbolic", tr!("Vídeos")),
         ];
         for (kind, icon, label) in specials {
             if let Some(path) = glib::user_special_dir(kind) {
@@ -314,10 +314,10 @@ impl Sidebar {
         }
 
         // ---- Dispositivos ----
-        self.add_header("Dispositivos", false);
+        self.add_header(n_!("Dispositivos"), false);
         self.add_location(
             "drive-harddisk-symbolic",
-            "Sistema de arquivos",
+            tr!("Sistema de arquivos"),
             gio::File::for_path("/"),
             None,
         );
@@ -361,8 +361,8 @@ impl Sidebar {
         }
 
         // ---- Lixeira ----
-        self.add_header("Lixeira", false);
-        self.add_location("user-trash-symbolic", "Lixeira", gio::File::for_uri("trash:///"), None);
+        self.add_header(n_!("Lixeira"), false);
+        self.add_location("user-trash-symbolic", tr!("Lixeira"), gio::File::for_uri("trash:///"), None);
 
         self.list.show_all();
         self.apply_collapsed();
@@ -416,7 +416,7 @@ impl Sidebar {
                 false
             }
         };
-        button.set_label(if now_collapsed { "Mostrar" } else { "Ocultar" });
+        button.set_label(if now_collapsed { tr!("Mostrar") } else { tr!("Ocultar") });
         self.apply_collapsed();
         let list: Vec<String> = self.collapsed.borrow().iter().cloned().collect();
         settings::save_collapsed_sections(&list);
@@ -427,15 +427,17 @@ impl Sidebar {
     }
 
     /// Título de seção. Ao passar o mouse aparece "Ocultar"/"Mostrar".
+    /// `title` é o nome em português, que também identifica a seção nas
+    /// preferências (seções recolhidas); na tela aparece traduzido.
     fn add_header(&self, title: &str, first: bool) {
         *self.current_section.borrow_mut() = title.to_string();
         let label = gtk::Label::new(None);
-        label.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
+        label.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(crate::i18n::tr(title))));
         label.set_xalign(0.0);
         label.style_context().add_class("dim-label");
 
         let collapsed = self.collapsed.borrow().contains(title);
-        let toggle = gtk::Button::with_label(if collapsed { "Mostrar" } else { "Ocultar" });
+        let toggle = gtk::Button::with_label(if collapsed { tr!("Mostrar") } else { tr!("Ocultar") });
         toggle.set_relief(gtk::ReliefStyle::None);
         toggle.set_focus_on_click(false);
         toggle.style_context().add_class("dim-label");
@@ -513,7 +515,7 @@ impl Sidebar {
         if let Some(mount) = eject {
             let button = gtk::Button::from_icon_name(Some("media-eject-symbolic"), gtk::IconSize::Menu);
             button.set_relief(gtk::ReliefStyle::None);
-            button.set_tooltip_text(Some("Ejetar"));
+            button.set_tooltip_text(Some(tr!("Ejetar")));
             button.set_focus_on_click(false);
             button.set_halign(gtk::Align::End);
             button.set_valign(gtk::Align::Center);

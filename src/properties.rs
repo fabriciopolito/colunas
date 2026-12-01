@@ -15,7 +15,7 @@ const ATTRS: &str = "standard::*,time::*,unix::*,owner::*,access::*,thumbnail::p
 
 pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     let window = gtk::Window::new(gtk::WindowType::Toplevel);
-    window.set_title(&format!("Informações de “{}”", util::friendly_dir_name(file)));
+    window.set_title(&tr!("Informações de “{}”", util::friendly_dir_name(file)));
     window.set_transient_for(parent);
     window.set_type_hint(gdk::WindowTypeHint::Dialog);
     window.set_default_size(380, -1);
@@ -64,22 +64,22 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
         row += 1;
         value
     };
-    let kind = add("Tipo");
-    let size = add("Tamanho");
-    let location = add("Local");
-    let created = add("Criado em");
-    let modified = add("Modificado em");
-    let accessed = add("Acessado em");
-    let owner = add("Dono");
-    let permissions = add("Você pode");
-    let open_with = add("Abre com");
+    let kind = add(tr!("Tipo"));
+    let size = add(tr!("Tamanho"));
+    let location = add(tr!("Local"));
+    let created = add(tr!("Criado em"));
+    let modified = add(tr!("Modificado em"));
+    let accessed = add(tr!("Acessado em"));
+    let owner = add(tr!("Dono"));
+    let permissions = add(tr!("Você pode"));
+    let open_with = add(tr!("Abre com"));
 
     // Hashes só são calculados ao abrir a seção: ler um arquivo de vários GB a cada Ctrl+I seria caro.
-    let checksums = gtk::Expander::new(Some("Somas de verificação"));
+    let checksums = gtk::Expander::new(Some(tr!("Somas de verificação")));
     checksums.set_no_show_all(true);
     vbox.pack_start(&checksums, false, false, 0);
 
-    let close = gtk::Button::with_label("Fechar");
+    let close = gtk::Button::with_label(tr!("Fechar"));
     close.set_halign(gtk::Align::End);
     let w = window.clone();
     close.connect_clicked(move |_| w.close());
@@ -140,21 +140,21 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
         let can_read = info.boolean("access::can-read");
         let can_write = info.boolean("access::can-write");
         permissions.set_text(match (can_read, can_write) {
-            (true, true) => "Ler e alterar",
-            (true, false) => "Somente ler",
-            (false, true) => "Somente alterar",
-            (false, false) => "Nada (sem acesso)",
+            (true, true) => tr!("Ler e alterar"),
+            (true, false) => tr!("Somente ler"),
+            (false, true) => tr!("Somente alterar"),
+            (false, false) => tr!("Nada (sem acesso)"),
         });
 
         let is_dir = info.file_type() == gio::FileType::Directory;
         if is_dir {
             open_with.set_text("—");
-            size.set_text("Calculando…");
+            size.set_text(tr!("Calculando…"));
             compute_folder_size(file.clone(), size.clone());
         } else {
             let bytes = info.size().max(0) as u64;
             if bytes >= 1000 {
-                size.set_text(&format!("{} ({} bytes)", util::format_size(bytes), group_thousands(bytes)));
+                size.set_text(&tr!("{} ({} bytes)", util::format_size(bytes), group_thousands(bytes)));
             } else {
                 size.set_text(&util::format_size(bytes));
             }
@@ -189,7 +189,7 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
 
     let progress = gtk::ProgressBar::new();
     progress.set_show_text(true);
-    progress.set_text(Some("Calculando…"));
+    progress.set_text(Some(tr!("Calculando…")));
     vbox.pack_start(&progress, false, false, 0);
 
     let grid = gtk::Grid::new();
@@ -214,7 +214,7 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
         let copy = gtk::Button::from_icon_name(Some("edit-copy-symbolic"), gtk::IconSize::Button);
         copy.set_relief(gtk::ReliefStyle::None);
         copy.set_valign(gtk::Align::Start);
-        copy.set_tooltip_text(Some(&format!("Copiar o {title}")));
+        copy.set_tooltip_text(Some(&tr!("Copiar o {}", title)));
         copy.set_sensitive(false);
         let v = value.clone();
         copy.connect_clicked(move |_| {
@@ -228,7 +228,7 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
     vbox.pack_start(&grid, false, false, 0);
 
     let verify = gtk::Entry::new();
-    verify.set_placeholder_text(Some("Cole aqui o hash publicado para conferir"));
+    verify.set_placeholder_text(Some(tr!("Cole aqui o hash publicado para conferir")));
     let verdict = gtk::Label::new(None);
     verdict.set_xalign(0.0);
     verdict.set_no_show_all(true);
@@ -250,10 +250,10 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
                 return;
             }
             let markup = match results.borrow().as_ref() {
-                None => "Aguardando o cálculo…".to_string(),
+                None => tr!("Aguardando o cálculo…").to_string(),
                 Some(sums) => match sums.iter().position(|s| *s == wanted) {
-                    Some(i) => format!("<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>", SUMS[i].1),
-                    None => "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+                    Some(i) => tr!("<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>", SUMS[i].1),
+                    None => tr!("<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>")
                         .to_string(),
                 },
             };
@@ -293,7 +293,7 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
                     if total > 0 {
                         let fraction = read.load(Ordering::Relaxed) as f64 / total as f64;
                         progress.set_fraction(fraction.min(1.0));
-                        progress.set_text(Some(&format!("Calculando… {:.0}%", fraction.min(1.0) * 100.0)));
+                        progress.set_text(Some(&tr!("Calculando… {}%", format!("{:.0}", fraction.min(1.0) * 100.0))));
                     }
                     glib::ControlFlow::Continue
                 }
@@ -310,7 +310,7 @@ fn setup_checksums(expander: &gtk::Expander, file: gio::File, total: u64) {
                 }
                 Ok(Err(err)) => {
                     progress.set_fraction(0.0);
-                    progress.set_text(Some(&format!("Não foi possível ler: {}", err.message())));
+                    progress.set_text(Some(&tr!("Não foi possível ler: {}", err.message())));
                     glib::ControlFlow::Break
                 }
             }
@@ -355,15 +355,7 @@ fn hash_file(file: &gio::File, read: &AtomicU64, c: &gio::Cancellable) -> Result
 }
 
 fn group_thousands(n: u64) -> String {
-    let s = n.to_string();
-    let mut out = String::new();
-    for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i) % 3 == 0 {
-            out.push('.');
-        }
-        out.push(c);
-    }
-    out
+    crate::i18n::format_number(n)
 }
 
 /// Soma o tamanho de uma pasta numa thread, atualizando o texto aos poucos.
@@ -388,8 +380,8 @@ fn compute_folder_size(dir: gio::File, label: gtk::Label) {
         let n = items.load(Ordering::Relaxed);
         let finished = done.load(Ordering::SeqCst);
         let suffix = if finished { "" } else { "…" };
-        let items_text = if n == 1 { "1 item".to_string() } else { format!("{n} itens") };
-        label.set_text(&format!("{} em {items_text}{suffix}", util::format_size(b)));
+        let items_text = trn!("{} item", "{} itens", n);
+        label.set_text(&tr!("{} em {}", util::format_size(b), format!("{items_text}{suffix}")));
         if finished || cancellable.is_cancelled() {
             glib::ControlFlow::Break
         } else {

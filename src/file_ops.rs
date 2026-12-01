@@ -71,7 +71,7 @@ pub fn transfer(
         let name = util::file_name(&src);
         // Pasta dentro dela mesma?
         if dest_dir.equal(&src) || dest_dir.has_prefix(&src) {
-            errors.push(format!("Não é possível pôr “{name}” dentro dela mesma."));
+            errors.push(tr!("Não é possível pôr “{}” dentro dela mesma.", name));
             continue;
         }
         let same_folder = src.parent().map(|p| p.equal(&dest_dir)).unwrap_or(false);
@@ -86,28 +86,24 @@ pub fn transfer(
     }
 
     if !errors.is_empty() {
-        util::show_error(parent.as_ref(), "Alguns itens não foram transferidos", &errors.join("\n"));
+        util::show_error(parent.as_ref(), tr!("Alguns itens não foram transferidos"), &errors.join("\n"));
     }
     if items.is_empty() {
         on_done(Vec::new());
         return;
     }
 
-    let (job_kind, verb) = match kind {
-        TransferKind::Copy => (JobKind::Copy, "Copiando"),
-        TransferKind::Move => (JobKind::Move, "Movendo"),
-        TransferKind::Link => (JobKind::Link, "Criando atalhos"),
+    let (count, folder) = (count_text(items.len()), util::friendly_dir_name(&dest_dir));
+    let (job_kind, title) = match kind {
+        TransferKind::Copy => (JobKind::Copy, tr!("Copiando {} para “{}”", count, folder)),
+        TransferKind::Move => (JobKind::Move, tr!("Movendo {} para “{}”", count, folder)),
+        TransferKind::Link => (JobKind::Link, tr!("Criando atalhos de {} em “{}”", count, folder)),
     };
-    let title = format!("{verb} {} para “{}”", count_text(items.len()), util::friendly_dir_name(&dest_dir));
     run_job(parent, title, job_kind, items, true, Box::new(on_done));
 }
 
 fn count_text(n: usize) -> String {
-    if n == 1 {
-        "1 item".to_string()
-    } else {
-        format!("{n} itens")
-    }
+    trn!("{} item", "{} itens", n)
 }
 
 /// Duplica no mesmo lugar: "nome cópia.ext", "nome cópia 2.ext"...
@@ -123,15 +119,15 @@ pub fn duplicate(
         let is_dir = src.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
             == gio::FileType::Directory;
         let (stem, ext) = util::split_extension(&name, is_dir);
-        let dst = util::unique_child(&dir, &format!("{stem} cópia{ext}"), |n| {
-            format!("{stem} cópia {n}{ext}")
+        let dst = util::unique_child(&dir, &tr!("{} cópia{}", stem, ext), |n| {
+            tr!("{} cópia {}{}", stem, n, ext)
         });
         items.push(Item { src, dst });
     }
     if items.is_empty() {
         return;
     }
-    let title = format!("Duplicando {}", count_text(items.len()));
+    let title = tr!("Duplicando {}", count_text(items.len()));
     run_job(parent, title, JobKind::Copy, items, true, Box::new(on_done));
 }
 
@@ -140,7 +136,7 @@ pub fn trash(parent: Option<gtk::Window>, files: Vec<gio::File>, on_done: impl F
     if files.is_empty() {
         return;
     }
-    let title = format!("Movendo {} para a Lixeira", count_text(files.len()));
+    let title = tr!("Movendo {} para a Lixeira", count_text(files.len()));
     let items = files
         .into_iter()
         .map(|f| Item { dst: f.clone(), src: f })
@@ -160,16 +156,16 @@ pub fn run_pairs(
         on_done(Vec::new());
         return;
     }
+    let count = count_text(pairs.len());
     let title = match kind {
-        JobKind::Copy => "Copiando",
-        JobKind::Move => "Movendo",
-        JobKind::Link => "Criando atalhos",
-        JobKind::Trash => "Movendo para a Lixeira",
-        JobKind::Restore => "Colocando de volta",
-        JobKind::EmptyTrash => "Esvaziando a Lixeira",
-        JobKind::Delete => "Excluindo permanentemente",
+        JobKind::Copy => tr!("Copiando {}", count),
+        JobKind::Move => tr!("Movendo {}", count),
+        JobKind::Link => tr!("Criando atalhos de {}", count),
+        JobKind::Trash => tr!("Movendo para a Lixeira {}", count),
+        JobKind::Restore => tr!("Colocando de volta {}", count),
+        JobKind::EmptyTrash => tr!("Esvaziando a Lixeira {}", count),
+        JobKind::Delete => tr!("Excluindo permanentemente {}", count),
     };
-    let title = format!("{title} {}", count_text(pairs.len()));
     let items = pairs.into_iter().map(|(src, dst)| Item { src, dst }).collect();
     run_job(parent, title, kind, items, false, Box::new(on_done));
 }
@@ -187,11 +183,11 @@ pub fn empty_trash(parent: Option<gtk::Window>) {
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
         gtk::MessageType::Warning,
         gtk::ButtonsType::None,
-        "Apagar permanentemente todos os itens da Lixeira?",
+        tr!("Apagar permanentemente todos os itens da Lixeira?"),
     );
-    dialog.set_secondary_text(Some("Esta ação não pode ser desfeita."));
-    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
-    if let Some(button) = dialog.add_button("Esvaziar Lixeira", gtk::ResponseType::Accept).downcast_ref::<gtk::Button>() {
+    dialog.set_secondary_text(Some(tr!("Esta ação não pode ser desfeita.")));
+    dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
+    if let Some(button) = dialog.add_button(tr!("Esvaziar Lixeira"), gtk::ResponseType::Accept).downcast_ref::<gtk::Button>() {
         button.style_context().add_class("destructive-action");
     }
     dialog.set_default_response(gtk::ResponseType::Cancel);
@@ -216,9 +212,9 @@ pub fn delete_permanently(
         return;
     }
     let primary = if let [one] = files.as_slice() {
-        format!("Excluir “{}” permanentemente?", util::file_name(one))
+        tr!("Excluir “{}” permanentemente?", util::file_name(one))
     } else {
-        format!("Excluir {} itens permanentemente?", files.len())
+        tr!("Excluir {} itens permanentemente?", files.len())
     };
     let dialog = gtk::MessageDialog::new(
         parent.as_ref(),
@@ -227,11 +223,11 @@ pub fn delete_permanently(
         gtk::ButtonsType::None,
         &primary,
     );
-    dialog.set_secondary_text(Some(
-        "Os itens não vão para a Lixeira: serão apagados de vez.\nEsta ação não pode ser desfeita.",
-    ));
-    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
-    if let Some(button) = dialog.add_button("Excluir", gtk::ResponseType::Accept).downcast_ref::<gtk::Button>() {
+    dialog.set_secondary_text(Some(tr!(
+        "Os itens não vão para a Lixeira: serão apagados de vez.\nEsta ação não pode ser desfeita."
+    )));
+    dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
+    if let Some(button) = dialog.add_button(tr!("Excluir"), gtk::ResponseType::Accept).downcast_ref::<gtk::Button>() {
         button.style_context().add_class("destructive-action");
     }
     dialog.set_default_response(gtk::ResponseType::Cancel);
@@ -242,7 +238,7 @@ pub fn delete_permanently(
         if response != gtk::ResponseType::Accept {
             return;
         }
-        let title = format!("Excluindo {} permanentemente", count_text(files.len()));
+        let title = tr!("Excluindo {} permanentemente", count_text(files.len()));
         let items = files
             .into_iter()
             .map(|f| Item { dst: f.clone(), src: f })
@@ -263,10 +259,10 @@ pub fn new_folder_with(
     if files.is_empty() {
         return;
     }
-    let folder = util::unique_child(&dir, "Nova pasta com itens", |n| format!("Nova pasta com itens {n}"));
+    let folder = util::unique_child(&dir, tr!("Nova pasta com itens"), |n| tr!("Nova pasta com itens {}", n));
     glib::MainContext::default().spawn_local(async move {
         if let Err(err) = folder.make_directory_future(glib::Priority::DEFAULT).await {
-            util::show_error(parent.as_ref(), "Não foi possível criar a pasta", err.message());
+            util::show_error(parent.as_ref(), tr!("Não foi possível criar a pasta"), err.message());
             return;
         }
         let pairs: Vec<(gio::File, gio::File)> = files
@@ -357,9 +353,9 @@ fn show_errors(parent: Option<&gtk::Window>, errors: &[String]) {
     }
     let mut text = errors.iter().take(8).cloned().collect::<Vec<_>>().join("\n");
     if errors.len() > 8 {
-        text.push_str(&format!("\n… e mais {} erro(s).", errors.len() - 8));
+        text.push_str(&tr!("\n… e mais {} erro(s).", errors.len() - 8));
     }
-    util::show_error(parent, "Houve problemas na operação", &text);
+    util::show_error(parent, tr!("Houve problemas na operação"), &text);
 }
 
 /// Caminho local "de verdade" (nem servidor, nem pasta de rede montada
@@ -461,7 +457,7 @@ pub fn run_task(
         move |progress| {
             let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
             if !errors.is_empty() {
-                util::show_error(p2.as_ref(), "A operação não foi concluída", &errors.join("\n"));
+                util::show_error(p2.as_ref(), tr!("A operação não foi concluída"), &errors.join("\n"));
             }
             let files: Vec<gio::File> =
                 std::mem::take(&mut *progress.results.lock().unwrap()).into_iter().map(|(f, _)| f).collect();
@@ -566,9 +562,7 @@ fn worker(
             }
             Err(err) => {
                 let msg = if kind == JobKind::Trash && err.matches(gio::IOErrorEnum::NotSupported) {
-                    format!(
-                        "“{name}”: este local não tem Lixeira. O item NÃO foi apagado."
-                    )
+                    tr!("“{}”: este local não tem Lixeira. O item NÃO foi apagado.", name)
                 } else {
                     format!("“{name}”: {}", err.message())
                 };
@@ -604,7 +598,7 @@ fn skipped(src: &gio::File, c: &gio::Cancellable, p: &Progress) {
 }
 
 fn cancelled() -> glib::Error {
-    glib::Error::new(gio::IOErrorEnum::Cancelled, "Cancelado")
+    glib::Error::new(gio::IOErrorEnum::Cancelled, tr!("Cancelado"))
 }
 
 /// "Substituir" pasta (ou tipos diferentes): o existente vai para a
@@ -616,7 +610,7 @@ fn trash_existing(dst: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Err
         } else {
             glib::Error::new(
                 gio::IOErrorEnum::Failed,
-                &format!(
+                &tr!(
                     "o item existente não pôde ir para a Lixeira ({}), então não foi substituído",
                     e.message()
                 ),
@@ -733,10 +727,10 @@ fn copy_local_file(
     use std::io::Read;
 
     if !replace && std::fs::symlink_metadata(d).is_ok() {
-        return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
+        return Err(glib::Error::new(gio::IOErrorEnum::Exists, tr!("Já existe um item com esse nome")));
     }
     let (Some(dir), Some(name)) = (d.parent(), d.file_name()) else {
-        return Err(glib::Error::new(gio::IOErrorEnum::InvalidFilename, "Destino inválido"));
+        return Err(glib::Error::new(gio::IOErrorEnum::InvalidFilename, tr!("Destino inválido")));
     };
     let tmp = dir.join(format!(".{}.colunas-{}.parcial", name.to_string_lossy(), std::process::id()));
 
@@ -763,7 +757,7 @@ fn copy_local_file(
 
     let result = match copied {
         Ok(true) => std::fs::rename(&tmp, d).map_err(io_error),
-        Ok(false) => Err(glib::Error::new(gio::IOErrorEnum::Cancelled, "Cancelado")),
+        Ok(false) => Err(glib::Error::new(gio::IOErrorEnum::Cancelled, tr!("Cancelado"))),
         Err(e) => Err(io_error(e)),
     };
     if result.is_err() {
@@ -781,19 +775,19 @@ fn copy_local_file(
     Ok(())
 }
 
-/// Erro do sistema → erro do GIO, com a mensagem em português.
+/// Erro do sistema → erro do GIO, com a mensagem no idioma escolhido.
 fn io_error(e: std::io::Error) -> glib::Error {
     use gio::IOErrorEnum as E;
     let (code, msg) = match e.raw_os_error() {
-        Some(28) | Some(122) => (E::NoSpace, "Não há espaço suficiente no destino".to_string()),
-        Some(1) | Some(13) => (E::PermissionDenied, "Permissão negada".to_string()),
-        Some(30) => (E::ReadOnly, "O destino é somente leitura".to_string()),
-        Some(17) => (E::Exists, "Já existe um item com esse nome".to_string()),
-        Some(2) => (E::NotFound, "Arquivo não encontrado".to_string()),
-        Some(21) => (E::IsDirectory, "Já existe uma pasta com esse nome".to_string()),
-        Some(20) => (E::NotDirectory, "O destino não é uma pasta".to_string()),
-        Some(36) => (E::FilenameTooLong, "O nome é longo demais para o destino".to_string()),
-        Some(5) => (E::Failed, "Erro de leitura ou gravação no disco".to_string()),
+        Some(28) | Some(122) => (E::NoSpace, tr!("Não há espaço suficiente no destino").to_string()),
+        Some(1) | Some(13) => (E::PermissionDenied, tr!("Permissão negada").to_string()),
+        Some(30) => (E::ReadOnly, tr!("O destino é somente leitura").to_string()),
+        Some(17) => (E::Exists, tr!("Já existe um item com esse nome").to_string()),
+        Some(2) => (E::NotFound, tr!("Arquivo não encontrado").to_string()),
+        Some(21) => (E::IsDirectory, tr!("Já existe uma pasta com esse nome").to_string()),
+        Some(20) => (E::NotDirectory, tr!("O destino não é uma pasta").to_string()),
+        Some(36) => (E::FilenameTooLong, tr!("O nome é longo demais para o destino").to_string()),
+        Some(5) => (E::Failed, tr!("Erro de leitura ou gravação no disco").to_string()),
         _ => (E::Failed, e.to_string()),
     };
     glib::Error::new(code, &msg)
@@ -845,7 +839,7 @@ fn move_item(
         // Local: renomear é instantâneo no mesmo disco. Para outro
         // disco, copia em pedaços (com pausa e limite) e depois apaga.
         if !replace && std::fs::symlink_metadata(&d).is_ok() {
-            return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
+            return Err(glib::Error::new(gio::IOErrorEnum::Exists, tr!("Já existe um item com esse nome")));
         }
         match std::fs::rename(&s, &d) {
             Ok(()) => {
@@ -934,7 +928,7 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
         return;
     }
     if new_name.contains('/') {
-        util::show_error(parent.as_ref(), "Nome inválido", "O nome não pode conter “/”.");
+        util::show_error(parent.as_ref(), tr!("Nome inválido"), tr!("O nome não pode conter “/”."));
         return;
     }
     glib::MainContext::default().spawn_local(async move {
@@ -951,13 +945,13 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
             }
             Err(err) => {
                 let secondary = if err.matches(gio::IOErrorEnum::Exists) {
-                    format!("Já existe um item chamado “{new_name}” nesta pasta.")
+                    tr!("Já existe um item chamado “{}” nesta pasta.", new_name)
                 } else {
                     err.message().to_string()
                 };
                 util::show_error(
                     parent.as_ref(),
-                    &format!("Não foi possível renomear “{old_name}”"),
+                    &tr!("Não foi possível renomear “{}”", old_name),
                     &secondary,
                 );
             }
@@ -967,7 +961,7 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
 
 /// Cria "pasta sem título" (ou "pasta sem título 2"...).
 pub fn new_folder(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnOnce(gio::File) + 'static) {
-    let folder = util::unique_child(&dir, "pasta sem título", |n| format!("pasta sem título {n}"));
+    let folder = util::unique_child(&dir, tr!("pasta sem título"), |n| tr!("pasta sem título {}", n));
     glib::MainContext::default().spawn_local(async move {
         match folder.make_directory_future(glib::Priority::DEFAULT).await {
             Ok(()) => {
@@ -979,7 +973,7 @@ pub fn new_folder(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnO
                 let path = local_path(&folder).unwrap();
                 admin::offer(parent, oplog::Kind::NewFolder, admin::Reason::Same, vec![AdminOp::new("mkdir", path.clone(), path)]);
             }
-            Err(err) => util::show_error(parent.as_ref(), "Não foi possível criar a pasta", err.message()),
+            Err(err) => util::show_error(parent.as_ref(), tr!("Não foi possível criar a pasta"), err.message()),
         }
     });
 }
@@ -994,7 +988,7 @@ pub fn compress(
 ) {
     let paths: Vec<std::path::PathBuf> = files.iter().filter_map(|f| f.path()).collect();
     if dir.path().is_none() || paths.len() != files.len() {
-        util::show_error(parent.as_ref(), "Não foi possível comprimir", "Só é possível comprimir arquivos de pastas locais.");
+        util::show_error(parent.as_ref(), tr!("Não foi possível comprimir"), tr!("Só é possível comprimir arquivos de pastas locais."));
         return;
     }
     if files.is_empty() {
@@ -1004,14 +998,14 @@ pub fn compress(
         let name = util::file_name(&files[0]);
         util::unique_child(&dir, &format!("{name}.zip"), |n| format!("{name} {n}.zip"))
     } else {
-        util::unique_child(&dir, "Arquivo.zip", |n| format!("Arquivo {n}.zip"))
+        util::unique_child(&dir, tr!("Arquivo.zip"), |n| tr!("Arquivo {}.zip", n))
     };
     let Some(archive_path) = archive.path() else { return };
-    let title = format!("Comprimindo {}", count_text(paths.len()));
+    let title = tr!("Comprimindo {}", count_text(paths.len()));
     run_task(
         parent,
         title,
-        Some("Comprimir"),
+        Some(n_!("Comprimir")),
         oplog::Kind::Compress,
         move |t| crate::archive::compress_zip(&paths, &archive_path, t).map(|()| vec![archive_path]),
         on_done,
@@ -1027,7 +1021,7 @@ pub fn extract(parent: Option<gtk::Window>, archives: Vec<gio::File>, on_done: i
     let mut native = Vec::new();
     for archive in archives {
         let Some(path) = archive.path() else {
-            util::show_error(parent.as_ref(), "Não foi possível extrair", "Só é possível extrair arquivos de pastas locais.");
+            util::show_error(parent.as_ref(), tr!("Não foi possível extrair"), tr!("Só é possível extrair arquivos de pastas locais."));
             continue;
         };
         if crate::archive::Format::detect(&path).is_some() {
@@ -1040,14 +1034,14 @@ pub fn extract(parent: Option<gtk::Window>, archives: Vec<gio::File>, on_done: i
         return;
     }
     let title = if native.len() == 1 {
-        format!("Extraindo “{}”", native[0].file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
+        tr!("Extraindo “{}”", native[0].file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())
     } else {
-        format!("Extraindo {}", count_text(native.len()))
+        tr!("Extraindo {}", count_text(native.len()))
     };
     run_task(
         parent,
         title,
-        Some("Extrair"),
+        Some(n_!("Extrair")),
         oplog::Kind::Extract,
         move |t| {
             let mut created = Vec::new();
@@ -1079,25 +1073,26 @@ fn extract_external(parent: Option<&gtk::Window>, path: &std::path::Path) {
     } else {
         util::show_error(
             parent,
-            "Formato não suportado",
-            "O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n\
+            tr!("Formato não suportado"),
+            tr!("O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n\
              Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n\
-             sudo apt install file-roller p7zip-full",
+             sudo apt install file-roller p7zip-full"),
         );
         return;
     };
     let launcher = gio::SubprocessLauncher::new(gio::SubprocessFlags::NONE);
     launcher.set_cwd(&dir);
+    crate::i18n::prepare_launcher(&launcher);
     let refs: Vec<&std::ffi::OsStr> = argv.iter().map(|a| a.as_os_str()).collect();
     if let Err(err) = launcher.spawn(&refs) {
-        util::show_error(parent, "Não foi possível extrair", err.message());
+        util::show_error(parent, tr!("Não foi possível extrair"), err.message());
     }
 }
 
 /// Abre o terminal padrão do Cinnamon na pasta.
 pub fn open_terminal(parent: Option<gtk::Window>, dir: &gio::File) {
     let Some(path) = dir.path() else {
-        util::show_error(parent.as_ref(), "Não foi possível abrir o terminal", "Esta pasta não é local.");
+        util::show_error(parent.as_ref(), tr!("Não foi possível abrir o terminal"), tr!("Esta pasta não é local."));
         return;
     };
     let mut candidates: Vec<String> = Vec::new();
@@ -1115,6 +1110,7 @@ pub fn open_terminal(parent: Option<gtk::Window>, dir: &gio::File) {
 
     let launcher = gio::SubprocessLauncher::new(gio::SubprocessFlags::NONE);
     launcher.set_cwd(&path);
+    crate::i18n::prepare_launcher(&launcher);
     for exec in candidates {
         let argv: Vec<std::ffi::OsString> = exec.split_whitespace().map(Into::into).collect();
         let refs: Vec<&std::ffi::OsStr> = argv.iter().map(|a| a.as_os_str()).collect();
@@ -1122,18 +1118,21 @@ pub fn open_terminal(parent: Option<gtk::Window>, dir: &gio::File) {
             return;
         }
     }
-    util::show_error(parent.as_ref(), "Não foi possível abrir o terminal", "Nenhum terminal foi encontrado.");
+    util::show_error(parent.as_ref(), tr!("Não foi possível abrir o terminal"), tr!("Nenhum terminal foi encontrado."));
 }
 
 /// Abre os arquivos num aplicativo escolhido.
 pub fn open_with_app(widget: &impl IsA<gtk::Widget>, app: &gio::AppInfo, files: &[gio::File]) {
     let ctx = widget.as_ref().display().app_launch_context();
+    if let Some(ctx) = &ctx {
+        crate::i18n::prepare_launch_context(ctx);
+    }
     let uris: Vec<String> = files.iter().map(|f| f.uri().to_string()).collect();
     let refs: Vec<&str> = uris.iter().map(String::as_str).collect();
     if let Err(err) = app.launch_uris(&refs, ctx.as_ref()) {
         util::show_error(
             util::parent_window(widget).as_ref(),
-            &format!("Não foi possível abrir com {}", app.display_name()),
+            &tr!("Não foi possível abrir com {}", app.display_name()),
             err.message(),
         );
     }
@@ -1256,7 +1255,7 @@ pub fn set_hidden(parent: Option<gtk::Window>, files: &[gio::File], hide: bool) 
             text.push('\n');
         }
         if let Err(err) = std::fs::write(&path, text) {
-            util::show_error(parent.as_ref(), "Não foi possível ocultar", &err.to_string());
+            util::show_error(parent.as_ref(), tr!("Não foi possível ocultar"), &err.to_string());
             return;
         }
     }

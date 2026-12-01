@@ -70,7 +70,7 @@ impl PathBar {
         let mut current = Some(location.clone());
         while let Some(file) = current {
             if file.equal(&home) {
-                out.push(Segment { file, label: "Pasta pessoal".into(), icon: themed("user-home") });
+                out.push(Segment { file, label: tr!("Pasta pessoal").into(), icon: themed("user-home") });
                 break;
             }
             if let Some(mount) = mounts.iter().find(|m| m.root().equal(&file)) {
@@ -78,13 +78,13 @@ impl PathBar {
                 break;
             }
             if file.uri() == "trash:///" {
-                out.push(Segment { file, label: "Lixeira".into(), icon: themed("user-trash") });
+                out.push(Segment { file, label: tr!("Lixeira").into(), icon: themed("user-trash") });
                 break;
             }
             match file.parent() {
                 None => {
                     let label = if file.path().is_some() {
-                        "Sistema de arquivos".to_string()
+                        tr!("Sistema de arquivos").to_string()
                     } else {
                         file.uri().to_string()
                     };

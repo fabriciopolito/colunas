@@ -360,12 +360,26 @@ As pastas se atualizam sozinhas quando algo muda. Nas Colunas, o caminho
 selecionado fica em cinza e só a coluna ativa usa a cor de destaque. Na
 barra lateral, passe o mouse num título para ocultar/mostrar a seção.
 
+## Idioma
+
+O Colunas está em **Português (Brasil)** (padrão) e **English**. Para trocar,
+use o menu ≡ → **Idioma** / **Language**. A troca vale na hora: as janelas
+são refeitas no idioma novo, com as mesmas abas, e a escolha fica guardada.
+Datas, horas, números e tamanhos também seguem o idioma ("21/11/2026 às
+14:05" e "2,3 MB" / "Nov 21, 2026 at 2:05 PM" e "2.3 MB"), assim como os
+textos do próprio GTK (seletor de arquivos, menus dos campos de texto).
+
+As traduções ficam em `po/en.po` (formato gettext, embutido no programa na
+compilação). No código, os textos passam por `tr!("…")` (ou `trn!` para
+singular/plural); o teste `cargo test todos_os_textos_tem_traducao` acusa
+qualquer texto marcado que ainda não tenha tradução.
+
 ## Configurações
 
 O Colunas guarda em `~/.config/colunas/`:
 
 - `colunas.ini` — tamanho da janela, barra lateral, visualização padrão,
-  largura das colunas, painéis visíveis, arquivos ocultos;
+  largura das colunas, painéis visíveis, arquivos ocultos, idioma;
 - `pastas.ini` — a visualização escolhida em cada pasta;
 - `sessao.ini` — janelas e abas abertas (reabertas ao iniciar);
 - `frequentes.tsv` — pastas que você abriu, quantas vezes e quando (paleta);
@@ -386,6 +400,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 ## Estrutura do projeto
 
 - `src/main.rs` — inicia o aplicativo
+- `src/i18n.rs` e `po/en.po` — idiomas: tradução, datas, números e tamanhos
 - `src/window.rs` — janela, barra de ferramentas, abas, ações e atalhos
 - `src/tab.rs` — uma aba: visualizações, histórico, busca, Ctrl+L, status
 - `src/sidebar.rs` — Favoritos, Dispositivos, Lixeira

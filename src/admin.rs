@@ -46,7 +46,9 @@ pub enum Reason {
 
 /// Roda como administrador. Cada operação é uma trinca de argumentos
 /// (comando, a, b); para cada uma que dá certo, escreve "OK <índice>".
-/// Erros vão para a saída de erro e não param as outras.
+/// Erros vão para a saída de erro e não param as outras. Os erros do
+/// próprio script saem como "colunas:<código>:<nome>" e são traduzidos em
+/// `error_message`.
 const SCRIPT: &str = r#"
 i=0
 while [ "$#" -ge 3 ]; do
@@ -60,13 +62,13 @@ while [ "$#" -ge 3 ]; do
       else mv -T -- "$a" "$b"; fi ;;
     mvf) mv -T -f -- "$a" "$b" ;;
     rename)
-      if [ -e "$b" ] || [ -L "$b" ]; then echo "Já existe um item chamado “${b##*/}”." >&2; false
+      if [ -e "$b" ] || [ -L "$b" ]; then echo "colunas:existe:${b##*/}" >&2; false
       else mv -T -- "$a" "$b"; fi ;;
     ln) ln -s -T -- "$a" "$b" ;;
     lnf) ln -s -f -T -- "$a" "$b" ;;
     rm) rm -rf -- "$a" ;;
     mkdir) mkdir -- "$a" ;;
-    *) echo "Operação desconhecida: $op" >&2; false ;;
+    *) echo "colunas:desconhecida:$op" >&2; false ;;
   esac && echo "OK $i"
   i=$((i+1))
 done
@@ -87,48 +89,48 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
     if glib::find_program_in_path("pkexec").is_none() {
         util::show_error(
             parent.as_ref(),
-            "Sem permissão",
-            "Para fazer como administrador, instale o pkexec:\nsudo apt install pkexec",
+            tr!("Sem permissão"),
+            tr!("Para fazer como administrador, instale o pkexec:\nsudo apt install pkexec"),
         );
         return;
     }
 
     let first = ops[0].a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let what = if ops.len() == 1 { format!("“{first}”") } else { format!("{} itens", ops.len()) };
+    let what = if ops.len() == 1 { format!("“{first}”") } else { trn!("{} item", "{} itens", ops.len()) };
     let folder = ops[0]
         .b
         .parent()
         .map(|p| util::friendly_dir_name(&gio::File::for_path(p)))
         .unwrap_or_default();
     let primary = match (kind, reason) {
-        (_, Reason::TrashDenied) => format!("Sem permissão para mandar {what} para a Lixeira."),
-        (oplog::Kind::Copy, _) => format!("Sem permissão para copiar {what} para “{folder}”."),
-        (oplog::Kind::Move, _) => format!("Sem permissão para mover {what} para “{folder}”."),
-        (oplog::Kind::Link, _) => format!("Sem permissão para criar atalhos em “{folder}”."),
-        (oplog::Kind::Delete, _) => format!("Sem permissão para excluir {what}."),
-        (oplog::Kind::Rename, _) => format!("Sem permissão para renomear {what}."),
-        (oplog::Kind::NewFolder, _) => format!("Sem permissão para criar uma pasta em “{folder}”."),
-        _ => format!("Sem permissão para {what}."),
+        (_, Reason::TrashDenied) => tr!("Sem permissão para mandar {} para a Lixeira.", what),
+        (oplog::Kind::Copy, _) => tr!("Sem permissão para copiar {} para “{}”.", what, folder),
+        (oplog::Kind::Move, _) => tr!("Sem permissão para mover {} para “{}”.", what, folder),
+        (oplog::Kind::Link, _) => tr!("Sem permissão para criar atalhos em “{}”.", folder),
+        (oplog::Kind::Delete, _) => tr!("Sem permissão para excluir {}.", what),
+        (oplog::Kind::Rename, _) => tr!("Sem permissão para renomear {}.", what),
+        (oplog::Kind::NewFolder, _) => tr!("Sem permissão para criar uma pasta em “{}”.", folder),
+        _ => tr!("Sem permissão para {}.", what),
     };
-    let mut secondary = String::from(
+    let mut secondary = String::from(tr!(
         "Este local pertence ao sistema ou a outro usuário. Você pode fazer a operação \
-         como administrador: o sistema vai pedir a sua senha.",
-    );
+         como administrador: o sistema vai pedir a sua senha."
+    ));
     let (button, destructive) = match (kind, reason) {
         (_, Reason::TrashDenied) => {
-            secondary.push_str(
+            secondary.push_str(tr!(
                 "\n\nComo administrador não há Lixeira: os itens serão EXCLUÍDOS \
-                 PERMANENTEMENTE e não poderão ser recuperados.",
-            );
-            ("Excluir permanentemente como administrador…", true)
+                 PERMANENTEMENTE e não poderão ser recuperados."
+            ));
+            (tr!("Excluir permanentemente como administrador…"), true)
         }
         (oplog::Kind::Delete, _) => {
-            secondary.push_str("\n\nOs itens serão apagados de vez e não poderão ser recuperados.");
-            ("Excluir como administrador…", true)
+            secondary.push_str(tr!("\n\nOs itens serão apagados de vez e não poderão ser recuperados."));
+            (tr!("Excluir como administrador…"), true)
         }
-        _ => ("Fazer como administrador…", false),
+        _ => (tr!("Fazer como administrador…"), false),
     };
-    secondary.push_str("\n\nO que for feito como administrador não pode ser desfeito com Ctrl+Z.");
+    secondary.push_str(tr!("\n\nO que for feito como administrador não pode ser desfeito com Ctrl+Z."));
 
     let dialog = gtk::MessageDialog::new(
         parent.as_ref(),
@@ -137,9 +139,9 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
         gtk::ButtonsType::None,
         &primary,
     );
-    dialog.set_title("Sem permissão");
+    dialog.set_title(tr!("Sem permissão"));
     dialog.set_secondary_text(Some(&secondary));
-    dialog.add_button("Cancelar", gtk::ResponseType::Cancel);
+    dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
     let ok = dialog.add_button(button, gtk::ResponseType::Accept);
     ok.style_context().add_class(if destructive { "destructive-action" } else { "suggested-action" });
     dialog.set_default_response(if destructive { gtk::ResponseType::Cancel } else { gtk::ResponseType::Accept });
@@ -159,15 +161,15 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
 fn run(parent: Option<gtk::Window>, kind: oplog::Kind, ops: Vec<AdminOp>) {
     let n = ops.len();
     let verb = match kind {
-        oplog::Kind::Copy => "Copiando",
-        oplog::Kind::Move => "Movendo",
-        oplog::Kind::Link => "Criando atalhos para",
-        oplog::Kind::Delete => "Excluindo",
-        oplog::Kind::Rename => "Renomeando",
-        oplog::Kind::NewFolder => "Criando",
-        _ => "Processando",
+        oplog::Kind::Copy => tr!("Copiando"),
+        oplog::Kind::Move => tr!("Movendo"),
+        oplog::Kind::Link => tr!("Criando atalhos para"),
+        oplog::Kind::Delete => tr!("Excluindo"),
+        oplog::Kind::Rename => tr!("Renomeando"),
+        oplog::Kind::NewFolder => tr!("Criando"),
+        _ => tr!("Processando"),
     };
-    let title = format!("{verb} {} como administrador", if n == 1 { "1 item".to_string() } else { format!("{n} itens") });
+    let title = trn!("{} 1 item como administrador", "{} {} itens como administrador", n, verb, n);
     let queued = matches!(kind, oplog::Kind::Copy | oplog::Kind::Move);
     let p2 = parent.clone();
     jobs::submit_admin(
@@ -176,7 +178,7 @@ fn run(parent: Option<gtk::Window>, kind: oplog::Kind, ops: Vec<AdminOp>) {
         queued,
         kind,
         move |p, c| {
-            *p.current.lock().unwrap() = "Esperando a senha do administrador…".to_string();
+            *p.current.lock().unwrap() = tr!("Esperando a senha do administrador…").to_string();
             match execute(&ops) {
                 Ok((done, errors)) => {
                     let mut results = p.results.lock().unwrap();
@@ -193,7 +195,7 @@ fn run(parent: Option<gtk::Window>, kind: oplog::Kind, ops: Vec<AdminOp>) {
         move |progress| {
             let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
             if !errors.is_empty() {
-                util::show_error(p2.as_ref(), "Nem tudo foi feito como administrador", &errors.join("\n"));
+                util::show_error(p2.as_ref(), tr!("Nem tudo foi feito como administrador"), &errors.join("\n"));
             }
         },
     );
@@ -210,28 +212,40 @@ enum Outcome {
 fn execute(ops: &[AdminOp]) -> Result<(Vec<usize>, Vec<String>), Outcome> {
     let mut cmd = std::process::Command::new("pkexec");
     cmd.arg("/bin/sh").arg("-c").arg(SCRIPT).arg("colunas");
+    crate::i18n::prepare_command(&mut cmd);
     for op in ops {
         cmd.arg(op.op).arg(&op.a).arg(&op.b);
     }
     let out = cmd
         .output()
-        .map_err(|e| Outcome::Failed(format!("Não foi possível chamar o pkexec: {e}")))?;
+        .map_err(|e| Outcome::Failed(tr!("Não foi possível chamar o pkexec: {}", e)))?;
     match out.status.code() {
         Some(126) => return Err(Outcome::Dismissed),
         Some(127) => {
             return Err(Outcome::Failed(
-                "O administrador não autorizou (senha errada ou sem permissão para usar o pkexec).".to_string(),
+                tr!("O administrador não autorizou (senha errada ou sem permissão para usar o pkexec).").to_string(),
             ))
         }
         _ => {}
     }
     let done = parse_ok(&String::from_utf8_lossy(&out.stdout));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    let mut errors: Vec<String> = stderr.lines().filter(|l| !l.trim().is_empty()).map(str::to_string).collect();
+    let mut errors: Vec<String> = stderr.lines().filter(|l| !l.trim().is_empty()).map(error_message).collect();
     if done.len() < ops.len() && errors.is_empty() {
-        errors.push("Algumas operações não foram concluídas.".to_string());
+        errors.push(tr!("Algumas operações não foram concluídas.").to_string());
     }
     Ok((done, errors))
+}
+
+/// Mensagem de erro do script no idioma escolhido.
+fn error_message(line: &str) -> String {
+    if let Some(name) = line.strip_prefix("colunas:existe:") {
+        tr!("Já existe um item chamado “{}”.", name)
+    } else if let Some(op) = line.strip_prefix("colunas:desconhecida:") {
+        tr!("Operação desconhecida: {}", op)
+    } else {
+        line.to_string()
+    }
 }
 
 fn parse_ok(stdout: &str) -> Vec<usize> {
@@ -277,7 +291,7 @@ mod tests {
             "rm", &p("nova"), &p("nova"),
         ]);
         assert_eq!(ok, vec![0, 1, 2, 3, 5, 6], "{err}");
-        assert!(err.contains("Já existe"));
+        assert!(err.contains("colunas:existe:b.txt") || err.contains("colunas:existe:movido.txt"), "{err}");
         assert_eq!(std::fs::read_to_string(dir.join("copia/b.txt")).unwrap(), "a");
         assert_eq!(std::fs::read_to_string(dir.join("movido.txt")).unwrap(), "t");
         assert!(!tricky.exists());

@@ -143,6 +143,46 @@ pub fn restore_session(app: &gtk::Application) -> bool {
     opened
 }
 
+/// Refaz as janelas depois da troca de idioma: cada janela é trocada por
+/// uma nova, com as mesmas abas, já com os textos no idioma novo.
+pub fn rebuild_all(app: &gtk::Application) {
+    let old: Vec<Rc<ColunasWindow>> = WINDOWS.with(|w| w.borrow().iter().filter_map(|x| x.upgrade()).collect());
+    let focused = old.iter().position(|w| w.window.is_active());
+    let mut new_windows = Vec::new();
+    for w in &old {
+        w.save_settings();
+        let saved = w.snapshot();
+        let tabs: Vec<(gio::File, Option<ViewMode>)> = saved
+            .tabs
+            .iter()
+            .map(|(uri, mode)| (gio::File::for_uri(uri), ViewMode::from_id(mode)))
+            .collect();
+        let new = if tabs.is_empty() {
+            build(app, None)
+        } else {
+            let active = saved.active.min(tabs.len() - 1);
+            build_with_tabs(app, tabs, active)
+        };
+        new_windows.push(new);
+    }
+    for w in &old {
+        w.quicklook.close();
+        WINDOWS.with(|l| l.borrow_mut().retain(|x| x.upgrade().map(|x| x.window != w.window).unwrap_or(false)));
+        unsafe { w.window.destroy() };
+    }
+    for (i, w) in new_windows.iter().enumerate() {
+        if Some(i) != focused {
+            w.present();
+        }
+    }
+    if let Some(w) = focused.and_then(|i| new_windows.get(i)) {
+        w.present();
+    }
+    crate::jobs::relabel();
+    crate::history::relabel();
+    schedule_session_save();
+}
+
 pub fn build(app: &gtk::Application, initial: Option<gio::File>) -> gtk::ApplicationWindow {
     let start = initial.unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
     build_with_tabs(app, vec![(start, None)], 0)
@@ -326,8 +366,8 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     let nav = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     nav.style_context().add_class("linked");
     for (action, icon, tip) in [
-        ("win.back", "go-previous-symbolic", "Voltar (Alt+←)"),
-        ("win.forward", "go-next-symbolic", "Avançar (Alt+→)"),
+        ("win.back", "go-previous-symbolic", tr!("Voltar (Alt+←)")),
+        ("win.forward", "go-next-symbolic", tr!("Avançar (Alt+→)")),
     ] {
         let button = gtk::Button::from_icon_name(Some(icon), gtk::IconSize::SmallToolbar);
         button.set_action_name(Some(action));
@@ -351,17 +391,17 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     views.style_context().add_class("linked");
     let options: [(ViewMode, &[&str], &str); 4] = [
-        (ViewMode::Icons, &["view-grid-symbolic"], "Ícones (Ctrl+1)"),
-        (ViewMode::List, &["view-list-symbolic"], "Lista (Ctrl+2)"),
+        (ViewMode::Icons, &["view-grid-symbolic"], tr!("Ícones (Ctrl+1)")),
+        (ViewMode::List, &["view-list-symbolic"], tr!("Lista (Ctrl+2)")),
         (
             ViewMode::Columns,
             &["view-column-symbolic", "xsi-view-column-symbolic", "view-dual-symbolic"],
-            "Colunas (Ctrl+3)",
+            tr!("Colunas (Ctrl+3)"),
         ),
         (
             ViewMode::Gallery,
             &["view-paged-symbolic", "xsi-view-paged-symbolic", "image-x-generic-symbolic"],
-            "Galeria (Ctrl+4)",
+            tr!("Galeria (Ctrl+4)"),
         ),
     ];
     for (mode, icon_names, tip) in options {
@@ -379,9 +419,9 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
 
     // Campo de busca (Ctrl+F)
     let search_entry = gtk::SearchEntry::new();
-    search_entry.set_placeholder_text(Some("Buscar"));
+    search_entry.set_placeholder_text(Some(tr!("Buscar")));
     search_entry.set_width_chars(SEARCH_NARROW);
-    search_entry.set_tooltip_text(Some("Buscar nesta pasta e nas subpastas (Ctrl+F)"));
+    search_entry.set_tooltip_text(Some(tr!("Buscar nesta pasta e nas subpastas (Ctrl+F)")));
     search_entry.set_margin_start(6);
     let item = gtk::ToolItem::new();
     item.add(&search_entry);
@@ -390,50 +430,56 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     // Menu
     let menu = gio::Menu::new();
     let section = gio::Menu::new();
-    section.append(Some("Nova janela"), Some("win.new-window"));
-    section.append(Some("Nova aba"), Some("win.new-tab"));
-    section.append(Some("Nova pasta"), Some("win.new-folder"));
-    section.append(Some("Nova pasta com seleção"), Some("win.new-folder-with-selection"));
+    section.append(Some(tr!("Nova janela")), Some("win.new-window"));
+    section.append(Some(tr!("Nova aba")), Some("win.new-tab"));
+    section.append(Some(tr!("Nova pasta")), Some("win.new-folder"));
+    section.append(Some(tr!("Nova pasta com seleção")), Some("win.new-folder-with-selection"));
     menu.append_section(None, &section);
     // Desfazer/Refazer: os rótulos mudam ("Desfazer Renomear"...).
     let undo_section = gio::Menu::new();
     menu.append_section(None, &undo_section);
     let go_menu = gio::Menu::new();
     let places = gio::Menu::new();
-    places.append(Some("Pasta pessoal"), Some("win.go-home"));
-    places.append(Some("Documentos"), Some("win.go-documents"));
-    places.append(Some("Downloads"), Some("win.go-downloads"));
-    places.append(Some("Área de trabalho"), Some("win.go-desktop"));
+    places.append(Some(tr!("Pasta pessoal")), Some("win.go-home"));
+    places.append(Some(tr!("Documentos")), Some("win.go-documents"));
+    places.append(Some(tr!("Downloads")), Some("win.go-downloads"));
+    places.append(Some(tr!("Área de trabalho")), Some("win.go-desktop"));
     go_menu.append_section(None, &places);
     let more = gio::Menu::new();
-    more.append(Some("Paleta de comandos…"), Some("win.palette"));
-    more.append(Some("Ir para pasta…"), Some("win.go-to-folder"));
-    more.append(Some("Conectar a servidor…"), Some("win.connect-server"));
-    more.append(Some("Buscar"), Some("win.find"));
+    more.append(Some(tr!("Paleta de comandos…")), Some("win.palette"));
+    more.append(Some(tr!("Ir para pasta…")), Some("win.go-to-folder"));
+    more.append(Some(tr!("Conectar a servidor…")), Some("win.connect-server"));
+    more.append(Some(tr!("Buscar")), Some("win.find"));
     go_menu.append_section(None, &more);
     let view_menu = gio::Menu::new();
     let view_section = gio::Menu::new();
-    view_section.append(Some("Como ícones"), Some("win.view-mode::icons"));
-    view_section.append(Some("Como lista"), Some("win.view-mode::list"));
-    view_section.append(Some("Como colunas"), Some("win.view-mode::columns"));
-    view_section.append(Some("Como galeria"), Some("win.view-mode::gallery"));
+    view_section.append(Some(tr!("Como ícones")), Some("win.view-mode::icons"));
+    view_section.append(Some(tr!("Como lista")), Some("win.view-mode::list"));
+    view_section.append(Some(tr!("Como colunas")), Some("win.view-mode::columns"));
+    view_section.append(Some(tr!("Como galeria")), Some("win.view-mode::gallery"));
     view_menu.append_section(None, &view_section);
     let panels = gio::Menu::new();
-    panels.append(Some("Barra lateral"), Some("win.show-sidebar"));
-    panels.append(Some("Barra de caminho"), Some("win.show-pathbar"));
-    panels.append(Some("Barra de status"), Some("win.show-statusbar"));
-    panels.append(Some("Painel de pré-visualização"), Some("win.show-preview"));
-    panels.append(Some("Prateleira"), Some("win.show-shelf"));
-    panels.append(Some("Tocar músicas ao selecionar"), Some("win.autoplay"));
+    panels.append(Some(tr!("Barra lateral")), Some("win.show-sidebar"));
+    panels.append(Some(tr!("Barra de caminho")), Some("win.show-pathbar"));
+    panels.append(Some(tr!("Barra de status")), Some("win.show-statusbar"));
+    panels.append(Some(tr!("Painel de pré-visualização")), Some("win.show-preview"));
+    panels.append(Some(tr!("Prateleira")), Some("win.show-shelf"));
+    panels.append(Some(tr!("Tocar músicas ao selecionar")), Some("win.autoplay"));
     view_menu.append_section(None, &panels);
     let options_section = gio::Menu::new();
-    options_section.append(Some("Arquivos ocultos"), Some("win.show-hidden"));
-    options_section.append(Some("Calcular tamanho das pastas"), Some("win.folder-sizes"));
-    options_section.append(Some("Ícones no menu de contexto"), Some("win.menu-icons"));
+    options_section.append(Some(tr!("Arquivos ocultos")), Some("win.show-hidden"));
+    options_section.append(Some(tr!("Calcular tamanho das pastas")), Some("win.folder-sizes"));
+    options_section.append(Some(tr!("Ícones no menu de contexto")), Some("win.menu-icons"));
     view_menu.append_section(None, &options_section);
     let section = gio::Menu::new();
-    section.append_submenu(Some("Exibir"), &view_menu);
-    section.append_submenu(Some("Ir"), &go_menu);
+    section.append_submenu(Some(tr!("Exibir")), &view_menu);
+    section.append_submenu(Some(tr!("Ir")), &go_menu);
+    // Idioma da interface (os nomes dos idiomas não se traduzem).
+    let language_menu = gio::Menu::new();
+    for lang in crate::i18n::Lang::ALL {
+        language_menu.append(Some(lang.native_name()), Some(&format!("win.language::{}", lang.code())));
+    }
+    section.append_submenu(Some(tr!("Idioma")), &language_menu);
     menu.append_section(None, &section);
 
     let menu_button = gtk::MenuButton::new();
@@ -443,16 +489,16 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
         Some("open-menu-symbolic"),
         gtk::IconSize::SmallToolbar,
     )));
-    menu_button.set_tooltip_text(Some("Menu"));
+    menu_button.set_tooltip_text(Some(tr!("Menu")));
     menu_button.set_margin_start(6);
     let item = gtk::ToolItem::new();
     item.add(&menu_button);
     toolbar.insert(&item, -1);
 
     let section = gio::Menu::new();
-    section.append(Some("Operações de arquivo"), Some("win.show-operations"));
-    section.append(Some("Histórico de operações"), Some("win.show-history"));
-    section.append(Some("Esvaziar Lixeira…"), Some("win.empty-trash"));
+    section.append(Some(tr!("Operações de arquivo")), Some("win.show-operations"));
+    section.append(Some(tr!("Histórico de operações")), Some("win.show-history"));
+    section.append(Some(tr!("Esvaziar Lixeira…")), Some("win.empty-trash"));
     menu.append_section(None, &section);
 
     (toolbar, search_entry, undo_section)
@@ -531,7 +577,7 @@ impl ColunasWindow {
         let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
         close.set_relief(gtk::ReliefStyle::None);
         close.set_focus_on_click(false);
-        close.set_tooltip_text(Some("Fechar aba (Ctrl+W)"));
+        close.set_tooltip_text(Some(tr!("Fechar aba (Ctrl+W)")));
         let weak = self.me.clone();
         let weak_tab = Rc::downgrade(&tab);
         close.connect_clicked(move |_| {
@@ -1044,7 +1090,10 @@ impl ColunasWindow {
         let current_dir = Rc::new(move || weak.upgrade().and_then(|w| w.current_tab()).and_then(|t| t.active_dir()));
         let weak = self.me.clone();
         let reveal = Rc::new(move |file: &gio::File| {
-            let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) else { return };
+            // Se esta janela já foi fechada (ou refeita na troca de idioma),
+            // mostra numa das janelas abertas.
+            let window = weak.upgrade().or_else(|| WINDOWS.with(|w| w.borrow().iter().find_map(|x| x.upgrade())));
+            let Some(tab) = window.and_then(|w| w.current_tab()) else { return };
             let Some(parent) = file.parent() else { return };
             tab.navigate_to(parent, Some(util::file_name(file)), true, true);
             tab.focus();
@@ -1090,6 +1139,19 @@ impl ColunasWindow {
         });
         self.add_action("palette", |w| w.palette.show());
 
+        // Idioma da interface. A troca fica para depois do menu fechar,
+        // porque as janelas são refeitas.
+        let language = gio::SimpleAction::new_stateful(
+            "language",
+            Some(glib::VariantTy::STRING),
+            &crate::i18n::current().code().to_variant(),
+        );
+        language.connect_activate(|_, param| {
+            let Some(lang) = param.and_then(|p| p.str()).and_then(crate::i18n::Lang::from_code) else { return };
+            glib::idle_add_local_once(move || crate::i18n::set_language(lang));
+        });
+        self.window.add_action(&language);
+
         // Comparar pastas: duas selecionadas → compara; uma (ou nenhuma,
         // usando a pasta aberta) → pergunta com qual comparar.
         self.add_action("compare-folders", |w| {
@@ -1126,8 +1188,8 @@ impl ColunasWindow {
                 [one] => crate::file_diff::choose_and_show(w.parent().as_ref(), one.clone()),
                 _ => util::show_error(
                     w.parent().as_ref(),
-                    "Selecione um ou dois arquivos",
-                    "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro.",
+                    tr!("Selecione um ou dois arquivos"),
+                    tr!("Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro."),
                 ),
             }
         });

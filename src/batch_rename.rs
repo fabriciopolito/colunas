@@ -78,13 +78,13 @@ pub fn render(pattern: &str, ctx: &Ctx) -> String {
         };
         let token = &after[..close];
         let value = match token {
-            "nome" => Some(ctx.stem.clone()),
+            "nome" | "name" => Some(ctx.stem.clone()),
             "n" => Some(ctx.n.to_string()),
             "num" => Some(last_number(&ctx.stem).map(|(_, n)| n).unwrap_or_default()),
-            "data" => Some(ctx.date.clone()),
-            "hora" => Some(ctx.time.clone()),
+            "data" | "date" => Some(ctx.date.clone()),
+            "hora" | "time" => Some(ctx.time.clone()),
             "camera" | "câmera" => Some(ctx.camera.clone()),
-            "pasta" => Some(ctx.folder.clone()),
+            "pasta" | "folder" => Some(ctx.folder.clone()),
             t => t
                 .strip_prefix("n:")
                 .and_then(|w| w.parse::<usize>().ok())
@@ -109,6 +109,30 @@ pub fn render(pattern: &str, ctx: &Ctx) -> String {
     } else {
         out
     }
+}
+
+/// Marcas do modelo: o nome usado por dentro (em português) e o nome em
+/// inglês. As duas formas funcionam; a janela mostra a do idioma escolhido.
+const TOKEN_NAMES: [(&str, &str); 4] = [("{nome}", "{name}"), ("{data}", "{date}"), ("{hora}", "{time}"), ("{pasta}", "{folder}")];
+
+/// Modelo como mostrado na janela (marcas no idioma escolhido).
+fn localized_pattern(pattern: &str) -> String {
+    let mut out = pattern.to_string();
+    if crate::i18n::current() == crate::i18n::Lang::En {
+        for (pt, en) in TOKEN_NAMES {
+            out = out.replace(pt, en);
+        }
+    }
+    out
+}
+
+/// Modelo digitado na janela, com as marcas no nome usado por dentro.
+fn canonical_pattern(pattern: &str) -> String {
+    let mut out = pattern.to_string();
+    for (pt, en) in TOKEN_NAMES {
+        out = out.replace(en, pt);
+    }
+    out
 }
 
 /// Aplica a regra ao nome (sem extensão) de um item.
@@ -191,31 +215,31 @@ pub fn deduce(original: &str, new: &str, others: &[String]) -> Rule {
 /// Frase que explica a regra para o usuário.
 pub fn describe(rule: &Rule) -> String {
     match rule {
-        Rule::Replace { from, to } if to.is_empty() => format!("Tirar “{from}” de todos os nomes"),
-        Rule::Replace { from, to } => format!("Trocar “{from}” por “{to}” em todos os nomes"),
-        Rule::Template { pattern, .. } if pattern == "{nome}" => "Nenhuma mudança".to_string(),
+        Rule::Replace { from, to } if to.is_empty() => tr!("Tirar “{}” de todos os nomes", from),
+        Rule::Replace { from, to } => tr!("Trocar “{}” por “{}” em todos os nomes", from, to),
+        Rule::Template { pattern, .. } if pattern == "{nome}" => tr!("Nenhuma mudança").to_string(),
         Rule::Template { pattern, start } => {
             let mut parts = Vec::new();
             if let (Some(i), true) = (pattern.find("{nome}"), pattern != "{nome}") {
                 let (before, after) = (&pattern[..i], &pattern[i + 6..]);
                 if !before.is_empty() && !before.contains('{') {
-                    parts.push(format!("pôr “{before}” antes do nome"));
+                    parts.push(tr!("pôr “{}” antes do nome", before));
                 }
                 if !after.is_empty() && !after.contains('{') {
-                    parts.push(format!("pôr “{after}” depois do nome"));
+                    parts.push(tr!("pôr “{}” depois do nome", after));
                 }
             }
             if pattern.contains("{num}") {
-                parts.push("manter o número de cada arquivo".to_string());
+                parts.push(tr!("manter o número de cada arquivo").to_string());
             }
             if pattern.contains("{n}") || pattern.contains("{n:") {
-                parts.push(format!("numerar em sequência a partir de {start}"));
+                parts.push(tr!("numerar em sequência a partir de {}", start));
             }
             if pattern.contains("{data}") {
-                parts.push("usar a data (da foto, ou da modificação)".to_string());
+                parts.push(tr!("usar a data (da foto, ou da modificação)").to_string());
             }
             if parts.is_empty() {
-                format!("Modelo: {pattern}")
+                tr!("Modelo: {}", localized_pattern(pattern))
             } else {
                 let mut text = parts.join(", ");
                 text[..1].make_ascii_uppercase();
@@ -305,10 +329,10 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     items.sort_by(|a, b| util::natural_cmp(&a.name, &b.name));
 
     let dialog = gtk::Dialog::with_buttons(
-        Some(&format!("Renomear {} itens", items.len())),
+        Some(&trn!("Renomear {} item", "Renomear {} itens", items.len())),
         parent,
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
-        &[("Cancelar", gtk::ResponseType::Cancel), ("Renomear", gtk::ResponseType::Accept)],
+        &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Renomear"), gtk::ResponseType::Accept)],
     );
     dialog.set_default_size(760, 560);
     dialog.set_default_response(gtk::ResponseType::Accept);
@@ -324,7 +348,7 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     content.set_margin_top(12);
     content.set_margin_bottom(6);
 
-    let intro = gtk::Label::new(Some("Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:"));
+    let intro = gtk::Label::new(Some(tr!("Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:")));
     intro.set_xalign(0.0);
     content.pack_start(&intro, false, false, 0);
 
@@ -340,15 +364,15 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
 
     // ---- Avançado: modelo ou substituição, ordem e número inicial ----
     let kind = gtk::ComboBoxText::new();
-    kind.append(Some("modelo"), "Modelo");
-    kind.append(Some("trocar"), "Trocar texto");
+    kind.append(Some("modelo"), tr!("Modelo"));
+    kind.append(Some("trocar"), tr!("Trocar texto"));
     let pattern = gtk::Entry::new();
     pattern.set_hexpand(true);
-    pattern.set_tooltip_text(Some(
+    pattern.set_tooltip_text(Some(tr!(
         "Marcas: {nome} nome atual · {n} número em sequência ({n:3} = 001) · \
          {num} número que já está no nome · {data} data da foto ou da modificação · \
-         {hora} hora · {camera} câmera · {pasta} nome da pasta",
-    ));
+         {hora} hora · {camera} câmera · {pasta} nome da pasta"
+    )));
     let start = gtk::SpinButton::with_range(0.0, 999_999.0, 1.0);
     start.set_value(1.0);
     let from = gtk::Entry::new();
@@ -356,18 +380,18 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     let to = gtk::Entry::new();
     to.set_hexpand(true);
     let order = gtk::ComboBoxText::new();
-    order.append(Some("nome"), "Por nome");
-    order.append(Some("data"), "Por data (foto ou modificação)");
+    order.append(Some("nome"), tr!("Por nome"));
+    order.append(Some("data"), tr!("Por data (foto ou modificação)"));
     order.set_active_id(Some("nome"));
 
     let template_box = gtk::Grid::new();
     template_box.set_column_spacing(8);
     template_box.set_row_spacing(6);
-    let l = gtk::Label::new(Some("Modelo:"));
+    let l = gtk::Label::new(Some(tr!("Modelo:")));
     l.set_xalign(1.0);
     template_box.attach(&l, 0, 0, 1, 1);
     template_box.attach(&pattern, 1, 0, 1, 1);
-    let l = gtk::Label::new(Some("Começar em:"));
+    let l = gtk::Label::new(Some(tr!("Começar em:")));
     l.set_xalign(1.0);
     template_box.attach(&l, 0, 1, 1, 1);
     start.set_halign(gtk::Align::Start);
@@ -375,11 +399,11 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     let replace_box = gtk::Grid::new();
     replace_box.set_column_spacing(8);
     replace_box.set_row_spacing(6);
-    let l = gtk::Label::new(Some("Trocar:"));
+    let l = gtk::Label::new(Some(tr!("Trocar:")));
     l.set_xalign(1.0);
     replace_box.attach(&l, 0, 0, 1, 1);
     replace_box.attach(&from, 1, 0, 1, 1);
-    let l = gtk::Label::new(Some("por:"));
+    let l = gtk::Label::new(Some(tr!("por:")));
     l.set_xalign(1.0);
     replace_box.attach(&l, 0, 1, 1, 1);
     replace_box.attach(&to, 1, 1, 1, 1);
@@ -393,18 +417,18 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     advanced_grid.set_row_spacing(6);
     advanced_grid.set_margin_top(6);
     advanced_grid.set_margin_start(12);
-    let l = gtk::Label::new(Some("Regra:"));
+    let l = gtk::Label::new(Some(tr!("Regra:")));
     l.set_xalign(1.0);
     advanced_grid.attach(&l, 0, 0, 1, 1);
     kind.set_halign(gtk::Align::Start);
     advanced_grid.attach(&kind, 1, 0, 1, 1);
     advanced_grid.attach(&rule_stack, 0, 1, 2, 1);
-    let l = gtk::Label::new(Some("Ordem:"));
+    let l = gtk::Label::new(Some(tr!("Ordem:")));
     l.set_xalign(1.0);
     advanced_grid.attach(&l, 0, 2, 1, 1);
     order.set_halign(gtk::Align::Start);
     advanced_grid.attach(&order, 1, 2, 1, 1);
-    let advanced = gtk::Expander::new(Some("Avançado"));
+    let advanced = gtk::Expander::new(Some(tr!("Avançado")));
     advanced.add(&advanced_grid);
     content.pack_start(&advanced, false, false, 0);
 
@@ -419,7 +443,7 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     tree.set_tooltip_column(COL_TIP as i32);
     tree.selection().set_mode(gtk::SelectionMode::None);
     let column = gtk::TreeViewColumn::new();
-    column.set_title("Nome atual");
+    column.set_title(tr!("Nome atual"));
     column.set_expand(true);
     column.set_resizable(true);
     let status = gtk::CellRendererPixbuf::new();
@@ -431,7 +455,7 @@ pub fn show(parent: Option<&gtk::Window>, selection: Vec<Selected>, on_done: imp
     CellLayoutExt::add_attribute(&column, &old_renderer, "text", COL_OLD as i32);
     tree.append_column(&column);
     let column = gtk::TreeViewColumn::new();
-    column.set_title("Novo nome");
+    column.set_title(tr!("Novo nome"));
     column.set_expand(true);
     column.set_resizable(true);
     let new_renderer = gtk::CellRendererText::new();
@@ -552,7 +576,7 @@ impl Dialog {
         match rule {
             Rule::Template { pattern, start } => {
                 self.kind.set_active_id(Some("modelo"));
-                self.pattern.set_text(pattern);
+                self.pattern.set_text(&localized_pattern(pattern));
                 self.start.set_value(*start as f64);
             }
             Rule::Replace { from, to } => {
@@ -572,7 +596,7 @@ impl Dialog {
         let rule = if self.kind.active_id().as_deref() == Some("trocar") {
             Rule::Replace { from: self.from.text().to_string(), to: self.to.text().to_string() }
         } else {
-            Rule::Template { pattern: self.pattern.text().to_string(), start: self.start.value() as u32 }
+            Rule::Template { pattern: canonical_pattern(&self.pattern.text()), start: self.start.value() as u32 }
         };
         *self.rule.borrow_mut() = rule;
         // O exemplo passa a mostrar o resultado do primeiro item.
@@ -645,16 +669,16 @@ impl Dialog {
         for (item, name) in items.iter().zip(&names) {
             let key = (dir_key(&item.dir), name.clone());
             let problem = if name.trim().is_empty() || name == &item.ext {
-                Some("O nome ficaria vazio")
+                Some(tr!("O nome ficaria vazio"))
             } else if name.contains('/') {
-                Some("O nome não pode ter “/”")
+                Some(tr!("O nome não pode ter “/”"))
             } else if seen.get(&key).copied().unwrap_or(0) > 1 {
-                Some("Dois itens ficariam com este nome")
+                Some(tr!("Dois itens ficariam com este nome"))
             } else if *name != item.name
                 && !own.contains(&key)
                 && existing.get(&key.0).map(|set| set.contains(name)).unwrap_or(false)
             {
-                Some("Já existe outro item com este nome na pasta")
+                Some(tr!("Já existe outro item com este nome na pasta"))
             } else {
                 None
             };
@@ -664,7 +688,7 @@ impl Dialog {
                     problems += 1;
                     ("dialog-warning-symbolic", format!("<b>{escaped}</b>"), p.to_string())
                 }
-                None if *name == item.name => ("", format!("<i>{escaped}</i>"), "Sem mudança".to_string()),
+                None if *name == item.name => ("", format!("<i>{escaped}</i>"), tr!("Sem mudança").to_string()),
                 None => {
                     changes += 1;
                     plan.push((item.file.clone(), name.clone()));
@@ -684,13 +708,15 @@ impl Dialog {
         let ok = problems == 0 && changes > 0;
         self.apply_button.set_sensitive(ok);
         self.summary.set_text(&if problems > 0 {
-            format!("{problems} {} com problema (passe o mouse no aviso). Ajuste o exemplo.", if problems == 1 { "item" } else { "itens" })
+            trn!(
+                "{} item com problema (passe o mouse no aviso). Ajuste o exemplo.",
+                "{} itens com problema (passe o mouse no aviso). Ajuste o exemplo.",
+                problems
+            )
         } else if changes == 0 {
-            "Nenhum nome muda.".to_string()
-        } else if changes == 1 {
-            "1 item será renomeado.".to_string()
+            tr!("Nenhum nome muda.").to_string()
         } else {
-            format!("{changes} itens serão renomeados.")
+            trn!("{} item será renomeado.", "{} itens serão renomeados.", changes)
         });
         *self.plan.borrow_mut() = if ok { plan } else { Vec::new() };
     }
@@ -831,8 +857,8 @@ fn run(parent: Option<gtk::Window>, plan: Vec<(gio::File, String)>, on_done: imp
         if let Some(message) = error {
             util::show_error(
                 parent.as_ref(),
-                "Nem todos os itens foram renomeados",
-                &format!("{message}\n\nUse Desfazer (Ctrl+Z) para voltar os que já mudaram."),
+                tr!("Nem todos os itens foram renomeados"),
+                &tr!("{}\n\nUse Desfazer (Ctrl+Z) para voltar os que já mudaram.", message),
             );
         }
         on_done(renamed);

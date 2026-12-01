@@ -129,24 +129,24 @@ pub fn restore(file: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Error
             }
             (None, Some(orig)) => match find_by_original(&orig) {
                 Some((item, info)) => (item, Some(info), orig),
-                None => return Err(error(gio::IOErrorEnum::NotFound, "Item não encontrado na Lixeira.")),
+                None => return Err(error(gio::IOErrorEnum::NotFound, tr!("Item não encontrado na Lixeira."))),
             },
-            _ => return Err(error(gio::IOErrorEnum::NotFound, "Não se sabe de onde este item veio.")),
+            _ => return Err(error(gio::IOErrorEnum::NotFound, tr!("Não se sabe de onde este item veio."))),
         }
     } else {
         let Some(orig) = file.path() else {
-            return Err(error(gio::IOErrorEnum::NotSupported, "Local não suportado."));
+            return Err(error(gio::IOErrorEnum::NotSupported, tr!("Local não suportado.")));
         };
         match find_by_original(&orig) {
             Some((item, info)) => (item, Some(info), orig),
-            None => return Err(error(gio::IOErrorEnum::NotFound, "Item não encontrado na Lixeira.")),
+            None => return Err(error(gio::IOErrorEnum::NotFound, tr!("Item não encontrado na Lixeira."))),
         }
     };
 
     if std::fs::symlink_metadata(&orig).is_ok() {
         return Err(error(
             gio::IOErrorEnum::Exists,
-            &format!("Já existe um item em “{}”.", orig.display()),
+            &tr!("Já existe um item em “{}”.", orig.display()),
         ));
     }
     if let Some(parent) = orig.parent() {

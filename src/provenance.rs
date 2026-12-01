@@ -74,14 +74,14 @@ pub fn rows(file: &gio::File, info: &gio::FileInfo) -> Vec<(String, String)> {
     let mut rows = Vec::new();
     if let Some(url) = origin_url(info) {
         if let Some(site) = site(&url) {
-            rows.push(("Baixado de".to_string(), site));
+            rows.push((tr!("Baixado de").to_string(), site));
         }
         if !url.starts_with("data:") && !url.starts_with("blob:") {
-            rows.push(("Endereço".to_string(), shorten(&url)));
+            rows.push((tr!("Endereço").to_string(), shorten(&url)));
         }
     }
     if let Some(page) = attr(info, REFERRER_ATTR) {
-        rows.push(("Página".to_string(), shorten(&page)));
+        rows.push((tr!("Página").to_string(), shorten(&page)));
     }
     rows.extend(opened_with(file));
     rows
@@ -122,14 +122,14 @@ fn opened_with(file: &gio::File) -> Vec<(String, String)> {
         .map(|(i, (name, count, when))| {
             let times = match count {
                 0 | 1 => String::new(),
-                n => format!(", {n} vezes"),
+                n => tr!(", {} vezes", n),
             };
             let last = when
                 .as_ref()
                 .filter(|w| w.to_unix() > 0)
-                .map(|w| format!(" — última em {}", util::format_date(w)))
+                .map(|w| tr!(" — última em {}", util::format_date(w)))
                 .unwrap_or_default();
-            let key = if i == 0 { "Aberto com" } else { "" };
+            let key = if i == 0 { tr!("Aberto com") } else { "" };
             (key.to_string(), format!("{name}{times}{last}"))
         })
         .collect()
