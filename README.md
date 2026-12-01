@@ -334,7 +334,10 @@ Para editar e juntar as mudanças, se o Meld estiver instalado
 
 **Achar duplicados.** Menu de contexto numa ou mais pastas › **Achar
 duplicados…** (no fundo da pasta: “Achar duplicados nesta pasta…”; também
-pela paleta). Acha arquivos com conteúdo idêntico, byte a byte: primeiro
+pela paleta). A procura compara só os arquivos que estão nas pastas de
+**Procurar em**, no alto da janela: para achar a cópia de uma pasta que
+está em outro lugar, use **+ Adicionar pasta…** (ou selecione as duas
+pastas antes de abrir). Acha arquivos com conteúdo idêntico, byte a byte: primeiro
 pelo tamanho, depois pelo começo e pelo fim de cada arquivo e, por último,
 pelo conteúdo inteiro (SHA-256), com andamento e Cancelar. Links físicos
 (o mesmo arquivo com dois nomes) não contam, porque apagar um não libera

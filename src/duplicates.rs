@@ -270,13 +270,16 @@ enum Msg {
 
 struct DupWindow {
     window: gtk::Window,
-    roots: Vec<PathBuf>,
+    /// Pastas da procura (dá para tirar e pôr na faixa "Procurar em").
+    roots: std::cell::RefCell<Vec<PathBuf>>,
+    scope: gtk::Box,
     reveal: RevealFn,
     quicklook: Option<Rc<QuickLook>>,
     stack: gtk::Stack,
     status: gtk::Label,
     bar: gtk::ProgressBar,
     empty: gtk::Label,
+    empty_home: gtk::Button,
     store: gtk::TreeStore,
     tree: gtk::TreeView,
     hidden: gtk::CheckButton,
@@ -313,16 +316,6 @@ impl DupWindow {
             Some(w) => w.upcast(),
             None => gtk::Window::new(gtk::WindowType::Toplevel),
         };
-        let names: Vec<String> = roots
-            .iter()
-            .map(|p| util::friendly_dir_name(&gio::File::for_path(p)))
-            .collect();
-        let title = match names.as_slice() {
-            [one] => format!("Duplicados em “{one}”"),
-            [a, b] => format!("Duplicados em “{a}” e “{b}”"),
-            many => format!("Duplicados em {} pastas", many.len()),
-        };
-        window.set_title(&title);
         window.set_transient_for(parent);
         window.set_default_size(900, 620);
         window.set_icon_name(Some("system-file-manager"));
@@ -363,11 +356,24 @@ impl DupWindow {
         rules.pack_start(&apply, false, false, 0);
         rules.pack_start(&unmark, false, false, 0);
 
+        // "Procurar em: [Fotos ×] [Backup ×] [+ Adicionar pasta…]"
+        let scope = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let scope_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        let scope_label = gtk::Label::new(None);
+        scope_label.set_markup("<b>Procurar em:</b>");
+        scope_row.pack_start(&scope_label, false, false, 0);
+        scope_row.pack_start(&scope, false, false, 0);
+        scope_row.set_tooltip_text(Some(
+            "Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n\
+             Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também.",
+        ));
+
         let top = gtk::Box::new(gtk::Orientation::Vertical, 8);
         top.set_margin_start(10);
         top.set_margin_end(10);
         top.set_margin_top(8);
         top.set_margin_bottom(8);
+        top.pack_start(&scope_row, false, false, 0);
         top.pack_start(&options, false, false, 0);
         top.pack_start(&rules, false, false, 0);
 
@@ -425,14 +431,29 @@ impl DupWindow {
         busy.pack_start(&bar, false, false, 0);
         busy.pack_start(&stop, false, false, 0);
 
+        // Nada achado: explica por quê e oferece aumentar a procura.
         let empty = gtk::Label::new(None);
-        empty.style_context().add_class("dim-label");
         empty.set_justify(gtk::Justification::Center);
+        empty.set_line_wrap(true);
+        empty.set_max_width_chars(60);
+        let empty_add = gtk::Button::with_label("Adicionar outra pasta…");
+        let empty_home = gtk::Button::with_label("Procurar na pasta pessoal inteira");
+        empty_home.set_tooltip_text(Some("Pode demorar alguns minutos se a pasta pessoal for grande"));
+        let empty_buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        empty_buttons.set_halign(gtk::Align::Center);
+        empty_buttons.pack_start(&empty_add, false, false, 0);
+        empty_buttons.pack_start(&empty_home, false, false, 0);
+        let empty_page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+        empty_page.set_valign(gtk::Align::Center);
+        empty_page.set_margin_start(24);
+        empty_page.set_margin_end(24);
+        empty_page.pack_start(&empty, false, false, 0);
+        empty_page.pack_start(&empty_buttons, false, false, 0);
 
         let stack = gtk::Stack::new();
         stack.add_named(&busy, "procurando");
         stack.add_named(&scrolled, "resultados");
-        stack.add_named(&empty, "vazio");
+        stack.add_named(&empty_page, "vazio");
 
         // Rodapé.
         let summary = gtk::Label::new(None);
@@ -468,13 +489,15 @@ impl DupWindow {
 
         let this = Rc::new(DupWindow {
             window: window.clone(),
-            roots,
+            roots: std::cell::RefCell::new(roots),
+            scope,
             reveal,
             quicklook,
             stack,
             status,
             bar,
             empty,
+            empty_home: empty_home.clone(),
             store,
             tree: tree.clone(),
             hidden,
@@ -493,6 +516,13 @@ impl DupWindow {
 
         let t = this.clone();
         rescan.connect_clicked(move |_| t.scan());
+        let t = this.clone();
+        empty_add.connect_clicked(move |_| t.add_folders());
+        let t = this.clone();
+        empty_home.connect_clicked(move |_| {
+            *t.roots.borrow_mut() = vec![glib::home_dir()];
+            t.roots_changed();
+        });
         let t = this.clone();
         stop.connect_clicked(move |_| t.cancel.borrow().store(true, Ordering::Relaxed));
         let t = this.clone();
@@ -542,7 +572,85 @@ impl DupWindow {
         window.connect_destroy(move |_| t.cancel.borrow().store(true, Ordering::Relaxed));
 
         window.show_all();
-        this.scan();
+        this.roots_changed();
+    }
+
+    /// As pastas da procura mudaram: refaz a faixa, o título e a procura.
+    fn roots_changed(self: &Rc<Self>) {
+        for child in self.scope.children() {
+            self.scope.remove(&child);
+        }
+        let roots = self.roots.borrow().clone();
+        for root in &roots {
+            let name = util::friendly_dir_name(&gio::File::for_path(root));
+            let chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+            chip.style_context().add_class("linked");
+            let name_button = gtk::Button::with_label(&name);
+            name_button.set_tooltip_text(Some(&format!("{}\nClique para mostrar na janela do Colunas", root.display())));
+            let (t, r) = (self.clone(), root.clone());
+            name_button.connect_clicked(move |_| (t.reveal)(&gio::File::for_path(&r)));
+            chip.pack_start(&name_button, false, false, 0);
+            if roots.len() > 1 {
+                let remove = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
+                remove.set_tooltip_text(Some("Tirar esta pasta da procura"));
+                let (t, r) = (self.clone(), root.clone());
+                remove.connect_clicked(move |_| {
+                    t.roots.borrow_mut().retain(|x| *x != r);
+                    t.roots_changed();
+                });
+                chip.pack_start(&remove, false, false, 0);
+            }
+            self.scope.pack_start(&chip, false, false, 0);
+        }
+        let add = gtk::Button::with_label("+ Adicionar pasta…");
+        add.set_tooltip_text(Some("Procurar também em outra pasta (ex.: onde está a cópia)"));
+        let t = self.clone();
+        add.connect_clicked(move |_| t.add_folders());
+        self.scope.pack_start(&add, false, false, 0);
+        self.scope.show_all();
+
+        let names: Vec<String> = roots.iter().map(|p| util::friendly_dir_name(&gio::File::for_path(p))).collect();
+        self.window.set_title(&match names.as_slice() {
+            [one] => format!("Duplicados em “{one}”"),
+            [a, b] => format!("Duplicados em “{a}” e “{b}”"),
+            many => format!("Duplicados em {} pastas", many.len()),
+        });
+        // Já procura na pasta pessoal inteira (ou em algo que a contém).
+        let home = glib::home_dir();
+        self.empty_home.set_visible(!roots.iter().any(|r| home.starts_with(r)));
+        self.scan();
+    }
+
+    /// Escolhe uma ou mais pastas para somar à procura.
+    fn add_folders(self: &Rc<Self>) {
+        let chooser = gtk::FileChooserDialog::with_buttons(
+            Some("Procurar duplicados também em…"),
+            Some(&self.window),
+            gtk::FileChooserAction::SelectFolder,
+            &[("Cancelar", gtk::ResponseType::Cancel), ("Adicionar", gtk::ResponseType::Accept)],
+        );
+        chooser.set_select_multiple(true);
+        if let Some(parent) = self.roots.borrow().first().and_then(|r| r.parent()) {
+            let _ = chooser.set_current_folder(parent);
+        }
+        let this = self.clone();
+        chooser.connect_response(move |c, response| {
+            let chosen = c.filenames();
+            c.close();
+            if response != gtk::ResponseType::Accept || chosen.is_empty() {
+                return;
+            }
+            {
+                let mut roots = this.roots.borrow_mut();
+                for folder in chosen {
+                    if !roots.contains(&folder) {
+                        roots.push(folder);
+                    }
+                }
+            }
+            this.roots_changed();
+        });
+        chooser.show();
     }
 
     fn min_size(&self) -> u64 {
@@ -565,7 +673,7 @@ impl DupWindow {
         self.marked.set_text("");
         self.notice.set_text("");
 
-        let opts = Options { roots: self.roots.clone(), include_hidden: self.hidden.is_active(), min_size: self.min_size() };
+        let opts = Options { roots: self.roots.borrow().clone(), include_hidden: self.hidden.is_active(), min_size: self.min_size() };
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let status_tx = tx.clone();
@@ -613,7 +721,18 @@ impl DupWindow {
             }
         };
         if found.groups.is_empty() {
-            self.empty.set_text("Nenhum arquivo repetido encontrado.");
+            let roots = self.roots.borrow();
+            let place = match roots.as_slice() {
+                [one] => format!("dentro de “{}” e das subpastas", util::friendly_dir_name(&gio::File::for_path(one))),
+                _ => "dentro destas pastas e das subpastas".to_string(),
+            };
+            self.empty.set_markup(&format!(
+                "<b>Nenhum arquivo repetido {}.</b>\n\n\
+                 A procura só compara os arquivos que estão nas pastas de “Procurar em”. \
+                 Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), \
+                 adicione esse lugar também.",
+                glib::markup_escape_text(&place)
+            ));
             self.stack.set_visible_child_name("vazio");
         } else {
             self.fill(&found.groups);
@@ -766,7 +885,7 @@ impl DupWindow {
             gtk::FileChooserAction::SelectFolder,
             &[("Cancelar", gtk::ResponseType::Cancel), ("Escolher", gtk::ResponseType::Accept)],
         );
-        if let Some(root) = self.roots.first() {
+        if let Some(root) = self.roots.borrow().first() {
             let _ = chooser.set_current_folder(root);
         }
         let this = self.clone();
