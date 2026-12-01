@@ -401,6 +401,8 @@ fn show_dialog(
         unsafe { d.destroy() };
     });
     dialog.show_all();
+    // Na frente da janela "Operações de arquivo", e não atrás dela.
+    crate::jobs::register_question(dialog.upcast_ref(), parent.as_ref());
 }
 
 /// "12,3 MB · modificado Hoje às 14:05 · mais novo"

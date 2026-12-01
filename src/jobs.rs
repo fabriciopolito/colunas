@@ -162,6 +162,9 @@ struct Manager {
     /// Andamento geral (0 a 1) mostrado no indicador; `None` quando ainda
     /// não se sabe o tamanho total.
     overall: Option<f64>,
+    /// Perguntas abertas durante uma operação ("Item já existe") e a
+    /// janela que as pediu. Ficam sempre na frente da janela de operações.
+    questions: Vec<(glib::WeakRef<gtk::Window>, Option<glib::WeakRef<gtk::Window>>)>,
 }
 
 thread_local! {
@@ -511,6 +514,7 @@ fn refresh_window(force: bool) {
         if let Some(w) = MANAGER.with(|m| m.borrow_mut().window.take()) {
             // Não dá para usar close(): fechar pelo X só esconde (delete-event).
             unsafe { w.window.destroy() };
+            keep_questions_on_top();
         }
         return;
     }
@@ -537,6 +541,40 @@ fn refresh_window(force: bool) {
             w.window.show();
         }
     });
+    keep_questions_on_top();
+}
+
+/// Registra uma pergunta aberta durante uma operação (ex.: "Item já
+/// existe"), para ela ficar na frente da janela de operações.
+pub fn register_question(dialog: &gtk::Window, parent: Option<&gtk::Window>) {
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        m.questions.retain(|(d, _)| d.upgrade().is_some());
+        m.questions.push((dialog.downgrade(), parent.map(|p| p.downgrade())));
+    });
+    keep_questions_on_top();
+}
+
+/// Com a janela de operações visível, as perguntas ficam "presas" a ela
+/// (e por isso sempre na frente dela); escondida, voltam para a janela que
+/// as pediu.
+fn keep_questions_on_top() {
+    let (ops, questions) = MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        m.questions.retain(|(d, _)| d.upgrade().is_some());
+        let ops = m.window.as_ref().map(|w| w.window.clone()).filter(|w| w.is_visible());
+        (ops, m.questions.clone())
+    });
+    for (dialog, original) in questions {
+        let Some(dialog) = dialog.upgrade() else { continue };
+        let wanted = ops.clone().or_else(|| original.and_then(|o| o.upgrade()));
+        if dialog.transient_for() != wanted {
+            dialog.set_transient_for(wanted.as_ref());
+            if dialog.is_visible() {
+                dialog.present();
+            }
+        }
+    }
 }
 
 impl OpsWindow {
@@ -551,6 +589,7 @@ impl OpsWindow {
         window.connect_delete_event(|w, _| {
             w.hide();
             MANAGER.with(|m| m.borrow_mut().hidden = true);
+            keep_questions_on_top();
             glib::Propagation::Stop
         });
 
