@@ -16,8 +16,10 @@
 //!
 //! A janela só aparece se alguma operação demorar mais de 0,6 s (ou se
 //! houver algo esperando na fila) e some sozinha quando tudo termina.
-//! Fechá-la não cancela nada: as operações continuam, e ela volta pela
-//! paleta de comandos (“Operações de arquivo”) ou na próxima operação.
+//! Fechá-la não cancela nada: as operações continuam, e um círculo de
+//! andamento na barra de ferramentas (visível só enquanto há operações) a
+//! reabre com um clique. Ela também volta pelo menu ≡, pela paleta de
+//! comandos (“Operações de arquivo”) ou na próxima operação.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
@@ -149,6 +151,11 @@ struct Manager {
     hidden: bool,
     next_id: u64,
     limit_loaded: bool,
+    /// Indicadores na barra de ferramentas de cada janela.
+    indicators: Vec<(glib::WeakRef<gtk::ToolItem>, glib::WeakRef<gtk::DrawingArea>)>,
+    /// Andamento geral (0 a 1) mostrado no indicador; `None` quando ainda
+    /// não se sabe o tamanho total.
+    overall: Option<f64>,
 }
 
 thread_local! {
@@ -316,6 +323,127 @@ fn set_limit(limit: u64) {
 }
 
 // ----------------------------------------------------------------------
+// Indicador na barra de ferramentas
+// ----------------------------------------------------------------------
+
+/// Botão para a barra de ferramentas que só aparece enquanto há operações
+/// em andamento: um círculo que se enche conforme o andamento geral. Um
+/// clique abre a janela "Operações de arquivo".
+pub fn indicator() -> gtk::ToolItem {
+    let area = gtk::DrawingArea::new();
+    area.set_size_request(16, 16);
+    area.set_valign(gtk::Align::Center);
+    area.connect_draw(|area, cr| {
+        draw_pie(area, cr);
+        glib::Propagation::Proceed
+    });
+
+    let button = gtk::Button::new();
+    button.add(&area);
+    button.set_margin_end(6);
+    button.connect_clicked(|b| show_window(util::parent_window(b)));
+
+    let item = gtk::ToolItem::new();
+    item.add(&button);
+    item.set_no_show_all(true);
+    button.show_all();
+
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        m.indicators.retain(|(i, _)| i.upgrade().is_some());
+        m.indicators.push((item.downgrade(), area.downgrade()));
+    });
+    let jobs = MANAGER.with(|m| m.borrow().jobs.clone());
+    update_indicators(&jobs);
+    item
+}
+
+/// Desenha o círculo: o fundo apagado e a parte feita na cor do texto.
+/// Sem tamanho total conhecido, um arco gira.
+fn draw_pie(area: &gtk::DrawingArea, cr: &gtk::cairo::Context) {
+    let w = area.allocated_width() as f64;
+    let h = area.allocated_height() as f64;
+    let (cx, cy, r) = (w / 2.0, h / 2.0, w.min(h) / 2.0 - 1.0);
+    let color = area.style_context().color(area.state_flags());
+    let start = -std::f64::consts::FRAC_PI_2;
+    let full = 2.0 * std::f64::consts::PI;
+
+    cr.set_source_rgba(color.red(), color.green(), color.blue(), color.alpha() * 0.25);
+    cr.arc(cx, cy, r, 0.0, full);
+    let _ = cr.fill();
+
+    cr.set_source_rgba(color.red(), color.green(), color.blue(), color.alpha());
+    match MANAGER.with(|m| m.borrow().overall) {
+        Some(fraction) => {
+            if fraction > 0.0 {
+                cr.move_to(cx, cy);
+                cr.arc(cx, cy, r, start, start + full * fraction.min(1.0));
+                cr.close_path();
+                let _ = cr.fill();
+            }
+        }
+        None => {
+            let phase = (glib::monotonic_time() as f64 / 1_000_000.0) * full;
+            cr.set_line_width(2.0);
+            cr.arc(cx, cy, r - 1.0, phase, phase + full / 4.0);
+            let _ = cr.stroke();
+        }
+    }
+}
+
+/// Mostra ou esconde os indicadores e atualiza o andamento e a dica.
+fn update_indicators(jobs: &[Rc<Job>]) {
+    let (mut done, mut total) = (0u64, 0u64);
+    for job in jobs.iter().filter(|j| j.started()) {
+        let t = job.progress.total.load(Ordering::Relaxed);
+        if t > 0 {
+            total += t;
+            done += job.progress.done.load(Ordering::Relaxed).min(t);
+        }
+    }
+    let overall = (total > 0).then(|| done as f64 / total as f64);
+
+    let running = jobs.iter().filter(|j| j.running()).count();
+    let waiting = jobs.iter().filter(|j| j.waiting()).count();
+    let paused = jobs.iter().filter(|j| j.running() && j.progress.paused.load(Ordering::Relaxed)).count();
+    let mut tip = match running {
+        1 => "1 operação em andamento".to_string(),
+        n => format!("{n} operações em andamento"),
+    };
+    if let Some(f) = overall {
+        tip.push_str(&format!(" ({:.0}%)", f * 100.0));
+    }
+    if paused > 0 {
+        tip.push_str(&format!(", {paused} pausada{}", if paused > 1 { "s" } else { "" }));
+    }
+    if waiting > 0 {
+        tip.push_str(&format!(", {waiting} na fila"));
+    }
+    tip.push_str("\nClique para ver as operações de arquivo");
+
+    let indicators = MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        m.overall = overall;
+        m.indicators.retain(|(i, _)| i.upgrade().is_some());
+        m.indicators.clone()
+    });
+    // Como a janela: só aparece se algo estiver demorando (uma ida rápida
+    // para a Lixeira não faz o botão piscar).
+    let now = glib::monotonic_time();
+    let visible = jobs.iter().any(|j| now - j.created > SHOW_AFTER);
+    for (item, area) in indicators {
+        let (Some(item), Some(area)) = (item.upgrade(), area.upgrade()) else { continue };
+        if item.is_visible() != visible {
+            item.set_visible(visible);
+        }
+        if visible {
+            WidgetExt::set_tooltip_text(&item, Some(&tip));
+            area.queue_draw();
+        }
+    }
+}
+
+// ----------------------------------------------------------------------
 // Janela "Operações de arquivo"
 // ----------------------------------------------------------------------
 
@@ -343,6 +471,7 @@ fn refresh_window(force: bool) {
         let m = m.borrow();
         (m.jobs.clone(), m.hidden, m.window.is_some())
     });
+    update_indicators(&jobs);
 
     if jobs.is_empty() {
         if let Some(w) = MANAGER.with(|m| m.borrow_mut().window.take()) {

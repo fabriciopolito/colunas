@@ -256,7 +256,10 @@ fila. Ir para a Lixeira e mover dentro do mesmo disco não esperam. Cada
 operação mostra a velocidade e quanto tempo falta, e pode ser **pausada**
 (ela para no meio do arquivo e continua do mesmo ponto) ou cancelada. Embaixo
 fica o **limite de velocidade** (1 a 100 MB/s), que é lembrado. Fechar a
-janela não cancela nada. Na cópia entre pastas locais, o arquivo só ganha o
+janela não cancela nada: enquanto houver operações, um **círculo de
+andamento** aparece na barra de ferramentas (ao lado dos botões de
+visualização) e se enche conforme o progresso; um clique nele reabre a
+janela, que também está no menu ≡ e na paleta. Na cópia entre pastas locais, o arquivo só ganha o
 nome final quando está completo: cancelar nunca deixa um arquivo pela
 metade, e as permissões, as datas e a origem do download são mantidas.
 

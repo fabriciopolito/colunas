@@ -310,6 +310,9 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     ToolItemExt::set_expand(&spacer, true);
     toolbar.insert(&spacer, -1);
 
+    // Indicador de operações em andamento (só aparece quando há alguma).
+    toolbar.insert(&crate::jobs::indicator(), -1);
+
     // Seletor de visualização. O ícone de colunas não existe em todos os
     // temas, então damos alternativas: o GTK usa a primeira que encontrar.
     let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
@@ -414,6 +417,7 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     toolbar.insert(&item, -1);
 
     let section = gio::Menu::new();
+    section.append(Some("Operações de arquivo"), Some("win.show-operations"));
     section.append(Some("Esvaziar Lixeira…"), Some("win.empty-trash"));
     menu.append_section(None, &section);
 
