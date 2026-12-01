@@ -248,6 +248,20 @@ pub fn show_error(parent: Option<&gtk::Window>, primary: &str, secondary: &str) 
     dialog.show();
 }
 
+/// Mostra um aviso informativo simples.
+pub fn show_info(parent: Option<&gtk::Window>, primary: &str, secondary: &str) {
+    let dialog = gtk::MessageDialog::new(
+        parent,
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        gtk::MessageType::Info,
+        gtk::ButtonsType::Close,
+        primary,
+    );
+    dialog.set_secondary_text(Some(secondary));
+    dialog.connect_response(|d, _| d.close());
+    dialog.show();
+}
+
 /// Abre um arquivo no aplicativo padrão do sistema (sem travar a interface).
 pub fn open_with_default_app(file: &gio::File, widget: &impl IsA<gtk::Widget>) {
     let uri = file.uri().to_string();

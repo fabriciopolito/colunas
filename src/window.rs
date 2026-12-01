@@ -1175,6 +1175,7 @@ impl ColunasWindow {
             file_ops::restore_from_trash(w.parent(), items, |_| {});
         });
         self.add_action("empty-trash", |w| file_ops::empty_trash(w.parent()));
+        self.add_action("show-operations", |w| crate::jobs::show_window(w.parent()));
 
         self.add_action("new-folder-with-selection", |w| {
             let Some(tab) = w.current_tab() else { return };

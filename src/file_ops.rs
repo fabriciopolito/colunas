@@ -2,19 +2,20 @@
 //! a lixeira, renomear, nova pasta, comprimir, abrir no terminal, "Abrir com"
 //! e a área de transferência (compatível com o Nemo).
 //!
-//! As operações demoradas rodam numa thread separada. Se passarem de meio
-//! segundo, aparece uma janelinha de progresso com o botão Cancelar.
+//! As operações demoradas rodam numa thread, pela fila de operações
+//! (`jobs.rs`), que mostra o andamento e permite pausar e cancelar.
 //! Excluir (Delete) manda para a Lixeira. Apagar de vez só com Shift+Delete,
 //! e sempre depois de confirmar.
 
 use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::Ordering;
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use crate::jobs::{self, Progress};
 use crate::undo::{self, Op};
 use crate::util;
 
@@ -51,23 +52,6 @@ pub enum JobKind {
     EmptyTrash,
     /// Apagar permanentemente, sem passar pela Lixeira (só depois de confirmar).
     Delete,
-}
-
-/// Estado compartilhado entre a thread de trabalho e a interface.
-#[derive(Default)]
-struct Progress {
-    total: AtomicU64,
-    done: AtomicU64,
-    finished: AtomicBool,
-    current: Mutex<String>,
-    errors: Mutex<Vec<String>>,
-    /// Arquivo sendo copiado agora (caminho no destino) e quanto já tinha
-    /// sido feito antes dele. Para arquivos locais o GIO só informa o
-    /// andamento no fim; a janela mede o tamanho do destino para a barra
-    /// não ficar parada num arquivo grande.
-    copying: Mutex<Option<(std::path::PathBuf, u64)>>,
-    /// (origem, destino) de cada item que deu certo.
-    results: Mutex<Vec<(gio::File, gio::File)>>,
 }
 
 type Done = Box<dyn FnOnce(Vec<gio::File>)>;
@@ -410,47 +394,45 @@ pub fn new_folder_with(
 }
 
 // ----------------------------------------------------------------------
-// Execução em segundo plano com janela de progresso
+// Execução em segundo plano (pela fila de operações, em jobs.rs)
 // ----------------------------------------------------------------------
 
 fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec<Item>, record: bool, on_done: Done) {
-    let progress = Arc::new(Progress::default());
-    let cancellable = gio::Cancellable::new();
-
     // A thread recebe só tipos que podem cruzar threads (gio::File é seguro).
     let work: Vec<(gio::File, gio::File, bool)> =
         items.into_iter().map(|i| (i.src, i.dst, i.replace)).collect();
-    {
-        let progress = progress.clone();
-        let cancellable = cancellable.clone();
-        std::thread::spawn(move || {
-            worker(kind, work, &progress, &cancellable);
-            progress.finished.store(true, Ordering::SeqCst);
-        });
-    }
-
-    let on_done = RefCell::new(Some(on_done));
-    watch(parent.clone(), title, progress, cancellable, move |progress| {
-        let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
-        show_errors(parent.as_ref(), &errors);
-        let pairs = std::mem::take(&mut *progress.results.lock().unwrap());
-        if record && !pairs.is_empty() {
-            let op = match kind {
-                JobKind::Copy => Some(Op::Copy(pairs.clone())),
-                JobKind::Move => Some(Op::Move(pairs.clone())),
-                JobKind::Link => Some(Op::Link(pairs.clone())),
-                JobKind::Trash => Some(Op::Trash(pairs.iter().map(|(s, _)| s.clone()).collect())),
-                JobKind::Restore | JobKind::EmptyTrash | JobKind::Delete => None,
-            };
-            if let Some(op) = op {
-                undo::record(op);
+    // Copiar e mover para outro disco esperam a vez na fila; o resto
+    // (Lixeira, atalhos, mover no mesmo disco) começa na hora.
+    let queued = match kind {
+        JobKind::Copy => true,
+        JobKind::Move => !work.iter().all(|(src, dst, _)| same_disk(src, dst)),
+        _ => false,
+    };
+    let p2 = parent.clone();
+    jobs::submit(
+        parent,
+        title,
+        queued,
+        move |p, c| worker(kind, work, p, c),
+        move |progress| {
+            let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
+            show_errors(p2.as_ref(), &errors);
+            let pairs = std::mem::take(&mut *progress.results.lock().unwrap());
+            if record && !pairs.is_empty() {
+                let op = match kind {
+                    JobKind::Copy => Some(Op::Copy(pairs.clone())),
+                    JobKind::Move => Some(Op::Move(pairs.clone())),
+                    JobKind::Link => Some(Op::Link(pairs.clone())),
+                    JobKind::Trash => Some(Op::Trash(pairs.iter().map(|(s, _)| s.clone()).collect())),
+                    JobKind::Restore | JobKind::EmptyTrash | JobKind::Delete => None,
+                };
+                if let Some(op) = op {
+                    undo::record(op);
+                }
             }
-        }
-        let results = pairs.into_iter().map(|(_, d)| d).collect();
-        if let Some(cb) = on_done.borrow_mut().take() {
-            cb(results);
-        }
-    });
+            on_done(pairs.into_iter().map(|(_, d)| d).collect());
+        },
+    );
 }
 
 fn show_errors(parent: Option<&gtk::Window>, errors: &[String]) {
@@ -464,65 +446,29 @@ fn show_errors(parent: Option<&gtk::Window>, errors: &[String]) {
     util::show_error(parent, "Houve problemas na operação", &text);
 }
 
-/// Acompanha uma operação da thread de trabalho a partir da interface: a
-/// janela de progresso aparece se demorar mais de 0,6 s e some no fim.
-/// `on_finish` roda uma vez, quando a thread terminar.
-fn watch(
-    parent: Option<gtk::Window>,
-    title: String,
-    progress: Arc<Progress>,
-    cancellable: gio::Cancellable,
-    on_finish: impl FnOnce(&Progress) + 'static,
-) {
-    let started = glib::monotonic_time();
-    let window: RefCell<Option<ProgressWindow>> = RefCell::new(None);
-    let on_finish = RefCell::new(Some(on_finish));
-    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-        if progress.finished.load(Ordering::SeqCst) {
-            if let Some(w) = window.borrow_mut().take() {
-                // Aqui não dá para usar close(): fechar a janela pelo X
-                // cancela a operação e é barrado (delete-event), e isso
-                // deixava a janela parada na tela depois de terminar.
-                unsafe { w.window.destroy() };
-            }
-            if let Some(f) = on_finish.borrow_mut().take() {
-                f(&progress);
-            }
-            return glib::ControlFlow::Break;
-        }
+/// Caminho local "de verdade" (nem servidor, nem pasta de rede montada
+/// pelo gvfs em /run/user/…/gvfs).
+fn local_path(file: &gio::File) -> Option<PathBuf> {
+    if file.uri_scheme().as_deref() != Some("file") {
+        return None;
+    }
+    let path = file.path()?;
+    if path.to_string_lossy().contains("/gvfs/") {
+        return None;
+    }
+    Some(path)
+}
 
-        // Só mostra a janela se a operação estiver demorando.
-        if window.borrow().is_none() && glib::monotonic_time() - started > 600_000 {
-            *window.borrow_mut() = Some(ProgressWindow::new(parent.as_ref(), &title, &cancellable));
-        }
-        if let Some(w) = window.borrow().as_ref() {
-            let total = progress.total.load(Ordering::Relaxed);
-            let mut done = progress.done.load(Ordering::Relaxed);
-            // Arquivo grande em cópia: mede o que já chegou ao destino.
-            // (Pastas de rede ficam de fora: medir lá poderia demorar.)
-            let copying = progress.copying.lock().unwrap().clone();
-            if let Some((path, base)) = copying {
-                if !path.to_string_lossy().contains("/gvfs/") {
-                    if let Ok(meta) = std::fs::metadata(&path) {
-                        done = done.max(base + meta.len());
-                    }
-                }
-            }
-            let done = done.min(total);
-            if total > 0 {
-                w.bar.set_fraction(done as f64 / total as f64);
-                w.detail.set_text(&format!(
-                    "{} de {}",
-                    util::format_size(done),
-                    util::format_size(total)
-                ));
-            } else {
-                w.bar.pulse();
-            }
-            w.current.set_text(&progress.current.lock().unwrap());
-        }
-        glib::ControlFlow::Continue
-    });
+/// A origem e a pasta de destino estão no mesmo disco (mover é instantâneo)?
+fn same_disk(src: &gio::File, dst: &gio::File) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let (Some(s), Some(d)) = (local_path(src), dst.parent().and_then(|p| local_path(&p))) else {
+        return false;
+    };
+    match (std::fs::symlink_metadata(s), std::fs::metadata(d)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev(),
+        _ => false,
+    }
 }
 
 // ----------------------------------------------------------------------
@@ -539,8 +485,11 @@ impl TaskProgress<'_> {
     pub fn set_total(&self, bytes: u64) {
         self.p.total.store(bytes, Ordering::Relaxed);
     }
+    /// Soma o que foi feito. É também aqui que a tarefa para enquanto
+    /// estiver pausada e respeita o limite de velocidade.
     pub fn add_done(&self, bytes: u64) {
         self.p.done.fetch_add(bytes, Ordering::Relaxed);
+        self.p.checkpoint(self.c);
     }
     pub fn set_current(&self, text: &str) {
         *self.p.current.lock().unwrap() = text.to_string();
@@ -562,23 +511,23 @@ impl TaskProgress<'_> {
     }
 }
 
-/// Roda `work` numa thread, com a mesma janela de progresso das cópias.
-/// `work` devolve os caminhos criados (ou uma mensagem de erro). Com
-/// `undo_label`, o resultado entra no Desfazer (que o manda para a Lixeira).
+/// Roda `work` numa thread, pela fila de operações. `work` devolve os
+/// caminhos criados (ou uma mensagem de erro). Com `undo_label`, o
+/// resultado entra no Desfazer (que o manda para a Lixeira).
 pub fn run_task(
     parent: Option<gtk::Window>,
     title: String,
     undo_label: Option<&'static str>,
-    work: impl FnOnce(&TaskProgress) -> Result<Vec<std::path::PathBuf>, String> + Send + 'static,
+    work: impl FnOnce(&TaskProgress) -> Result<Vec<PathBuf>, String> + Send + 'static,
     on_done: impl FnOnce(Vec<gio::File>) + 'static,
 ) {
-    let progress = Arc::new(Progress::default());
-    let cancellable = gio::Cancellable::new();
-    {
-        let progress = progress.clone();
-        let cancellable = cancellable.clone();
-        std::thread::spawn(move || {
-            let t = TaskProgress { p: &progress, c: &cancellable };
+    let p2 = parent.clone();
+    jobs::submit(
+        parent,
+        title,
+        true,
+        move |progress, c| {
+            let t = TaskProgress { p: progress, c };
             match work(&t) {
                 Ok(paths) => {
                     let mut results = progress.results.lock().unwrap();
@@ -587,85 +536,23 @@ pub fn run_task(
                         results.push((f.clone(), f));
                     }
                 }
-                Err(message) if !cancellable.is_cancelled() => progress.errors.lock().unwrap().push(message),
+                Err(message) if !c.is_cancelled() => progress.errors.lock().unwrap().push(message),
                 Err(_) => {} // cancelado: sem mensagem
             }
-            progress.finished.store(true, Ordering::SeqCst);
-        });
-    }
-    let p2 = parent.clone();
-    watch(parent, title, progress, cancellable, move |progress| {
-        let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
-        if !errors.is_empty() {
-            util::show_error(p2.as_ref(), "A operação não foi concluída", &errors.join("\n"));
-        }
-        let files: Vec<gio::File> =
-            std::mem::take(&mut *progress.results.lock().unwrap()).into_iter().map(|(f, _)| f).collect();
-        if let (Some(label), false) = (undo_label, files.is_empty()) {
-            undo::record(Op::Created { label, files: files.clone() });
-        }
-        on_done(files);
-    });
-}
-
-struct ProgressWindow {
-    window: gtk::Window,
-    bar: gtk::ProgressBar,
-    current: gtk::Label,
-    detail: gtk::Label,
-}
-
-impl ProgressWindow {
-    fn new(parent: Option<&gtk::Window>, title: &str, cancellable: &gio::Cancellable) -> Self {
-        let window = gtk::Window::new(gtk::WindowType::Toplevel);
-        window.set_title("Operações de arquivo");
-        window.set_transient_for(parent);
-        window.set_type_hint(gdk::WindowTypeHint::Dialog);
-        window.set_resizable(false);
-        window.set_default_size(420, -1);
-        window.set_icon_name(Some("system-file-manager"));
-
-        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        vbox.set_margin_top(14);
-        vbox.set_margin_bottom(14);
-        vbox.set_margin_start(14);
-        vbox.set_margin_end(14);
-
-        let heading = gtk::Label::new(None);
-        heading.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
-        heading.set_xalign(0.0);
-        heading.set_line_wrap(true);
-        let current = gtk::Label::new(None);
-        current.set_xalign(0.0);
-        current.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
-        current.style_context().add_class("dim-label");
-        let bar = gtk::ProgressBar::new();
-        let detail = gtk::Label::new(None);
-        detail.set_xalign(0.0);
-        detail.style_context().add_class("dim-label");
-
-        let cancel = gtk::Button::with_label("Cancelar");
-        cancel.set_halign(gtk::Align::End);
-        let c = cancellable.clone();
-        cancel.connect_clicked(move |b| {
-            c.cancel();
-            b.set_sensitive(false);
-        });
-        let c = cancellable.clone();
-        window.connect_delete_event(move |_, _| {
-            c.cancel();
-            glib::Propagation::Stop
-        });
-
-        vbox.pack_start(&heading, false, false, 0);
-        vbox.pack_start(&current, false, false, 0);
-        vbox.pack_start(&bar, false, false, 0);
-        vbox.pack_start(&detail, false, false, 0);
-        vbox.pack_start(&cancel, false, false, 4);
-        window.add(&vbox);
-        window.show_all();
-        Self { window, bar, current, detail }
-    }
+        },
+        move |progress| {
+            let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
+            if !errors.is_empty() {
+                util::show_error(p2.as_ref(), "A operação não foi concluída", &errors.join("\n"));
+            }
+            let files: Vec<gio::File> =
+                std::mem::take(&mut *progress.results.lock().unwrap()).into_iter().map(|(f, _)| f).collect();
+            if let (Some(label), false) = (undo_label, files.is_empty()) {
+                undo::record(Op::Created { label, files: files.clone() });
+            }
+            on_done(files);
+        },
+    );
 }
 
 /// Tamanho total (para a barra de progresso), sem seguir atalhos.
@@ -701,6 +588,7 @@ fn worker(kind: JobKind, items: Vec<(gio::File, gio::File, bool)>, p: &Progress,
     }
 
     for (src, dst, replace) in items {
+        p.checkpoint(c); // pausa entre um item e outro (vale para todas)
         if c.is_cancelled() {
             break;
         }
@@ -766,6 +654,15 @@ fn copy_recursive(
         return Ok(());
     }
 
+    // Arquivo comum entre pastas locais: cópia própria, em pedaços, que
+    // mostra o andamento, pausa e respeita o limite no meio do arquivo.
+    if info.file_type() == gio::FileType::Regular {
+        if let (Some(s), Some(d)) = (local_path(src), local_path(dst)) {
+            return copy_local_file(src, dst, &s, &d, replace, c, p);
+        }
+    }
+
+    // Servidores, atalhos e arquivos especiais: o GIO copia.
     let base = p.done.load(Ordering::Relaxed);
     let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
     if replace {
@@ -773,13 +670,98 @@ fn copy_recursive(
     }
     let mut on_progress = |current: i64, _total: i64| {
         p.done.store(base + current.max(0) as u64, Ordering::Relaxed);
+        p.checkpoint(c);
     };
-    *p.copying.lock().unwrap() = dst.path().map(|path| (path, base));
-    let result = src.copy(dst, flags, Some(c), Some(&mut on_progress));
-    *p.copying.lock().unwrap() = None;
-    result?;
+    src.copy(dst, flags, Some(c), Some(&mut on_progress))?;
     p.done.store(base + info.size().max(0) as u64, Ordering::Relaxed);
     Ok(())
+}
+
+/// Tamanho de cada pedaço da cópia local. Grande o bastante para não
+/// perder velocidade (o Linux copia cada pedaço direto entre os discos),
+/// pequeno o bastante para a barra, a pausa e o limite responderem.
+const COPY_CHUNK: u64 = 4 * 1024 * 1024;
+
+/// Copia um arquivo local. Escreve primeiro num arquivo provisório oculto
+/// na pasta de destino e só dá o nome final quando a cópia está completa:
+/// cancelar ou dar erro nunca deixa um arquivo pela metade. Depois copia
+/// as permissões, as datas e os atributos (inclusive “de onde veio”).
+fn copy_local_file(
+    src: &gio::File,
+    dst: &gio::File,
+    s: &Path,
+    d: &Path,
+    replace: bool,
+    c: &gio::Cancellable,
+    p: &Progress,
+) -> Result<(), glib::Error> {
+    use std::io::Read;
+
+    if !replace && std::fs::symlink_metadata(d).is_ok() {
+        return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
+    }
+    let (Some(dir), Some(name)) = (d.parent(), d.file_name()) else {
+        return Err(glib::Error::new(gio::IOErrorEnum::InvalidFilename, "Destino inválido"));
+    };
+    let tmp = dir.join(format!(".{}.colunas-{}.parcial", name.to_string_lossy(), std::process::id()));
+
+    let base = p.done.load(Ordering::Relaxed);
+    let copied = (|| -> std::io::Result<bool> {
+        let mut from = std::fs::File::open(s)?;
+        let mut to = std::fs::File::create(&tmp)?;
+        let mut copied = 0u64;
+        loop {
+            p.checkpoint(c);
+            if c.is_cancelled() {
+                return Ok(false);
+            }
+            let n = std::io::copy(&mut (&mut from).take(COPY_CHUNK), &mut to)?;
+            if n == 0 {
+                break;
+            }
+            copied += n;
+            p.done.store(base + copied, Ordering::Relaxed);
+        }
+        to.set_permissions(from.metadata()?.permissions())?;
+        Ok(true)
+    })();
+
+    let result = match copied {
+        Ok(true) => std::fs::rename(&tmp, d).map_err(io_error),
+        Ok(false) => Err(glib::Error::new(gio::IOErrorEnum::Cancelled, "Cancelado")),
+        Err(e) => Err(io_error(e)),
+    };
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        p.done.store(base, Ordering::Relaxed);
+        return result;
+    }
+    // Datas, dono e atributos estendidos. Falhar aqui (ex.: mudar o dono
+    // sem ser administrador) não desfaz a cópia, como no próprio GIO.
+    let _ = src.copy_attributes(
+        dst,
+        gio::FileCopyFlags::ALL_METADATA | gio::FileCopyFlags::NOFOLLOW_SYMLINKS,
+        Some(c),
+    );
+    Ok(())
+}
+
+/// Erro do sistema → erro do GIO, com a mensagem em português.
+fn io_error(e: std::io::Error) -> glib::Error {
+    use gio::IOErrorEnum as E;
+    let (code, msg) = match e.raw_os_error() {
+        Some(28) | Some(122) => (E::NoSpace, "Não há espaço suficiente no destino".to_string()),
+        Some(1) | Some(13) => (E::PermissionDenied, "Permissão negada".to_string()),
+        Some(30) => (E::ReadOnly, "O destino é somente leitura".to_string()),
+        Some(17) => (E::Exists, "Já existe um item com esse nome".to_string()),
+        Some(2) => (E::NotFound, "Arquivo não encontrado".to_string()),
+        Some(21) => (E::IsDirectory, "Já existe uma pasta com esse nome".to_string()),
+        Some(20) => (E::NotDirectory, "O destino não é uma pasta".to_string()),
+        Some(36) => (E::FilenameTooLong, "O nome é longo demais para o destino".to_string()),
+        Some(5) => (E::Failed, "Erro de leitura ou gravação no disco".to_string()),
+        _ => (E::Failed, e.to_string()),
+    };
+    glib::Error::new(code, &msg)
 }
 
 fn move_item(
@@ -797,25 +779,42 @@ fn move_item(
     // Mover uma pasta por cima de outra: junta (copia e depois remove a origem).
     let merge = replace && is_dir && dst_is_dir;
     if !merge {
-        let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
-        if replace {
-            flags |= gio::FileCopyFlags::OVERWRITE;
-        }
         let size = total_size(src, c);
         let base = p.done.load(Ordering::Relaxed);
-        let mut on_progress = |current: i64, _total: i64| {
-            p.done.store(base + current.max(0) as u64, Ordering::Relaxed);
-        };
-        match src.move_(dst, flags, Some(c), Some(&mut on_progress)) {
-            Ok(()) => {
-                p.done.store(base + size, Ordering::Relaxed);
-                return Ok(());
+        if let (Some(s), Some(d)) = (local_path(src), local_path(dst)) {
+            // Local: renomear é instantâneo no mesmo disco. Para outro
+            // disco, copia em pedaços (com pausa e limite) e depois apaga.
+            if !replace && std::fs::symlink_metadata(&d).is_ok() {
+                return Err(glib::Error::new(gio::IOErrorEnum::Exists, "Já existe um item com esse nome"));
             }
-            // Pasta para outro disco: o GIO não move pastas entre discos.
-            Err(e) if e.matches(gio::IOErrorEnum::WouldRecurse)
-                || e.matches(gio::IOErrorEnum::WouldMerge)
-                || e.matches(gio::IOErrorEnum::NotSupported) => {}
-            Err(e) => return Err(e),
+            match std::fs::rename(&s, &d) {
+                Ok(()) => {
+                    p.done.store(base + size, Ordering::Relaxed);
+                    return Ok(());
+                }
+                Err(e) if e.raw_os_error() == Some(18) => {} // EXDEV: outro disco
+                Err(e) => return Err(io_error(e)),
+            }
+        } else {
+            let mut flags = gio::FileCopyFlags::NOFOLLOW_SYMLINKS | gio::FileCopyFlags::ALL_METADATA;
+            if replace {
+                flags |= gio::FileCopyFlags::OVERWRITE;
+            }
+            let mut on_progress = |current: i64, _total: i64| {
+                p.done.store(base + current.max(0) as u64, Ordering::Relaxed);
+                p.checkpoint(c);
+            };
+            match src.move_(dst, flags, Some(c), Some(&mut on_progress)) {
+                Ok(()) => {
+                    p.done.store(base + size, Ordering::Relaxed);
+                    return Ok(());
+                }
+                // Pasta para outro disco: o GIO não move pastas entre discos.
+                Err(e) if e.matches(gio::IOErrorEnum::WouldRecurse)
+                    || e.matches(gio::IOErrorEnum::WouldMerge)
+                    || e.matches(gio::IOErrorEnum::NotSupported) => {}
+                Err(e) => return Err(e),
+            }
         }
     }
     // Copia tudo e só remove a origem se a cópia deu certo.
@@ -1174,5 +1173,90 @@ pub fn set_hidden(parent: Option<gtk::Window>, files: &[gio::File], hide: bool) 
             util::show_error(parent.as_ref(), "Não foi possível ocultar", &err.to_string());
             return;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn local_copy_keeps_content_and_metadata() {
+        let dir = temp_dir("copia");
+        let src = dir.join("origem.bin");
+        let data: Vec<u8> = (0..(COPY_CHUNK as usize * 2 + 123)).map(|i| (i % 251) as u8).collect();
+        std::fs::write(&src, &data).unwrap();
+        std::fs::set_permissions(&src, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let src_f = gio::File::for_path(&src);
+        // Data antiga e "de onde veio" (atributo estendido, se o disco aceitar).
+        src_f
+            .set_attribute_uint64("time::modified", 1_600_000_000, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+            .unwrap();
+        let has_xattr = src_f
+            .set_attribute_string("xattr::xdg.origin.url", "https://exemplo.org/a", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+            .is_ok();
+
+        let dst = dir.join("destino.bin");
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        copy_recursive(&src_f, &gio::File::for_path(&dst), false, &c, &p).unwrap();
+
+        assert_eq!(std::fs::read(&dst).unwrap(), data);
+        assert_eq!(p.done.load(Ordering::Relaxed), data.len() as u64);
+        assert_eq!(std::fs::metadata(&dst).unwrap().permissions().mode() & 0o777, 0o640);
+        let info = gio::File::for_path(&dst)
+            .query_info("time::modified,xattr::xdg.origin.url", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+            .unwrap();
+        assert_eq!(info.attribute_uint64("time::modified"), 1_600_000_000);
+        if has_xattr {
+            assert_eq!(info.attribute_string("xattr::xdg.origin.url").as_deref(), Some("https://exemplo.org/a"));
+        }
+        // Nenhum provisório sobrando; copiar de novo sem substituir falha.
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        let again = copy_recursive(&src_f, &gio::File::for_path(&dst), false, &c, &p);
+        assert!(again.unwrap_err().matches(gio::IOErrorEnum::Exists));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn cancelled_copy_leaves_nothing() {
+        let dir = temp_dir("cancelar");
+        let src = dir.join("grande.bin");
+        std::fs::write(&src, vec![7u8; COPY_CHUNK as usize * 3]).unwrap();
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        c.cancel();
+        let r = copy_recursive(&gio::File::for_path(&src), &gio::File::for_path(dir.join("c.bin")), false, &c, &p);
+        assert!(r.unwrap_err().matches(gio::IOErrorEnum::Cancelled));
+        let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("grande.bin")]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn move_same_disk_renames_and_respects_existing() {
+        let dir = temp_dir("mover");
+        std::fs::create_dir(dir.join("pasta")).unwrap();
+        std::fs::write(dir.join("pasta/a.txt"), "oi").unwrap();
+        std::fs::write(dir.join("ocupado"), "x").unwrap();
+        let src = gio::File::for_path(dir.join("pasta"));
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let busy = move_item(&src, &gio::File::for_path(dir.join("ocupado")), false, &c, &p);
+        assert!(busy.unwrap_err().matches(gio::IOErrorEnum::Exists));
+        let dst = gio::File::for_path(dir.join("nova"));
+        assert!(same_disk(&src, &dst));
+        move_item(&src, &dst, false, &c, &p).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("nova/a.txt")).unwrap(), "oi");
+        assert!(!dir.join("pasta").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -1,0 +1,648 @@
+//! Fila de operações de arquivo.
+//!
+//! Todas as operações demoradas (copiar, mover, comprimir, extrair...)
+//! passam por aqui. Elas aparecem juntas numa janela só, "Operações de
+//! arquivo", onde cada uma pode ser pausada, continuada ou cancelada.
+//!
+//! - **Fila:** as operações pesadas (copiar, mover para outro disco,
+//!   comprimir, extrair) rodam uma de cada vez, na ordem em que foram
+//!   pedidas, para não disputarem o disco. As que esperam podem subir ou
+//!   descer na fila. As rápidas (Lixeira, renomear, mover no mesmo disco)
+//!   não esperam: começam na hora.
+//! - **Pausar:** a operação para no meio do arquivo e continua do mesmo
+//!   ponto.
+//! - **Limite de velocidade:** vale para todas as operações e fica
+//!   guardado nas preferências.
+//!
+//! A janela só aparece se alguma operação demorar mais de 0,6 s (ou se
+//! houver algo esperando na fila) e some sozinha quando tudo termina.
+//! Fechá-la não cancela nada: as operações continuam, e ela volta pela
+//! paleta de comandos (“Operações de arquivo”) ou na próxima operação.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use gtk::prelude::*;
+use gtk::{gdk, gio, glib};
+
+use crate::util;
+
+/// Limite de velocidade em bytes por segundo (0 = sem limite).
+static SPEED_LIMIT: AtomicU64 = AtomicU64::new(0);
+
+/// Opções do limite de velocidade (bytes por segundo; 0 = sem limite).
+const LIMITS: [u64; 7] = [0, 1_000_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000];
+
+/// A janela só aparece se a operação passar deste tempo (microssegundos).
+const SHOW_AFTER: i64 = 600_000;
+
+// ----------------------------------------------------------------------
+// Andamento (compartilhado entre a thread de trabalho e a interface)
+// ----------------------------------------------------------------------
+
+#[derive(Default)]
+pub struct Progress {
+    pub total: AtomicU64,
+    pub done: AtomicU64,
+    pub finished: AtomicBool,
+    pub paused: AtomicBool,
+    pub current: Mutex<String>,
+    pub errors: Mutex<Vec<String>>,
+    /// (origem, destino) de cada item que deu certo.
+    pub results: Mutex<Vec<(gio::File, gio::File)>>,
+    /// Controle do limite de velocidade: (início, bytes feitos no início,
+    /// limite em vigor).
+    pace: Mutex<Option<(Instant, u64, u64)>>,
+}
+
+impl Progress {
+    /// Chamado pela thread de trabalho entre um pedaço e outro: espera
+    /// enquanto a operação estiver pausada e segura a velocidade dentro
+    /// do limite. Volta na hora se a operação for cancelada.
+    pub fn checkpoint(&self, c: &gio::Cancellable) {
+        loop {
+            if c.is_cancelled() {
+                return;
+            }
+            if self.paused.load(Ordering::Relaxed) {
+                *self.pace.lock().unwrap() = None;
+                std::thread::sleep(Duration::from_millis(100));
+                continue;
+            }
+            let limit = SPEED_LIMIT.load(Ordering::Relaxed);
+            let done = self.done.load(Ordering::Relaxed);
+            let mut pace = self.pace.lock().unwrap();
+            if limit == 0 {
+                *pace = None;
+                return;
+            }
+            let Some((start, base, l)) = *pace else {
+                *pace = Some((Instant::now(), done, limit));
+                return;
+            };
+            if l != limit || done < base {
+                *pace = Some((Instant::now(), done, limit));
+                return;
+            }
+            let target = Duration::from_secs_f64((done - base) as f64 / limit as f64);
+            let elapsed = start.elapsed();
+            if elapsed >= target {
+                // Ficou para trás (disco lento): não acumula "crédito" para
+                // depois passar do limite.
+                if elapsed > target + Duration::from_secs(1) {
+                    *pace = Some((Instant::now(), done, limit));
+                }
+                return;
+            }
+            drop(pace);
+            std::thread::sleep((target - elapsed).min(Duration::from_millis(100)));
+        }
+    }
+}
+
+// ----------------------------------------------------------------------
+// A fila
+// ----------------------------------------------------------------------
+
+type Work = Box<dyn FnOnce(&Progress, &gio::Cancellable) + Send>;
+type Finish = Box<dyn FnOnce(&Progress)>;
+
+struct Job {
+    id: u64,
+    title: String,
+    /// Operação pesada: espera a vez na fila.
+    queued: bool,
+    parent: Option<gtk::Window>,
+    created: i64,
+    progress: Arc<Progress>,
+    cancellable: gio::Cancellable,
+    /// O trabalho ainda não começado (`None` depois de começar).
+    work: RefCell<Option<Work>>,
+    on_finish: RefCell<Option<Finish>>,
+    /// Amostras (tempo, bytes feitos) dos últimos segundos, para a velocidade.
+    samples: RefCell<VecDeque<(i64, u64)>>,
+}
+
+impl Job {
+    fn started(&self) -> bool {
+        self.work.borrow().is_none()
+    }
+    fn waiting(&self) -> bool {
+        !self.started() && !self.progress.finished.load(Ordering::SeqCst)
+    }
+    fn running(&self) -> bool {
+        self.started() && !self.progress.finished.load(Ordering::SeqCst)
+    }
+}
+
+#[derive(Default)]
+struct Manager {
+    jobs: Vec<Rc<Job>>,
+    window: Option<OpsWindow>,
+    ticking: bool,
+    /// O usuário fechou a janela: ela só volta quando pedida ou numa
+    /// operação nova.
+    hidden: bool,
+    next_id: u64,
+    limit_loaded: bool,
+}
+
+thread_local! {
+    static MANAGER: RefCell<Manager> = RefCell::new(Manager::default());
+}
+
+/// Põe uma operação na fila. `work` roda numa thread (informando o
+/// andamento em `Progress`); `on_finish` roda na interface quando ela
+/// terminar, foi cancelada ou nem chegou a começar.
+pub fn submit(
+    parent: Option<gtk::Window>,
+    title: String,
+    queued: bool,
+    work: impl FnOnce(&Progress, &gio::Cancellable) + Send + 'static,
+    on_finish: impl FnOnce(&Progress) + 'static,
+) {
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        if !m.limit_loaded {
+            m.limit_loaded = true;
+            SPEED_LIMIT.store(crate::settings::load_speed_limit(), Ordering::Relaxed);
+        }
+        m.next_id += 1;
+        let job = Job {
+            id: m.next_id,
+            title,
+            queued,
+            parent,
+            created: glib::monotonic_time(),
+            progress: Arc::new(Progress::default()),
+            cancellable: gio::Cancellable::new(),
+            work: RefCell::new(Some(Box::new(work))),
+            on_finish: RefCell::new(Some(Box::new(on_finish))),
+            samples: RefCell::new(VecDeque::new()),
+        };
+        m.jobs.push(Rc::new(job));
+        m.hidden = false;
+    });
+    pump();
+    ensure_ticking();
+}
+
+/// Mostra a janela de operações (paleta de comandos). Sem nada em
+/// andamento, avisa que não há operações.
+pub fn show_window(parent: Option<gtk::Window>) {
+    let empty = MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        m.hidden = false;
+        m.jobs.is_empty()
+    });
+    if empty {
+        util::show_info(parent.as_ref(), "Nenhuma operação em andamento", "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem.");
+        return;
+    }
+    refresh_window(true);
+}
+
+fn start(job: &Rc<Job>) {
+    let Some(work) = job.work.borrow_mut().take() else { return };
+    let progress = job.progress.clone();
+    let cancellable = job.cancellable.clone();
+    std::thread::spawn(move || {
+        work(&progress, &cancellable);
+        progress.finished.store(true, Ordering::SeqCst);
+    });
+}
+
+/// Começa o que pode começar: as operações rápidas na hora e, se nenhuma
+/// pesada estiver rodando, a primeira da fila.
+fn pump() {
+    let to_start: Vec<Rc<Job>> = MANAGER.with(|m| {
+        let m = m.borrow();
+        let mut out: Vec<Rc<Job>> = m.jobs.iter().filter(|j| !j.queued && j.waiting()).cloned().collect();
+        let busy = m.jobs.iter().any(|j| j.queued && j.running());
+        if !busy {
+            if let Some(next) = m.jobs.iter().find(|j| j.queued && j.waiting()) {
+                out.push(next.clone());
+            }
+        }
+        out
+    });
+    for job in &to_start {
+        start(job);
+    }
+}
+
+fn ensure_ticking() {
+    let already = MANAGER.with(|m| std::mem::replace(&mut m.borrow_mut().ticking, true));
+    if already {
+        return;
+    }
+    glib::timeout_add_local(Duration::from_millis(100), || {
+        if tick() {
+            glib::ControlFlow::Continue
+        } else {
+            MANAGER.with(|m| m.borrow_mut().ticking = false);
+            glib::ControlFlow::Break
+        }
+    });
+}
+
+/// Uma volta do relógio: conclui o que terminou, começa o próximo da fila
+/// e atualiza a janela. Devolve `false` quando não sobra nada.
+fn tick() -> bool {
+    let finished: Vec<Rc<Job>> = MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        let (done, alive): (Vec<_>, Vec<_>) =
+            m.jobs.drain(..).partition(|j| j.progress.finished.load(Ordering::SeqCst));
+        m.jobs = alive;
+        done
+    });
+    // Fora do empréstimo: o `on_finish` pode pôr outra operação na fila.
+    for job in finished {
+        if let Some(f) = job.on_finish.borrow_mut().take() {
+            f(&job.progress);
+        }
+    }
+    pump();
+    let any = MANAGER.with(|m| !m.borrow().jobs.is_empty());
+    refresh_window(false);
+    any
+}
+
+fn job_by_id(id: u64) -> Option<Rc<Job>> {
+    MANAGER.with(|m| m.borrow().jobs.iter().find(|j| j.id == id).cloned())
+}
+
+fn toggle_pause(id: u64) {
+    if let Some(job) = job_by_id(id) {
+        let p = &job.progress.paused;
+        p.store(!p.load(Ordering::Relaxed), Ordering::Relaxed);
+        job.samples.borrow_mut().clear();
+    }
+    refresh_window(false);
+}
+
+fn cancel(id: u64) {
+    let Some(job) = job_by_id(id) else { return };
+    job.cancellable.cancel();
+    job.progress.paused.store(false, Ordering::Relaxed);
+    if job.work.borrow_mut().take().is_some() {
+        // Ainda esperava na fila: sai sem ter feito nada.
+        job.progress.finished.store(true, Ordering::SeqCst);
+    }
+    refresh_window(false);
+}
+
+/// Troca a operação de lugar com a vizinha que também espera na fila.
+fn move_in_queue(id: u64, up: bool) {
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        let waiting: Vec<usize> = (0..m.jobs.len()).filter(|&i| m.jobs[i].queued && m.jobs[i].waiting()).collect();
+        let Some(pos) = waiting.iter().position(|&i| m.jobs[i].id == id) else { return };
+        let other = if up { pos.checked_sub(1) } else { Some(pos + 1).filter(|&p| p < waiting.len()) };
+        if let Some(other) = other {
+            m.jobs.swap(waiting[pos], waiting[other]);
+        }
+    });
+    refresh_window(false);
+}
+
+fn set_limit(limit: u64) {
+    SPEED_LIMIT.store(limit, Ordering::Relaxed);
+    crate::settings::save_speed_limit(limit);
+}
+
+// ----------------------------------------------------------------------
+// Janela "Operações de arquivo"
+// ----------------------------------------------------------------------
+
+struct OpsWindow {
+    window: gtk::Window,
+    list: gtk::Box,
+    rows: HashMap<u64, Row>,
+    order: Vec<u64>,
+}
+
+struct Row {
+    widget: gtk::Box,
+    current: gtk::Label,
+    bar: gtk::ProgressBar,
+    detail: gtk::Label,
+    pause: gtk::Button,
+    up: gtk::Button,
+    down: gtk::Button,
+}
+
+/// Cria, atualiza ou fecha a janela conforme as operações em andamento.
+/// `force`: mostra mesmo que nada esteja demorando (pedido pelo usuário).
+fn refresh_window(force: bool) {
+    let (jobs, hidden, has_window) = MANAGER.with(|m| {
+        let m = m.borrow();
+        (m.jobs.clone(), m.hidden, m.window.is_some())
+    });
+
+    if jobs.is_empty() {
+        if let Some(w) = MANAGER.with(|m| m.borrow_mut().window.take()) {
+            // Não dá para usar close(): fechar pelo X só esconde (delete-event).
+            unsafe { w.window.destroy() };
+        }
+        return;
+    }
+
+    if !has_window {
+        let now = glib::monotonic_time();
+        let slow = jobs.iter().any(|j| now - j.created > SHOW_AFTER);
+        if hidden || !(slow || force) {
+            return;
+        }
+        let parent = jobs.iter().rev().find_map(|j| j.parent.clone());
+        let w = OpsWindow::new(parent.as_ref());
+        MANAGER.with(|m| m.borrow_mut().window = Some(w));
+    }
+
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        let Some(w) = m.window.as_mut() else { return };
+        w.sync(&jobs);
+        if force {
+            w.window.show();
+            w.window.present();
+        } else if !hidden && !w.window.is_visible() {
+            w.window.show();
+        }
+    });
+}
+
+impl OpsWindow {
+    fn new(parent: Option<&gtk::Window>) -> Self {
+        let window = gtk::Window::new(gtk::WindowType::Toplevel);
+        window.set_title("Operações de arquivo");
+        window.set_transient_for(parent);
+        window.set_type_hint(gdk::WindowTypeHint::Dialog);
+        window.set_default_size(480, -1);
+        window.set_icon_name(Some("system-file-manager"));
+        // Fechar não cancela nada: só esconde.
+        window.connect_delete_event(|w, _| {
+            w.hide();
+            MANAGER.with(|m| m.borrow_mut().hidden = true);
+            glib::Propagation::Stop
+        });
+
+        let vbox = gtk::Box::new(gtk::Orientation::Vertical, 0);
+
+        let list = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let scroll = gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
+        scroll.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+        scroll.set_propagate_natural_height(true);
+        scroll.set_max_content_height(460);
+        scroll.add(&list);
+        vbox.pack_start(&scroll, true, true, 0);
+
+        vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
+
+        // Limite de velocidade (vale para todas as operações).
+        let bottom = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        bottom.set_margin_top(10);
+        bottom.set_margin_bottom(10);
+        bottom.set_margin_start(14);
+        bottom.set_margin_end(14);
+        let label = gtk::Label::new(Some("Limite de velocidade:"));
+        label.style_context().add_class("dim-label");
+        let combo = gtk::ComboBoxText::new();
+        for limit in LIMITS {
+            let text = if limit == 0 { "Sem limite".to_string() } else { format!("{}/s", util::format_size(limit)) };
+            combo.append(Some(&limit.to_string()), &text);
+        }
+        let current = SPEED_LIMIT.load(Ordering::Relaxed);
+        if !combo.set_active_id(Some(&current.to_string())) {
+            combo.set_active(Some(0));
+        }
+        combo.connect_changed(|c| {
+            if let Some(limit) = c.active_id().and_then(|id| id.parse::<u64>().ok()) {
+                set_limit(limit);
+            }
+        });
+        bottom.pack_start(&label, false, false, 0);
+        bottom.pack_start(&combo, false, false, 0);
+        vbox.pack_start(&bottom, false, false, 0);
+
+        window.add(&vbox);
+        window.show_all();
+        Self { window, list, rows: HashMap::new(), order: Vec::new() }
+    }
+
+    /// Acerta as linhas (uma por operação, na ordem da fila) e os números.
+    fn sync(&mut self, jobs: &[Rc<Job>]) {
+        let ids: Vec<u64> = jobs.iter().map(|j| j.id).collect();
+        if ids != self.order {
+            for child in self.list.children() {
+                self.list.remove(&child);
+            }
+            self.rows.retain(|id, _| ids.contains(id));
+            for (i, job) in jobs.iter().enumerate() {
+                if i > 0 {
+                    self.list.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
+                }
+                let row = self.rows.entry(job.id).or_insert_with(|| Row::new(job));
+                self.list.pack_start(&row.widget, false, false, 0);
+            }
+            self.list.show_all();
+            self.order = ids;
+        }
+
+        let waiting: Vec<u64> = jobs.iter().filter(|j| j.queued && j.waiting()).map(|j| j.id).collect();
+        let now = glib::monotonic_time();
+        for job in jobs {
+            if let Some(row) = self.rows.get(&job.id) {
+                let pos = waiting.iter().position(|&id| id == job.id);
+                row.update(job, now, pos, waiting.len());
+            }
+        }
+    }
+}
+
+fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
+    let b = gtk::Button::from_icon_name(Some(icon), gtk::IconSize::Button);
+    b.set_tooltip_text(Some(tooltip));
+    b.set_relief(gtk::ReliefStyle::None);
+    b.set_valign(gtk::Align::Center);
+    b
+}
+
+impl Row {
+    fn new(job: &Job) -> Self {
+        let widget = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        widget.set_margin_top(12);
+        widget.set_margin_bottom(12);
+        widget.set_margin_start(14);
+        widget.set_margin_end(8);
+
+        let text = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        let heading = gtk::Label::new(None);
+        heading.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(&job.title)));
+        heading.set_xalign(0.0);
+        heading.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+        let current = gtk::Label::new(None);
+        current.set_xalign(0.0);
+        current.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
+        current.style_context().add_class("dim-label");
+        let bar = gtk::ProgressBar::new();
+        let detail = gtk::Label::new(None);
+        detail.set_xalign(0.0);
+        detail.style_context().add_class("dim-label");
+        text.pack_start(&heading, false, false, 0);
+        text.pack_start(&current, false, false, 0);
+        text.pack_start(&bar, false, false, 0);
+        text.pack_start(&detail, false, false, 0);
+        widget.pack_start(&text, true, true, 0);
+
+        let up = icon_button("go-up-symbolic", "Subir na fila");
+        let down = icon_button("go-down-symbolic", "Descer na fila");
+        let pause = icon_button("media-playback-pause-symbolic", "Pausar");
+        let stop = icon_button("process-stop-symbolic", "Cancelar");
+        let id = job.id;
+        up.connect_clicked(move |_| move_in_queue(id, true));
+        down.connect_clicked(move |_| move_in_queue(id, false));
+        pause.connect_clicked(move |_| toggle_pause(id));
+        stop.connect_clicked(move |b| {
+            b.set_sensitive(false);
+            cancel(id);
+        });
+        for b in [&up, &down, &pause, &stop] {
+            widget.pack_start(b, false, false, 0);
+        }
+        up.set_no_show_all(true);
+        down.set_no_show_all(true);
+        pause.set_no_show_all(true);
+
+        Self { widget, current, bar, detail, pause, up, down }
+    }
+
+    /// `queue_pos`: posição entre as que esperam na fila (se esperar).
+    fn update(&self, job: &Job, now: i64, queue_pos: Option<usize>, queue_len: usize) {
+        let p = &job.progress;
+        let total = p.total.load(Ordering::Relaxed);
+        let done = p.done.load(Ordering::Relaxed);
+        let paused = p.paused.load(Ordering::Relaxed);
+        let cancelling = job.cancellable.is_cancelled();
+
+        if let Some(pos) = queue_pos {
+            self.up.set_visible(true);
+            self.down.set_visible(true);
+            self.up.set_sensitive(pos > 0);
+            self.down.set_sensitive(pos + 1 < queue_len);
+            self.pause.set_visible(false);
+            self.current.set_text("");
+            self.bar.set_fraction(0.0);
+            self.detail.set_text(if pos == 0 { "Na fila: é a próxima" } else { "Na fila" });
+            return;
+        }
+        self.up.set_visible(false);
+        self.down.set_visible(false);
+        self.pause.set_visible(job.running() && !cancelling);
+
+        let (icon, tip) = if paused {
+            ("media-playback-start-symbolic", "Continuar")
+        } else {
+            ("media-playback-pause-symbolic", "Pausar")
+        };
+        self.pause.set_image(Some(&gtk::Image::from_icon_name(Some(icon), gtk::IconSize::Button)));
+        self.pause.set_tooltip_text(Some(tip));
+
+        self.current.set_text(&p.current.lock().unwrap());
+
+        // Velocidade: média dos últimos 3 segundos.
+        let speed = {
+            let mut samples = job.samples.borrow_mut();
+            if !paused {
+                samples.push_back((now, done));
+            }
+            while samples.len() > 2 && now - samples.front().map(|s| s.0).unwrap_or(now) > 3_000_000 {
+                samples.pop_front();
+            }
+            match (samples.front(), samples.back()) {
+                (Some(&(t0, d0)), Some(&(t1, d1))) if t1 - t0 >= 500_000 && d1 >= d0 => {
+                    Some((d1 - d0) as f64 / ((t1 - t0) as f64 / 1_000_000.0))
+                }
+                _ => None,
+            }
+        };
+
+        if total > 0 {
+            let done = done.min(total);
+            self.bar.set_fraction(done as f64 / total as f64);
+            let mut text = format!("{} de {}", util::format_size(done), util::format_size(total));
+            if cancelling {
+                text = "Cancelando…".to_string();
+            } else if paused {
+                text = format!("Pausado: {text}");
+            } else if let Some(speed) = speed.filter(|s| *s >= 1.0) {
+                text.push_str(&format!(" · {}/s", util::format_size(speed as u64)));
+                let left = (total - done) as f64 / speed;
+                text.push_str(&format!(" · {}", remaining_text(left)));
+            }
+            self.detail.set_text(&text);
+        } else {
+            if !paused {
+                self.bar.pulse();
+            }
+            self.detail.set_text(if cancelling {
+                "Cancelando…"
+            } else if paused {
+                "Pausado"
+            } else {
+                ""
+            });
+        }
+    }
+}
+
+/// "faltam 5 s", "faltam 3 min", "faltam 1 h 20 min".
+fn remaining_text(seconds: f64) -> String {
+    let s = seconds.ceil().max(1.0) as u64;
+    if s < 60 {
+        format!("faltam {s} s")
+    } else if s < 3600 {
+        format!("faltam {} min", s.div_ceil(60))
+    } else {
+        format!("faltam {} h {} min", s / 3600, (s % 3600) / 60)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn remaining() {
+        assert_eq!(remaining_text(0.2), "faltam 1 s");
+        assert_eq!(remaining_text(59.0), "faltam 59 s");
+        assert_eq!(remaining_text(61.0), "faltam 2 min");
+        assert_eq!(remaining_text(4800.0), "faltam 1 h 20 min");
+    }
+
+    #[test]
+    fn pause_and_cancel_do_not_block() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        p.paused.store(true, Ordering::Relaxed);
+        c.cancel();
+        p.checkpoint(&c); // cancelado: volta mesmo pausado
+    }
+
+    #[test]
+    fn speed_limit_slows_down() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        SPEED_LIMIT.store(10_000_000, Ordering::Relaxed);
+        p.checkpoint(&c); // marca o início
+        p.done.store(2_000_000, Ordering::Relaxed); // 2 MB a 10 MB/s = 0,2 s
+        let start = Instant::now();
+        p.checkpoint(&c);
+        SPEED_LIMIT.store(0, Ordering::Relaxed);
+        assert!(start.elapsed() >= Duration::from_millis(150));
+    }
+}

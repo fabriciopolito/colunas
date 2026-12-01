@@ -134,6 +134,19 @@ pub fn save(s: &Settings) {
     write(&file);
 }
 
+/// Limite de velocidade das operações de arquivo (bytes por segundo; 0 = sem limite).
+pub fn load_speed_limit() -> u64 {
+    open_existing()
+        .uint64("operacoes", "limite-velocidade")
+        .unwrap_or(0)
+}
+
+pub fn save_speed_limit(limit: u64) {
+    let file = open_existing();
+    file.set_uint64("operacoes", "limite-velocidade", limit);
+    write(&file);
+}
+
 // ----------------------------------------------------------------------
 // Visualização lembrada por pasta (~/.config/colunas/pastas.ini)
 // ----------------------------------------------------------------------

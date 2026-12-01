@@ -247,6 +247,19 @@ compactação do Mint (`sudo apt install file-roller p7zip-full`). As duas
 operações rodam em segundo plano, com barra de progresso e Cancelar, e
 Ctrl+Z manda o resultado para a Lixeira.
 
+**Operações de arquivo.** Cópias, movimentos, compressões e extrações
+aparecem juntas numa janela só (ela abre sozinha quando algo demora mais de
+meio segundo, ou pela paleta: “Operações de arquivo”). Copiar, mover para
+outro disco, comprimir e extrair entram numa **fila** e rodam uma de cada
+vez, para não disputarem o disco; as que esperam podem subir ou descer na
+fila. Ir para a Lixeira e mover dentro do mesmo disco não esperam. Cada
+operação mostra a velocidade e quanto tempo falta, e pode ser **pausada**
+(ela para no meio do arquivo e continua do mesmo ponto) ou cancelada. Embaixo
+fica o **limite de velocidade** (1 a 100 MB/s), que é lembrado. Fechar a
+janela não cancela nada. Na cópia entre pastas locais, o arquivo só ganha o
+nome final quando está completo: cancelar nunca deixa um arquivo pela
+metade, e as permissões, as datas e a origem do download são mantidas.
+
 **Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
 diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
 sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
@@ -302,6 +315,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/shelf.rs` — Prateleira
 - `src/search.rs` — busca por nome
 - `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
+- `src/jobs.rs` — fila de operações: janela de andamento, pausar, cancelar, limite de velocidade
 - `src/dnd.rs` — arrastar e soltar
 - `src/properties.rs` — janela de propriedades
 - `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf)

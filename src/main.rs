@@ -10,6 +10,7 @@ mod connect_server;
 mod dnd;
 mod file_ops;
 mod item_view;
+mod jobs;
 mod properties;
 mod provenance;
 mod quicklook;

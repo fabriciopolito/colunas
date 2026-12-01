@@ -62,6 +62,7 @@ const COMMANDS: &[Command] = &[
     Command { label: "Mover para a lixeira", action: "trash", target: None, icon: "user-trash-symbolic", keywords: "apagar excluir deletar remover" },
     Command { label: "Excluir permanentemente…", action: "delete", target: None, icon: "edit-delete-symbolic", keywords: "apagar excluir deletar remover definitivo shift" },
     Command { label: "Esvaziar Lixeira…", action: "empty-trash", target: None, icon: "user-trash-full-symbolic", keywords: "apagar limpar" },
+    Command { label: "Operações de arquivo", action: "show-operations", target: None, icon: "emblem-synchronizing-symbolic", keywords: "fila progresso copias pausar velocidade transferencias" },
     Command { label: "Propriedades", action: "properties", target: None, icon: "document-properties-symbolic", keywords: "informacoes detalhes permissoes" },
     Command { label: "Desfazer", action: "undo", target: None, icon: "edit-undo-symbolic", keywords: "voltar" },
     Command { label: "Refazer", action: "redo", target: None, icon: "edit-redo-symbolic", keywords: "" },
