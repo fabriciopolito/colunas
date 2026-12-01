@@ -481,9 +481,6 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     }
     section.append_submenu(Some(tr!("Idioma")), &language_menu);
     menu.append_section(None, &section);
-    let about_section = gio::Menu::new();
-    about_section.append(Some(tr!("Sobre o Colunas")), Some("win.about"));
-    menu.append_section(None, &about_section);
 
     let menu_button = gtk::MenuButton::new();
     menu_button.set_use_popover(false);
@@ -503,6 +500,10 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     section.append(Some(tr!("Histórico de operações")), Some("win.show-history"));
     section.append(Some(tr!("Esvaziar Lixeira…")), Some("win.empty-trash"));
     menu.append_section(None, &section);
+    // "Sobre" sempre por último no menu.
+    let about_section = gio::Menu::new();
+    about_section.append(Some(tr!("Sobre o Colunas")), Some("win.about"));
+    menu.append_section(None, &about_section);
 
     (toolbar, search_entry, undo_section)
 }
