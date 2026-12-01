@@ -221,6 +221,10 @@ pub fn popup_context_menu(
             section.append_item(&item("Comparar pastas", "win.compare-folders", None, "edit-find-replace-symbolic"));
         } else if dirs == selection.len() && dirs == 1 {
             section.append_item(&item("Comparar com…", "win.compare-folders", None, "edit-find-replace-symbolic"));
+        } else if dirs == 0 && selection.len() == 2 {
+            section.append_item(&item("Comparar arquivos", "win.compare-files", None, "edit-find-replace-symbolic"));
+        } else if dirs == 0 && selection.len() == 1 {
+            section.append_item(&item("Comparar com…", "win.compare-files", None, "edit-find-replace-symbolic"));
         }
         menu.append_section(None, &section);
 

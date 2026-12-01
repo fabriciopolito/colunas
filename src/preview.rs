@@ -334,7 +334,7 @@ fn highlighted_buffer(view: &sourceview4::View, name: &str, content_type: &str) 
 
 /// Esquema de cores: o mesmo escolhido no Xed (Editor de textos do Mint);
 /// se não houver, um claro ou escuro conforme o tema.
-fn style_scheme(view: &sourceview4::View) -> Option<sourceview4::StyleScheme> {
+pub(crate) fn style_scheme(view: &sourceview4::View) -> Option<sourceview4::StyleScheme> {
     use sourceview4::prelude::*;
     let manager = sourceview4::StyleSchemeManager::default()?;
     let mut wanted: Vec<String> = Vec::new();

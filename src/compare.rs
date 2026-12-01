@@ -101,7 +101,7 @@ fn scan(root: &Path, cancel: &AtomicBool) -> Result<BTreeMap<String, Meta>, Stri
 }
 
 /// Compara o conteúdo, byte a byte (só quando tamanho é igual e a data não).
-fn same_content(a: &Path, b: &Path, cancel: &AtomicBool) -> bool {
+pub(crate) fn same_content(a: &Path, b: &Path, cancel: &AtomicBool) -> bool {
     let (Ok(mut fa), Ok(mut fb)) = (std::fs::File::open(a), std::fs::File::open(b)) else { return false };
     let mut ba = vec![0u8; 256 * 1024];
     let mut bb = vec![0u8; 256 * 1024];
@@ -506,6 +506,21 @@ pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
             }
         }
         glib::Propagation::Proceed
+    });
+    // Duplo clique (ou Enter) num arquivo que existe dos dois lados: mostra
+    // as diferenças linha por linha.
+    let t = this.clone();
+    tree.connect_row_activated(move |tree, path, _| {
+        let Some(model) = tree.model() else { return };
+        let Some(iter) = model.iter(path) else { return };
+        let Ok(index) = model.value(&iter, COL_INDEX as i32).get::<u32>() else { return };
+        let rows = t.rows.borrow();
+        let Some(row) = rows.get(index as usize) else { return };
+        let both_files = matches!((&row.left, &row.right), (Some(l), Some(r)) if !l.is_dir && !r.is_dir);
+        if both_files {
+            let (l, r) = (t.left.join(&row.rel), t.right.join(&row.rel));
+            crate::file_diff::show(Some(&t.window), &gio::File::for_path(l), &gio::File::for_path(r));
+        }
     });
     // Fechar a janela interrompe a comparação/cópia em andamento.
     let t = this.clone();

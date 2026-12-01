@@ -1097,6 +1097,27 @@ impl ColunasWindow {
             }
         });
 
+        // Comparar arquivos: dois selecionados → compara; um → pergunta com
+        // qual comparar.
+        self.add_action("compare-files", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let files: Vec<gio::File> = tab
+                .selection()
+                .into_iter()
+                .filter(|s| !s.is_dir())
+                .map(|s| s.file)
+                .collect();
+            match files.as_slice() {
+                [a, b] => crate::file_diff::show(w.parent().as_ref(), a, b),
+                [one] => crate::file_diff::choose_and_show(w.parent().as_ref(), one.clone()),
+                _ => util::show_error(
+                    w.parent().as_ref(),
+                    "Selecione um ou dois arquivos",
+                    "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro.",
+                ),
+            }
+        });
+
         // Ir para um endereço na aba atual (usado pela paleta).
         let go = gio::SimpleAction::new("go-to-uri", Some(glib::VariantTy::STRING));
         let weak = self.me.clone();

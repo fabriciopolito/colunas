@@ -319,6 +319,19 @@ pasta mostra o item onde ele está; o de aviso lista os erros. “Limpar
 histórico” apaga só a lista, nunca os arquivos. São guardadas as 500
 operações mais recentes.
 
+**Comparar arquivos.** Com dois arquivos selecionados, menu de contexto ›
+**Comparar arquivos** (com um só, **Comparar com…** pergunta qual é o
+outro; também pela paleta). Os dois aparecem lado a lado, com as linhas
+alinhadas e rolando juntas: removidas em vermelho, adicionadas em verde,
+alteradas em azul, e dentro de uma linha alterada as palavras que mudaram
+ficam mais fortes. Tem cores de sintaxe (as do Xed), números de linha,
+próxima/anterior diferença (Alt+↓ / Alt+↑ ou F7 / Shift+F7) e **Ignorar
+espaços em branco**. Na comparação de pastas, duplo clique num arquivo
+diferente abre essa comparação. Arquivos binários (imagens, PDF…) ou
+maiores que 20 MB não são mostrados: o Colunas só diz se são idênticos.
+Para editar e juntar as mudanças, se o Meld estiver instalado
+(`sudo apt install meld`), aparece o botão **Abrir no Meld**.
+
 **Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
 diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
 sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
@@ -369,6 +382,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas
+- `src/file_diff.rs` — comparar dois arquivos de texto, lado a lado
 - `src/provenance.rs` — de onde veio o arquivo e com o que foi aberto
 - `src/palette.rs` — paleta de comandos (Ctrl+P)
 - `src/frecency.rs` — memória de pastas e índice da pasta pessoal (para a paleta)

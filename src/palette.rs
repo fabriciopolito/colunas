@@ -54,6 +54,7 @@ const COMMANDS: &[Command] = &[
     Command { label: "Renomear…", action: "rename", target: None, icon: "document-edit-symbolic", keywords: "nome lote varios" },
     Command { label: "Duplicar", action: "duplicate", target: None, icon: "edit-copy-symbolic", keywords: "copia" },
     Command { label: "Comparar pastas…", action: "compare-folders", target: None, icon: "edit-find-replace-symbolic", keywords: "diferenca diferencas sincronizar backup pendrive copia igual" },
+    Command { label: "Comparar arquivos…", action: "compare-files", target: None, icon: "edit-find-replace-symbolic", keywords: "diff diferenca diferencas linhas texto codigo meld" },
     Command { label: "Comprimir em .zip", action: "compress", target: None, icon: "package-x-generic-symbolic", keywords: "zip compactar" },
     Command { label: "Extrair aqui", action: "extract", target: None, icon: "package-x-generic-symbolic", keywords: "descompactar descomprimir unzip zip tar gz rar 7z" },
     Command { label: "Copiar", action: "copy", target: None, icon: "edit-copy-symbolic", keywords: "" },
