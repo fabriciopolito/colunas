@@ -148,7 +148,12 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     let info_title = gtk::Label::new(None);
     info_title.set_markup("<b>Informações</b>");
     info_title.set_xalign(0.0);
-    content.pack_start(&info_title, false, false, 0);
+    info_title.set_widget_name(HEADING_NAME);
+    // Título + botão discreto que copia tudo o que o painel mostra.
+    let info_header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    info_header.pack_start(&info_title, true, true, 0);
+    info_header.pack_end(&copy_info_button(&content, &name_label), false, false, 0);
+    content.pack_start(&info_header, false, false, 0);
 
     let grid = gtk::Grid::new();
     grid.set_column_spacing(12);
@@ -734,6 +739,83 @@ fn fit_text_preview(
     }
 }
 
+/// Nome dado aos títulos de seção, para o botão de copiar achá-los.
+const HEADING_NAME: &str = "preview-section-heading";
+
+/// Botão sem borda com o ícone de copiar. Ao clicar, junta o nome do
+/// arquivo e todas as seções visíveis ("Informações", "Origem", "Detalhes
+/// da foto"...) como texto e põe na área de transferência. O texto é
+/// montado na hora do clique, então inclui as seções que chegaram depois.
+fn copy_info_button(content: &gtk::Box, name_label: &gtk::Label) -> gtk::Button {
+    let button = gtk::Button::from_icon_name(Some("edit-copy-symbolic"), gtk::IconSize::Menu);
+    button.set_relief(gtk::ReliefStyle::None);
+    button.set_focus_on_click(false);
+    button.set_valign(gtk::Align::Center);
+    button.set_tooltip_text(Some("Copiar informações"));
+    let content = content.downgrade();
+    let name_label = name_label.downgrade();
+    button.connect_clicked(move |button| {
+        let (Some(content), Some(name_label)) = (content.upgrade(), name_label.upgrade()) else {
+            return;
+        };
+        let text = info_text(&content, &name_label.text());
+        gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD).set_text(&text);
+        // Confirmação: o ícone vira um "✓" por um instante.
+        button.set_image(Some(&gtk::Image::from_icon_name(
+            Some("object-select-symbolic"),
+            gtk::IconSize::Menu,
+        )));
+        let button = button.downgrade();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+            if let Some(button) = button.upgrade() {
+                button.set_image(Some(&gtk::Image::from_icon_name(
+                    Some("edit-copy-symbolic"),
+                    gtk::IconSize::Menu,
+                )));
+            }
+        });
+    });
+    button
+}
+
+/// Texto com o nome e as seções do painel, uma linha "Chave: valor" por item.
+fn info_text(content: &gtk::Box, name: &str) -> String {
+    fn heading_in(widget: &gtk::Widget) -> Option<String> {
+        if widget.widget_name() == HEADING_NAME {
+            return widget.downcast_ref::<gtk::Label>().map(|l| l.text().to_string());
+        }
+        // O título "Informações" fica dentro de uma caixa, ao lado do botão.
+        widget
+            .downcast_ref::<gtk::Box>()?
+            .children()
+            .iter()
+            .find_map(heading_in)
+    }
+    let mut out = name.to_string();
+    for child in content.children() {
+        if !child.is_visible() {
+            continue;
+        }
+        if let Some(title) = heading_in(&child) {
+            out.push_str(&format!("\n\n{title}"));
+        } else if let Some(grid) = child.downcast_ref::<gtk::Grid>() {
+            let mut row = 0;
+            while let Some(key) = grid.child_at(0, row) {
+                let key = key.downcast::<gtk::Label>().map(|l| l.text().to_string()).unwrap_or_default();
+                let value = grid
+                    .child_at(1, row)
+                    .and_then(|v| v.downcast::<gtk::Label>().ok())
+                    .map(|l| l.text().to_string())
+                    .unwrap_or_default();
+                out.push_str(&format!("\n{key}: {value}"));
+                row += 1;
+            }
+        }
+    }
+    out.push('\n');
+    out
+}
+
 /// Mais uma seção de informações no fim do painel (ex.: "Detalhes da foto").
 pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, String)]) {
     let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
@@ -743,6 +825,7 @@ pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, Stri
     let heading = gtk::Label::new(None);
     heading.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
     heading.set_xalign(0.0);
+    heading.set_widget_name(HEADING_NAME);
     content.pack_start(&heading, false, false, 0);
     let grid = gtk::Grid::new();
     grid.set_column_spacing(12);
