@@ -16,6 +16,7 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
 use crate::jobs::{self, Progress};
+use crate::oplog;
 use crate::undo::{self, Op};
 use crate::util;
 
@@ -408,11 +409,21 @@ fn run_job(parent: Option<gtk::Window>, title: String, kind: JobKind, items: Vec
         JobKind::Move => !work.iter().all(|(src, dst, _)| same_disk(src, dst)),
         _ => false,
     };
+    let log_kind = match kind {
+        JobKind::Copy => oplog::Kind::Copy,
+        JobKind::Move => oplog::Kind::Move,
+        JobKind::Link => oplog::Kind::Link,
+        JobKind::Trash => oplog::Kind::Trash,
+        JobKind::Restore => oplog::Kind::Restore,
+        JobKind::EmptyTrash => oplog::Kind::EmptyTrash,
+        JobKind::Delete => oplog::Kind::Delete,
+    };
     let p2 = parent.clone();
     jobs::submit(
         parent,
         title,
         queued,
+        log_kind,
         move |p, c| worker(kind, work, p, c),
         move |progress| {
             let errors = std::mem::take(&mut *progress.errors.lock().unwrap());
@@ -518,6 +529,7 @@ pub fn run_task(
     parent: Option<gtk::Window>,
     title: String,
     undo_label: Option<&'static str>,
+    kind: oplog::Kind,
     work: impl FnOnce(&TaskProgress) -> Result<Vec<PathBuf>, String> + Send + 'static,
     on_done: impl FnOnce(Vec<gio::File>) + 'static,
 ) {
@@ -526,6 +538,7 @@ pub fn run_task(
         parent,
         title,
         true,
+        kind,
         move |progress, c| {
             let t = TaskProgress { p: progress, c };
             match work(&t) {
@@ -853,6 +866,12 @@ fn make_link(src: &gio::File, dst: &gio::File) -> Result<(), glib::Error> {
 // Operações rápidas (assíncronas, sem janela de progresso)
 // ----------------------------------------------------------------------
 
+/// Registra no histórico uma operação rápida (renomear, nova pasta), que
+/// não passa pela fila.
+pub fn log_quick(kind: oplog::Kind, files: &[gio::File]) {
+    oplog::record(oplog::Entry::new(kind, files, "", false, Vec::new(), 0, 0));
+}
+
 /// Renomeia. `on_done` recebe o arquivo com o novo nome.
 pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on_done: impl FnOnce(gio::File) + 'static) {
     let new_name = new_name.trim().to_string();
@@ -868,6 +887,7 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
         match file.set_display_name_future(&new_name, glib::Priority::DEFAULT).await {
             Ok(renamed) => {
                 undo::record(Op::Rename { from: file.clone(), to: renamed.clone() });
+                log_quick(oplog::Kind::Rename, std::slice::from_ref(&renamed));
                 on_done(renamed)
             }
             Err(err) => {
@@ -893,6 +913,7 @@ pub fn new_folder(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnO
         match folder.make_directory_future(glib::Priority::DEFAULT).await {
             Ok(()) => {
                 undo::record(Op::NewFolder(folder.clone()));
+                log_quick(oplog::Kind::NewFolder, std::slice::from_ref(&folder));
                 on_done(folder)
             }
             Err(err) => util::show_error(parent.as_ref(), "Não foi possível criar a pasta", err.message()),
@@ -928,6 +949,7 @@ pub fn compress(
         parent,
         title,
         Some("Comprimir"),
+        oplog::Kind::Compress,
         move |t| crate::archive::compress_zip(&paths, &archive_path, t).map(|()| vec![archive_path]),
         on_done,
     );
@@ -963,6 +985,7 @@ pub fn extract(parent: Option<gtk::Window>, archives: Vec<gio::File>, on_done: i
         parent,
         title,
         Some("Extrair"),
+        oplog::Kind::Extract,
         move |t| {
             let mut created = Vec::new();
             for path in &native {

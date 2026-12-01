@@ -263,6 +263,16 @@ janela, que também está no menu ≡ e na paleta. Na cópia entre pastas locais
 nome final quando está completo: cancelar nunca deixa um arquivo pela
 metade, e as permissões, as datas e a origem do download são mantidas.
 
+**Histórico de operações.** No menu ≡ (ou na paleta: “Histórico de
+operações”) fica a lista do que já foi feito: copiar, mover, criar atalho,
+Lixeira, colocar de volta, excluir, esvaziar a Lixeira, comprimir, extrair,
+renomear (o renomear em lote vira uma linha só) e nova pasta. Cada linha
+diz o que aconteceu (“foto.jpg” copiado para “Downloads”), quando, o
+tamanho, quanto tempo levou e se foi cancelada ou teve erros. O botão de
+pasta mostra o item onde ele está; o de aviso lista os erros. “Limpar
+histórico” apaga só a lista, nunca os arquivos. São guardadas as 500
+operações mais recentes.
+
 **Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
 diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
 sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
@@ -283,7 +293,8 @@ O Colunas guarda em `~/.config/colunas/`:
 - `pastas.ini` — a visualização escolhida em cada pasta;
 - `sessao.ini` — janelas e abas abertas (reabertas ao iniciar);
 - `frequentes.tsv` — pastas que você abriu, quantas vezes e quando (paleta);
-- `prateleira.txt` — itens da Prateleira.
+- `prateleira.txt` — itens da Prateleira;
+- `historico.tsv` — histórico de operações (as 500 mais recentes).
 
 Pode apagar qualquer um desses arquivos para voltar ao padrão.
 
@@ -319,6 +330,8 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/search.rs` — busca por nome
 - `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
 - `src/jobs.rs` — fila de operações: janela de andamento, pausar, cancelar, limite de velocidade
+- `src/oplog.rs` — histórico de operações (gravar e ler)
+- `src/history.rs` — janela do histórico de operações
 - `src/dnd.rs` — arrastar e soltar
 - `src/properties.rs` — janela de propriedades
 - `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf)

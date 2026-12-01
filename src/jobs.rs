@@ -21,7 +21,7 @@
 //! reabre com um clique. Ela também volta pelo menu ≡, pela paleta de
 //! comandos (“Operações de arquivo”) ou na próxima operação.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -31,7 +31,7 @@ use std::time::{Duration, Instant};
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
-use crate::util;
+use crate::{oplog, util};
 
 /// Limite de velocidade em bytes por segundo (0 = sem limite).
 static SPEED_LIMIT: AtomicU64 = AtomicU64::new(0);
@@ -116,10 +116,14 @@ type Finish = Box<dyn FnOnce(&Progress)>;
 struct Job {
     id: u64,
     title: String,
+    /// Como entra no histórico.
+    kind: oplog::Kind,
     /// Operação pesada: espera a vez na fila.
     queued: bool,
     parent: Option<gtk::Window>,
     created: i64,
+    /// Quando a thread começou (para a duração no histórico).
+    started_at: Cell<Option<i64>>,
     progress: Arc<Progress>,
     cancellable: gio::Cancellable,
     /// O trabalho ainda não começado (`None` depois de começar).
@@ -164,11 +168,13 @@ thread_local! {
 
 /// Põe uma operação na fila. `work` roda numa thread (informando o
 /// andamento em `Progress`); `on_finish` roda na interface quando ela
-/// terminar, foi cancelada ou nem chegou a começar.
+/// terminar, foi cancelada ou nem chegou a começar. `kind` diz como ela
+/// entra no histórico de operações.
 pub fn submit(
     parent: Option<gtk::Window>,
     title: String,
     queued: bool,
+    kind: oplog::Kind,
     work: impl FnOnce(&Progress, &gio::Cancellable) + Send + 'static,
     on_finish: impl FnOnce(&Progress) + 'static,
 ) {
@@ -182,9 +188,11 @@ pub fn submit(
         let job = Job {
             id: m.next_id,
             title,
+            kind,
             queued,
             parent,
             created: glib::monotonic_time(),
+            started_at: Cell::new(None),
             progress: Arc::new(Progress::default()),
             cancellable: gio::Cancellable::new(),
             work: RefCell::new(Some(Box::new(work))),
@@ -215,6 +223,7 @@ pub fn show_window(parent: Option<gtk::Window>) {
 
 fn start(job: &Rc<Job>) {
     let Some(work) = job.work.borrow_mut().take() else { return };
+    job.started_at.set(Some(glib::monotonic_time()));
     let progress = job.progress.clone();
     let cancellable = job.cancellable.clone();
     std::thread::spawn(move || {
@@ -269,6 +278,7 @@ fn tick() -> bool {
     });
     // Fora do empréstimo: o `on_finish` pode pôr outra operação na fila.
     for job in finished {
+        log_finished(&job);
         if let Some(f) = job.on_finish.borrow_mut().take() {
             f(&job.progress);
         }
@@ -277,6 +287,28 @@ fn tick() -> bool {
     let any = MANAGER.with(|m| !m.borrow().jobs.is_empty());
     refresh_window(false);
     any
+}
+
+/// Registra a operação no histórico (antes do `on_finish`, que consome os
+/// erros e os resultados).
+fn log_finished(job: &Job) {
+    let p = &job.progress;
+    let items: Vec<gio::File> = p.results.lock().unwrap().iter().map(|(_, d)| d.clone()).collect();
+    let errors = p.errors.lock().unwrap().clone();
+    let duration_ms = job
+        .started_at
+        .get()
+        .map(|t| ((glib::monotonic_time() - t).max(0) / 1000) as u64)
+        .unwrap_or(0);
+    oplog::record(oplog::Entry::new(
+        job.kind,
+        &items,
+        &job.title,
+        job.cancellable.is_cancelled(),
+        errors,
+        p.done.load(Ordering::Relaxed),
+        duration_ms,
+    ));
 }
 
 fn job_by_id(id: u64) -> Option<Rc<Job>> {

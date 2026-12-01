@@ -825,6 +825,9 @@ fn run(parent: Option<gtk::Window>, plan: Vec<(gio::File, String)>, on_done: imp
         if !ops.is_empty() {
             undo::record(Op::Group(ops));
         }
+        if !renamed.is_empty() {
+            crate::file_ops::log_quick(crate::oplog::Kind::Rename, &renamed);
+        }
         if let Some(message) = error {
             util::show_error(
                 parent.as_ref(),

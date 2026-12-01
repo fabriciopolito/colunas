@@ -418,6 +418,7 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
 
     let section = gio::Menu::new();
     section.append(Some("Operações de arquivo"), Some("win.show-operations"));
+    section.append(Some("Histórico de operações"), Some("win.show-history"));
     section.append(Some("Esvaziar Lixeira…"), Some("win.empty-trash"));
     menu.append_section(None, &section);
 
@@ -975,7 +976,9 @@ impl ColunasWindow {
             tab.navigate_to(parent, Some(util::file_name(file)), true, true);
             tab.focus();
         });
-        self.shelf.set_handlers(current_dir, reveal);
+        self.shelf.set_handlers(current_dir, reveal.clone());
+        // Histórico de operações: "Mostrar na pasta" abre nesta janela.
+        self.add_action("show-history", move |w| crate::history::show(w.parent(), reveal.clone()));
 
         // Tocar músicas ao selecionar (vale a partir da próxima música).
         self.add_toggle("autoplay", |s| &mut s.autoplay, |_, on| crate::audio::set_autoplay(on));
