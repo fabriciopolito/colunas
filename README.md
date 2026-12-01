@@ -42,6 +42,8 @@ arquivos, comprimir/extrair e desfazer/refazer.
 ### Conectar a servidor remoto
 ![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/9_conectar_servidor_remoto.png)
 
+![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/14_sftp.png)
+
 ### Busca
 ![Busca na pasta atual e subpastas](prints/10_busca.png)
 
