@@ -2899,3 +2899,71 @@ msgstr "Mark:"
 #: src/tab.rs
 msgid "<b>Lixeira</b>"
 msgstr "<b>Trash</b>"
+
+#: src/window.rs src/about.rs src/palette.rs
+msgid "Sobre o Colunas"
+msgstr "About Colunas"
+
+#: src/palette.rs
+msgid "versao creditos licenca autor"
+msgstr "version credits license author"
+
+#: src/about.rs
+msgid "Seus arquivos, uma coluna de cada vez."
+msgstr "Your files, one column at a time."
+
+#: src/about.rs
+msgid "Gerenciador de arquivos para Linux, feito para se sentir em casa no seu sistema: respeita o tema, os ícones e as cores que você escolheu."
+msgstr "File manager for Linux, made to feel at home on your system: it respects the theme, icons and colors you chose."
+
+#: src/about.rs
+msgid "Feito no Brasil, em Rust + GTK."
+msgstr "Made in Brazil, with Rust + GTK."
+
+#: src/about.rs
+msgid "Ideia, arquitetura e direção"
+msgstr "Idea, architecture and direction"
+
+#: src/about.rs
+msgid "Escrito a quatro mãos com"
+msgstr "Written four-handed with"
+
+#: src/about.rs
+msgid "Claude, da Anthropic https://www.anthropic.com/claude"
+msgstr "Claude, by Anthropic https://www.anthropic.com/claude"
+
+#: src/about.rs
+msgid "parceiro de código paciente e caçador de bugs"
+msgstr "patient coding partner and bug hunter"
+
+#: src/about.rs
+msgid "Construído sobre"
+msgstr "Built on"
+
+#: src/about.rs
+msgid "GtkSourceView 4 (cores de sintaxe)"
+msgstr "GtkSourceView 4 (syntax highlighting)"
+
+#: src/about.rs
+msgid "GStreamer (músicas)"
+msgstr "GStreamer (music)"
+
+#: src/about.rs
+msgid "gdk-pixbuf · kamadak-exif (fotos e dados EXIF)"
+msgstr "gdk-pixbuf · kamadak-exif (photos and EXIF data)"
+
+#: src/about.rs
+msgid "zip · tar · flate2 · bzip2 · xz2 (comprimir/extrair)"
+msgstr "zip · tar · flate2 · bzip2 · xz2 (compress/extract)"
+
+#: src/about.rs
+msgid "similar (comparar arquivos)"
+msgstr "similar (file comparison)"
+
+#: src/about.rs
+msgid "regex (busca e renomear em lote)"
+msgstr "regex (search and batch rename)"
+
+#: src/about.rs
+msgid "Tradução para o inglês"
+msgstr "English translation"

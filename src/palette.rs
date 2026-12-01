@@ -49,6 +49,7 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Ver como galeria"), action: "view-mode", target: Some("gallery"), icon: "view-paged-symbolic", keywords: n_!("visualizacao exibir fotos") },
     Command { label: n_!("Buscar nesta pasta"), action: "find", target: None, icon: "edit-find-symbolic", keywords: n_!("procurar pesquisar") },
     Command { label: n_!("Ir para pasta…"), action: "go-to-folder", target: None, icon: "go-jump-symbolic", keywords: n_!("caminho digitar") },
+    Command { label: n_!("Sobre o Colunas"), action: "about", target: None, icon: "help-about-symbolic", keywords: n_!("versao creditos licenca autor") },
     Command { label: n_!("Conectar a servidor…"), action: "connect-server", target: None, icon: "network-server-symbolic", keywords: n_!("rede smb sftp ftp webdav ssh windows") },
     Command { label: n_!("Abrir no terminal"), action: "open-terminal", target: None, icon: "utilities-terminal-symbolic", keywords: n_!("console shell") },
     Command { label: n_!("Renomear…"), action: "rename", target: None, icon: "document-edit-symbolic", keywords: n_!("nome lote varios") },

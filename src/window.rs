@@ -481,6 +481,9 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     }
     section.append_submenu(Some(tr!("Idioma")), &language_menu);
     menu.append_section(None, &section);
+    let about_section = gio::Menu::new();
+    about_section.append(Some(tr!("Sobre o Colunas")), Some("win.about"));
+    menu.append_section(None, &about_section);
 
     let menu_button = gtk::MenuButton::new();
     menu_button.set_use_popover(false);
@@ -1255,6 +1258,7 @@ impl ColunasWindow {
                 tab.show_location_entry();
             }
         });
+        self.add_action("about", |w| crate::about::show(w.window.upcast_ref()));
         self.add_action("quicklook", |w| w.toggle_quicklook());
         self.add_action("find", |w| {
             w.search_entry.grab_focus();
