@@ -363,34 +363,54 @@ const HOVER_TEXT_WIDTH: i32 = 900;
 const MIN_LIST_WIDTH: i32 = 260;
 /// Duração da animação, em microssegundos.
 const HOVER_DURATION_US: i64 = 180_000;
+/// Quanto tempo o mouse precisa ficar sobre o texto para o painel alargar.
+/// Passar por cima a caminho de outro lugar não alarga.
+const ENTER_DELAY_MS: u64 = 250;
+/// Quanto tempo o mouse pode ficar fora do texto antes de o painel voltar.
+/// Voltar dentro desse tempo não mexe em nada.
+const LEAVE_DELAY_MS: u64 = 350;
+/// Intervalo da conferência da posição do ponteiro.
+const WATCH_INTERVAL_MS: u64 = 50;
 
-/// O que foi alargado, para poder voltar.
+/// O que foi alargado, para poder voltar. Fica guardado até o painel
+/// terminar de voltar: se o mouse voltar no meio do caminho, o painel
+/// alarga de novo a partir dessas medidas, e não das do meio da animação.
 enum Expanded {
-    /// Lista/Ícones: o divisor entre a lista e o painel, e a posição dele antes.
-    Paned(glib::WeakRef<gtk::Paned>, i32),
-    /// Colunas: a coluna de pré-visualização, a largura pedida antes e a
-    /// largura que ela ocupava.
-    Column(glib::WeakRef<gtk::Widget>, i32, i32),
+    /// Lista/Ícones: o divisor entre a lista e o painel, a posição dele
+    /// antes e a posição alargada.
+    Paned(glib::WeakRef<gtk::Paned>, i32, i32),
+    /// Colunas: a coluna de pré-visualização, a largura pedida antes, a
+    /// largura que ela ocupava e a largura alargada.
+    Column(glib::WeakRef<gtk::Widget>, i32, i32, i32),
 }
 
 thread_local! {
     static EXPANDED: std::cell::RefCell<Option<Expanded>> = const { std::cell::RefCell::new(None) };
+    /// O painel está alargado (ou alargando)? Falso enquanto volta.
+    static OPEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Muda a cada alargamento, para a conferência do ponteiro de um
+    /// alargamento anterior saber que deve parar.
+    static GENERATION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     /// Animação em andamento (só uma por vez).
     static ANIMATION: std::cell::RefCell<Option<(gtk::Widget, gtk::TickCallbackId)>> =
         const { std::cell::RefCell::new(None) };
 }
 
-/// Ao passar o mouse sobre o texto, o painel se alarga suavemente até a
+/// Ao deixar o mouse sobre o texto, o painel se alarga suavemente até a
 /// caixa de texto ter 900 px; ao tirar o mouse, volta à largura de antes.
 /// - Lista e Ícones: o divisor entre a lista e o painel desliza para a esquerda.
 /// - Colunas: a coluna de pré-visualização se alarga e a fila rola junto,
 ///   para ela continuar inteira à vista.
 ///
+/// Alarga só se o mouse continuar sobre o texto depois de ENTER_DELAY_MS, e
+/// volta só depois de o mouse ficar LEAVE_DELAY_MS fora dele: entrar e sair
+/// rapidamente não faz o painel ficar indo e voltando.
+///
 /// A chegada do mouse vem da caixa de código e da barra de rolagem (no
 /// GTK3 elas têm janelas próprias, que "escondem" o resto). A saída é
-/// conferida pela posição do ponteiro, a cada 100 ms e só enquanto o
-/// painel está alargado: assim, passar do texto para os números de linha
-/// ou para a barra de rolagem não conta como sair.
+/// conferida pela posição do ponteiro, só enquanto o painel está alargado:
+/// assim, passar do texto para os números de linha ou para a barra de
+/// rolagem não conta como sair.
 fn hover_expand(
     view: &sourceview4::View,
     text_scroll: &gtk::ScrolledWindow,
@@ -398,12 +418,20 @@ fn hover_expand(
     panel: &gtk::ScrolledWindow,
 ) {
     let (f, p) = (frame.downgrade(), panel.downgrade());
+    let waiting = std::rc::Rc::new(std::cell::Cell::new(false));
     let on_enter = std::rc::Rc::new(move || {
-        if let (Some(frame), Some(panel)) = (f.upgrade(), p.upgrade()) {
-            if EXPANDED.with(|e| e.borrow().is_none()) {
-                expand_for(&frame, panel.upcast_ref());
-            }
+        if OPEN.with(|o| o.get()) || waiting.replace(true) {
+            return;
         }
+        let (f, p, waiting) = (f.clone(), p.clone(), waiting.clone());
+        glib::timeout_add_local_once(std::time::Duration::from_millis(ENTER_DELAY_MS), move || {
+            waiting.set(false);
+            if let (Some(frame), Some(panel)) = (f.upgrade(), p.upgrade()) {
+                if !OPEN.with(|o| o.get()) && pointer_inside(&frame) {
+                    expand_for(&frame, panel.upcast_ref());
+                }
+            }
+        });
     });
     let sources: Vec<gtk::Widget> = [Some(view.clone().upcast::<gtk::Widget>()), text_scroll.vscrollbar(), text_scroll.hscrollbar()]
         .into_iter()
@@ -436,19 +464,29 @@ fn pointer_inside(frame: &gtk::Frame) -> bool {
 }
 
 /// Enquanto o painel estiver alargado, confere se o mouse ainda está sobre
-/// o texto; quando sair, volta.
+/// o texto; quando ficar fora por LEAVE_DELAY_MS, volta.
 fn watch_pointer(frame: &gtk::Frame) {
     let f = frame.downgrade();
-    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-        if EXPANDED.with(|e| e.borrow().is_none()) {
+    let generation = GENERATION.with(|g| g.get());
+    let mut outside_since: Option<std::time::Instant> = None;
+    glib::timeout_add_local(std::time::Duration::from_millis(WATCH_INTERVAL_MS), move || {
+        if !OPEN.with(|o| o.get()) || GENERATION.with(|g| g.get()) != generation {
             return glib::ControlFlow::Break;
         }
-        match f.upgrade() {
-            Some(frame) if pointer_inside(&frame) => glib::ControlFlow::Continue,
-            _ => {
-                collapse();
-                glib::ControlFlow::Break
-            }
+        let Some(frame) = f.upgrade() else {
+            collapse();
+            return glib::ControlFlow::Break;
+        };
+        if pointer_inside(&frame) {
+            outside_since = None;
+            return glib::ControlFlow::Continue;
+        }
+        let since = *outside_since.get_or_insert_with(std::time::Instant::now);
+        if since.elapsed() >= std::time::Duration::from_millis(LEAVE_DELAY_MS) {
+            collapse();
+            glib::ControlFlow::Break
+        } else {
+            glib::ControlFlow::Continue
         }
     });
 }
@@ -462,32 +500,67 @@ fn preview_paned(panel: &gtk::Widget) -> Option<gtk::Paned> {
 }
 
 fn expand_for(frame: &gtk::Frame, panel: &gtk::Widget) {
+    let paned = preview_paned(panel);
+    // Ainda voltando de um alargamento deste mesmo painel: alarga de novo
+    // até a largura guardada.
+    let resume = EXPANDED.with(|e| match &*e.borrow() {
+        Some(Expanded::Paned(p, _, target)) => {
+            p.upgrade().filter(|p| Some(p) == paned.as_ref()).map(|p| (p.upcast::<gtk::Widget>(), *target))
+        }
+        Some(Expanded::Column(c, _, _, target)) => {
+            c.upgrade().filter(|c| c == panel).map(|c| (c, *target))
+        }
+        None => None,
+    });
+    if let Some((widget, target)) = resume {
+        start_open(frame);
+        animate_to(&widget, target);
+        return;
+    }
+    // Algo de outra aba (ou de outra pré-visualização) ainda alargado:
+    // volta na hora.
+    restore_now();
+
     let frame_width = frame.allocated_width();
     if frame_width <= 1 || frame_width >= HOVER_TEXT_WIDTH {
         return;
     }
     let grow = HOVER_TEXT_WIDTH - frame_width;
-    watch_pointer(frame);
-    // Algo de outra aba ainda alargado: volta primeiro.
-    if EXPANDED.with(|e| e.borrow().is_some()) {
-        collapse();
-    }
-    if let Some(paned) = preview_paned(panel) {
+    start_open(frame);
+    if let Some(paned) = paned {
         let original = paned.position();
         let target = (original - grow).max(MIN_LIST_WIDTH).min(original);
-        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Paned(paned.downgrade(), original)));
-        let p = paned.clone();
-        animate(paned.upcast_ref(), original, target, move |pos| p.set_position(pos));
+        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Paned(paned.downgrade(), original, target)));
+        animate_to(paned.upcast_ref(), target);
     } else {
         let (requested, _) = panel.size_request();
         let width = panel.allocated_width();
-        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Column(panel.downgrade(), requested, width)));
-        let p = panel.clone();
-        animate(panel, width, width + grow, move |w| {
+        let target = width + grow;
+        EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Column(panel.downgrade(), requested, width, target)));
+        animate_to(panel, target);
+    }
+}
+
+/// Anima o divisor (Lista/Ícones) ou a largura da coluna (Colunas) da
+/// posição atual até `target`.
+fn animate_to(widget: &gtk::Widget, target: i32) {
+    if let Some(paned) = widget.downcast_ref::<gtk::Paned>() {
+        let p = paned.clone();
+        animate(widget, paned.position(), target, move |pos| p.set_position(pos), || {});
+    } else {
+        let p = widget.clone();
+        animate(widget, widget.allocated_width(), target, move |w| {
             p.set_size_request(w, -1);
             keep_column_in_view(&p);
-        });
+        }, || {});
     }
+}
+
+/// Marca o painel como alargado e começa a conferir o ponteiro.
+fn start_open(frame: &gtk::Frame) {
+    OPEN.with(|o| o.set(true));
+    GENERATION.with(|g| g.set(g.get().wrapping_add(1)));
+    watch_pointer(frame);
 }
 
 /// Colunas: rola a fila até o fim, para a pré-visualização alargada
@@ -503,50 +576,108 @@ fn keep_column_in_view(panel: &gtk::Widget) {
     }
 }
 
+/// Volta suavemente à largura de antes. As medidas só são esquecidas
+/// quando a animação termina (se o mouse voltar antes, o painel alarga de
+/// novo a partir delas).
 fn collapse() {
-    let Some(expanded) = EXPANDED.with(|e| e.borrow_mut().take()) else { return };
-    match expanded {
-        Expanded::Paned(paned, original) => {
-            if let Some(paned) = paned.upgrade() {
-                let p = paned.clone();
-                animate(paned.upcast_ref(), paned.position(), original, move |pos| p.set_position(pos));
-            }
+    if !OPEN.with(|o| o.replace(false)) {
+        return;
+    }
+    let forget = || {
+        EXPANDED.with(|e| e.borrow_mut().take());
+    };
+    enum Back {
+        Paned(gtk::Paned, i32),
+        Column(gtk::Widget, i32, i32),
+        Gone,
+    }
+    let back = EXPANDED.with(|e| match &*e.borrow() {
+        Some(Expanded::Paned(paned, original, _)) => {
+            paned.upgrade().map_or(Back::Gone, |p| Back::Paned(p, *original))
         }
-        Expanded::Column(panel, requested, width) => {
-            let Some(panel) = panel.upgrade() else { return };
-            if panel.parent().is_none() {
-                return; // a pré-visualização já saiu da tela
-            }
-            let p = panel.clone();
-            animate(&panel, panel.allocated_width(), width, move |w| {
+        Some(Expanded::Column(panel, requested, width, _)) => panel
+            .upgrade()
+            .filter(|p| p.parent().is_some()) // a pré-visualização ainda está na tela
+            .map_or(Back::Gone, |p| Back::Column(p, *requested, *width)),
+        None => Back::Gone,
+    });
+    match back {
+        Back::Paned(paned, original) => {
+            let p = paned.clone();
+            animate(paned.upcast_ref(), paned.position(), original, move |pos| p.set_position(pos), forget);
+        }
+        Back::Column(panel, requested, width) => {
+            let (p, done) = (panel.clone(), panel.clone());
+            animate(&panel, panel.allocated_width(), width, move |w| p.set_size_request(w, -1), move || {
                 // No fim, devolve o pedido original (a coluna volta a
                 // ocupar o espaço que sobra, como antes).
-                p.set_size_request(if w == width { requested } else { w }, -1);
+                done.set_size_request(requested, -1);
+                forget();
             });
+        }
+        Back::Gone => {
+            cancel_animation();
+            forget();
         }
     }
 }
 
-/// Vai de `from` até `to` em 180 ms, desacelerando no fim, chamando `apply`
-/// a cada quadro. Com as animações desligadas no Cinnamon, vai direto.
-fn animate(widget: &gtk::Widget, from: i32, to: i32, apply: impl Fn(i32) + 'static) {
+/// Devolve na hora o que ainda estiver alargado (ou voltando).
+fn restore_now() {
+    OPEN.with(|o| o.set(false));
+    cancel_animation();
+    match EXPANDED.with(|e| e.borrow_mut().take()) {
+        Some(Expanded::Paned(paned, original, _)) => {
+            if let Some(paned) = paned.upgrade() {
+                paned.set_position(original);
+            }
+        }
+        Some(Expanded::Column(panel, requested, _, _)) => {
+            if let Some(panel) = panel.upgrade().filter(|p| p.parent().is_some()) {
+                panel.set_size_request(requested, -1);
+            }
+        }
+        None => {}
+    }
+}
+
+fn cancel_animation() {
     if let Some((owner, id)) = ANIMATION.with(|a| a.borrow_mut().take()) {
         if owner.parent().is_some() || owner.is_toplevel() {
             id.remove();
         }
     }
+}
+
+/// Vai de `from` até `to` em 180 ms, desacelerando no fim, chamando `apply`
+/// a cada quadro e `done` ao chegar. Uma animação nova interrompe a
+/// anterior (e o `done` dela não é chamado). Com as animações desligadas
+/// no Cinnamon, vai direto.
+fn animate(
+    widget: &gtk::Widget,
+    from: i32,
+    to: i32,
+    apply: impl Fn(i32) + 'static,
+    done: impl FnOnce() + 'static,
+) {
+    cancel_animation();
     let animations = gtk::Settings::default().map(|s| s.is_gtk_enable_animations()).unwrap_or(true);
     let Some(clock) = widget.frame_clock().filter(|_| animations && from != to) else {
         apply(to);
+        done();
         return;
     };
     let start = clock.frame_time();
+    let done = std::cell::Cell::new(Some(done));
     let id = widget.add_tick_callback(move |_, clock| {
         let t = ((clock.frame_time() - start) as f64 / HOVER_DURATION_US as f64).clamp(0.0, 1.0);
         let eased = 1.0 - (1.0 - t).powi(3);
         apply(from + ((to - from) as f64 * eased).round() as i32);
         if t >= 1.0 {
             ANIMATION.with(|a| a.borrow_mut().take());
+            if let Some(done) = done.take() {
+                done();
+            }
             glib::ControlFlow::Break
         } else {
             glib::ControlFlow::Continue
