@@ -15,6 +15,7 @@ use crate::item_view::Selected;
 use crate::pathbar::PathBar;
 use crate::preview;
 use crate::search;
+use crate::search_filters::FilterBar;
 use crate::transition::{Direction, Slide};
 use crate::util;
 
@@ -81,6 +82,10 @@ pub struct Tab {
     search: RefCell<Option<search::Search>>,
     search_query: RefCell<String>,
     searching: Cell<bool>,
+    /// Barra de filtros da busca (tipo, tamanho, data, regex).
+    filters: Rc<FilterBar>,
+    /// Conta as buscas: uma busca antiga para de entregar resultados.
+    search_gen: Cell<u64>,
 
     mode: Cell<ViewMode>,
     show_hidden: Cell<bool>,
@@ -163,8 +168,11 @@ impl Tab {
         empty_button.set_action_name(Some("win.empty-trash"));
         trash_bar.add_action_widget(&empty_button, gtk::ResponseType::None);
 
+        let filters = FilterBar::new();
+
         let widget = gtk::Box::new(gtk::Orientation::Vertical, 0);
         widget.pack_start(&trash_bar, false, false, 0);
+        widget.pack_start(&filters.widget, false, false, 0);
         widget.pack_start(&content_paned, true, true, 0);
         widget.pack_start(&path_separator, false, false, 0);
         widget.pack_start(&path_stack, false, false, 0);
@@ -196,6 +204,8 @@ impl Tab {
             search: RefCell::new(None),
             search_query: RefCell::new(String::new()),
             searching: Cell::new(false),
+            filters,
+            search_gen: Cell::new(0),
             mode: Cell::new(mode),
             show_hidden: Cell::new(show_hidden),
             current: RefCell::new(None),
@@ -294,6 +304,14 @@ impl Tab {
         self.columns.connect_selection_changed(move || {
             if let Some(this) = weak.upgrade() {
                 this.emit_selection_changed();
+            }
+        });
+
+        // Um filtro da busca mudou: refaz a busca.
+        let weak = self.me.clone();
+        self.filters.connect_changed(move || {
+            if let Some(this) = weak.upgrade() {
+                this.refilter();
             }
         });
 
@@ -732,19 +750,43 @@ impl Tab {
         self.search_query.borrow().clone()
     }
 
-    /// Busca `query` na pasta atual e em todas as subpastas.
+    /// Mostra a barra de filtros (ao entrar no campo Buscar).
+    pub fn show_filters(&self) {
+        self.filters.set_visible(true);
+    }
+
+    /// Um filtro mudou: refaz a busca com o mesmo texto.
+    fn refilter(&self) {
+        let query = self.search_query.borrow().clone();
+        self.search(&query);
+    }
+
+    /// Busca na pasta atual e em todas as subpastas: `query` no nome e os
+    /// filtros da barra. Só com filtros (sem texto) também busca.
     pub fn search(&self, query: &str) {
         let query = query.trim().to_string();
-        if query.is_empty() {
-            self.end_search();
+        let criteria = self.filters.criteria(&query);
+        if criteria.is_empty() {
+            self.stop_search();
             return;
         }
         let Some(root) = self.current() else { return };
+        self.filters.set_visible(true);
         *self.search_query.borrow_mut() = query.clone();
         self.searching.set(true);
+        let generation = self.search_gen.get() + 1;
+        self.search_gen.set(generation);
         self.stack.set_visible_child_name("search");
         self.search_view.begin_results();
         let folder = util::friendly_dir_name(&root);
+
+        // "“relatório” (Documento, maior que 1 MB)" ou só os filtros.
+        let filters = criteria.describe_filters();
+        let what = match (query.is_empty(), filters.is_empty()) {
+            (false, true) => format!("“{query}”"),
+            (false, false) => format!("“{query}” ({filters})"),
+            _ => filters,
+        };
 
         let Some(root_path) = root.path() else {
             *self.search.borrow_mut() = None;
@@ -753,8 +795,18 @@ impl Tab {
             self.emit_state_changed();
             return;
         };
-        self.status.set_text(&format!("Buscando “{query}” em “{folder}”…"));
-        *self.search.borrow_mut() = Some(search::start(&root_path, &query, self.show_hidden.get()));
+        let matcher = match criteria.matcher() {
+            Ok(m) => m,
+            Err(message) => {
+                *self.search.borrow_mut() = None;
+                self.search_view.finish_results(&message);
+                self.status.set_text(&message);
+                self.emit_state_changed();
+                return;
+            }
+        };
+        self.status.set_text(&format!("Buscando {what} em “{folder}”…"));
+        *self.search.borrow_mut() = Some(search::start(&root_path, matcher, self.show_hidden.get()));
         self.emit_state_changed();
 
         // Recolhe os resultados aos poucos, sem travar a interface.
@@ -762,11 +814,11 @@ impl Tab {
         let waiting: RefCell<std::collections::VecDeque<search::Hit>> = RefCell::new(Default::default());
         glib::timeout_add_local(std::time::Duration::from_millis(60), move || {
             let Some(this) = weak.upgrade() else { return glib::ControlFlow::Break };
-            let mut search = this.search.borrow_mut();
-            let Some(job) = search.as_mut() else { return glib::ControlFlow::Break };
-            if *this.search_query.borrow() != query {
+            if this.search_gen.get() != generation {
                 return glib::ControlFlow::Break; // outra busca começou
             }
+            let mut search = this.search.borrow_mut();
+            let Some(job) = search.as_mut() else { return glib::ControlFlow::Break };
             let finished = job.is_finished();
             // Junta o que a busca achou, mas mostra no máximo um lote por vez
             // para a tela continuar respondendo (mesmo com milhares de itens).
@@ -790,7 +842,7 @@ impl Tab {
             };
             if finished {
                 this.search_view.finish_results("Nenhum resultado");
-                this.status.set_text(&format!("{count} para “{query}” em “{folder}” e subpastas"));
+                this.status.set_text(&format!("{count} para {what} em “{folder}” e subpastas"));
                 *this.search.borrow_mut() = None;
                 return glib::ControlFlow::Break;
             }
@@ -799,8 +851,17 @@ impl Tab {
         });
     }
 
-    /// Sai da busca e volta para a visualização normal.
+    /// Sai da busca: volta para a pasta, esconde a barra de filtros e
+    /// volta os filtros ao padrão.
     pub fn end_search(&self) {
+        self.filters.set_visible(false);
+        self.filters.reset();
+        self.stop_search();
+    }
+
+    /// Para de mostrar resultados (a barra de filtros continua como está).
+    fn stop_search(&self) {
+        self.search_gen.set(self.search_gen.get() + 1);
         if !self.searching.replace(false) {
             return;
         }

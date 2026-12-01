@@ -593,6 +593,14 @@ impl ColunasWindow {
                 tab.search(&entry.text());
             }
         });
+        // Entrar no campo (Ctrl+F ou clique): mostra os filtros da busca.
+        let weak = self.me.clone();
+        self.search_entry.connect_focus_in_event(move |_, _| {
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.show_filters();
+            }
+            glib::Propagation::Proceed
+        });
         // Esc no campo: limpa a busca e volta para a pasta.
         let weak = self.me.clone();
         self.search_entry.connect_stop_search(move |entry| {

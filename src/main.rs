@@ -18,6 +18,7 @@ mod provenance;
 mod quicklook;
 mod render;
 mod search;
+mod search_filters;
 mod settings;
 mod folder_view;
 mod frecency;
