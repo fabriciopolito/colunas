@@ -367,6 +367,9 @@ impl Hit {
         };
         info.set_attribute_string("standard::fast-content-type", &content_type);
         info.set_icon(&gio::content_type_get_icon(&content_type));
+        if let Ok(tags) = crate::tags::read(&self.path) {
+            crate::tags::set_on_info(&info, &tags);
+        }
         (gio::File::for_path(&self.path), info)
     }
 }

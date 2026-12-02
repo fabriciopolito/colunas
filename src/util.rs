@@ -10,11 +10,12 @@ use gtk::{gio, glib};
 pub const LIST_ATTRS: &str = "standard::name,standard::display-name,standard::type,\
 standard::icon,standard::is-hidden,standard::is-backup,standard::size,\
 standard::fast-content-type,standard::target-uri,time::modified,\
-xattr::xdg.origin.url";
+xattr::xdg.origin.url,xattr::xdg.tags";
 
 /// Atributos completos usados no painel de pré-visualização.
 pub const PREVIEW_ATTRS: &str = "standard::*,time::modified,time::created,\
-thumbnail::path,thumbnail::is-valid,xattr::xdg.origin.url,xattr::xdg.referrer.url";
+thumbnail::path,thumbnail::is-valid,xattr::xdg.origin.url,xattr::xdg.referrer.url,\
+xattr::xdg.tags";
 
 /// Troca letras acentuadas pela letra sem acento, para que "Ácaro" fique
 /// junto de "abacate" na ordenação (pensado para português).

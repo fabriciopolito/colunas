@@ -307,6 +307,15 @@ pub fn popup_context_menu(
     }
 
     let popup = gtk::Menu::from_model(&menu);
+    // Etiquetas: fileira de bolinhas no fim do menu.
+    if !in_trash {
+        if let Some(row) = crate::tags::menu_row(selection.to_vec()) {
+            let separator = gtk::SeparatorMenuItem::new();
+            separator.show();
+            popup.append(&separator);
+            popup.append(&row);
+        }
+    }
     trim_left_margin(&popup);
     popup.set_attach_widget(Some(widget.as_ref()));
     popup.popup_at_pointer(Some(event));

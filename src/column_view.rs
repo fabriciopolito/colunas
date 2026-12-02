@@ -75,6 +75,8 @@ struct Column {
     typeahead_time: Cell<i64>,
     tree_column: gtk::TreeViewColumn,
     text_renderer: gtk::CellRendererText,
+    /// Bolinhas das etiquetas (largura fixa, igual em todas as linhas).
+    dots_renderer: gtk::CellRendererPixbuf,
     renaming_dir: Rc<Cell<bool>>,
     /// Ignora mudanças de seleção enquanto a lista é recarregada.
     suppress: Cell<bool>,
@@ -373,6 +375,18 @@ impl ColumnView {
                     col.view.queue_draw();
                 }
             }
+        });
+        // Etiquetas mudadas pelo Colunas: atualiza a linha na hora.
+        let weak = view.me.clone();
+        crate::tags::connect_changed(move |file, tags| {
+            let Some(this) = weak.upgrade() else { return false };
+            let parent = file.parent();
+            for col in this.columns.borrow().iter() {
+                if parent.as_ref().is_some_and(|p| p.equal(&col.dir)) {
+                    set_row_tags(col, file, tags);
+                }
+            }
+            true
         });
         view
     }
@@ -708,9 +722,13 @@ impl ColumnView {
         arrow_renderer.set_padding(6, 0);
         CellLayoutExt::pack_end(&column, &arrow_renderer, false);
 
+        // Bolinhas das etiquetas, entre o nome e a seta.
+        let dots_renderer = crate::tags::dots_renderer(true);
+        CellLayoutExt::pack_end(&column, &dots_renderer, false);
+
         view.append_column(&column);
         let active_flag: Rc<Cell<bool>> = Rc::new(Cell::new(depth == self.active_depth.get()));
-        self.setup_row_drawing(&view, &column, &icon_renderer, &text_renderer, &arrow_renderer);
+        self.setup_row_drawing(&view, &column, &icon_renderer, &text_renderer, &arrow_renderer, &dots_renderer);
 
         let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
         scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
@@ -757,6 +775,7 @@ impl ColumnView {
             typeahead_time: Cell::new(0),
             tree_column: column,
             text_renderer,
+            dots_renderer,
             renaming_dir: Rc::new(Cell::new(false)),
             suppress: Cell::new(false),
             monitor: RefCell::new(None),
@@ -991,6 +1010,7 @@ impl ColumnView {
         icon: &gtk::CellRendererPixbuf,
         text: &gtk::CellRendererText,
         arrow: &gtk::CellRendererPixbuf,
+        dots: &gtk::CellRendererPixbuf,
     ) {
         // Diz se a linha está selecionada numa coluna inativa.
         let state = {
@@ -1040,6 +1060,17 @@ impl ColumnView {
                 cell.set_property("sensitive", !is_hidden_row(model, iter));
             })),
         );
+        let st = state.clone();
+        CellLayoutExt::set_cell_data_func(
+            column,
+            dots,
+            Some(Box::new(move |_, cell, model, iter| {
+                let Some((palette, selected, active, scale)) = st(iter) else { return };
+                let info: gio::FileInfo = get_value(model, iter, COL_INFO);
+                crate::tags::set_cell_dots(cell, Some(&info), scale);
+                render::set_inactive_selection(cell, &palette, selected && !active);
+            })),
+        );
         let st = state;
         CellLayoutExt::set_cell_data_func(
             column,
@@ -1084,8 +1115,16 @@ impl ColumnView {
         };
         let weak = self.me.clone();
         let weak_col = Rc::downgrade(col);
-        monitor.connect_changed(move |_, _, _, event| {
+        monitor.connect_changed(move |_, file, _, event| {
             use gio::FileMonitorEvent as E;
+            if event == E::AttributeChanged {
+                // Etiquetas mudadas (aqui ou em outro programa): atualiza só
+                // aquela linha, sem ler a pasta de novo.
+                if let Some(col) = weak_col.upgrade() {
+                    refresh_row_tags(&col, file);
+                }
+                return;
+            }
             if !matches!(
                 event,
                 E::Created | E::Deleted | E::MovedIn | E::MovedOut | E::Renamed | E::Moved
@@ -1496,7 +1535,9 @@ fn populate(col: &Column, entries: &[gio::FileInfo]) {
     col.view.set_model(None::<&gtk::ListStore>);
     col.store.clear();
     let fallback: gio::Icon = gio::ThemedIcon::new("text-x-generic").upcast();
+    let mut dots = 0;
     for info in entries {
+        dots = dots.max(crate::tags::dots_width(info));
         let is_dir = info.file_type() == gio::FileType::Directory;
         let icon = info.icon().unwrap_or_else(|| fallback.clone());
         let arrow: Option<&str> = if is_dir { Some("go-next-symbolic") } else { None };
@@ -1511,6 +1552,8 @@ fn populate(col: &Column, entries: &[gio::FileInfo]) {
             ],
         );
     }
+    // Antes de devolver o modelo, para as linhas já serem medidas certo.
+    crate::tags::set_dots_width(&col.dots_renderer, dots);
     col.view.set_model(Some(&col.store));
     col.item_count.set(entries.len());
     if entries.is_empty() {
@@ -1518,6 +1561,46 @@ fn populate(col: &Column, entries: &[gio::FileInfo]) {
     } else {
         col.message.hide();
     }
+}
+
+/// Guarda as etiquetas novas na linha do item e avisa o GTK que ela mudou.
+fn set_row_tags(col: &Column, file: &gio::File, tags: &[String]) {
+    let Some(name) = file.basename().map(|b| b.to_string_lossy().to_string()) else { return };
+    let Some(path) = col.find_path(&name) else { return };
+    let Some(iter) = col.store.iter(&path) else { return };
+    let info: gio::FileInfo = get_value(&col.store, &iter, COL_INFO);
+    crate::tags::set_on_info(&info, tags);
+    // A largura das bolinhas é a mesma em todas as linhas: a do item com
+    // mais etiquetas. Se mudou, o GTK precisa medir a coluna de novo.
+    let mut dots = 0;
+    col.store.foreach(|model, _, iter| {
+        dots = dots.max(crate::tags::dots_width(&get_value(model, iter, COL_INFO)));
+        false
+    });
+    if crate::tags::set_dots_width(&col.dots_renderer, dots) {
+        col.tree_column.queue_resize();
+    }
+    col.store.row_changed(&path, &iter);
+}
+
+/// Lê de novo as etiquetas de um item (mudadas por outro programa).
+fn refresh_row_tags(col: &Rc<Column>, file: &gio::File) {
+    let file = file.clone();
+    let weak_col = Rc::downgrade(col);
+    glib::MainContext::default().spawn_local(async move {
+        let fresh = file
+            .query_info_future(crate::tags::GIO_ATTR, gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT)
+            .await;
+        let (Ok(fresh), Some(col)) = (fresh, weak_col.upgrade()) else { return };
+        let tags = crate::tags::of_info(&fresh);
+        // Só mexe na linha se mudou (evita trabalho a cada "touch" ou chmod).
+        let Some(path) = file.basename().and_then(|b| col.find_path(&b.to_string_lossy())) else { return };
+        let Some(iter) = col.store.iter(&path) else { return };
+        let info: gio::FileInfo = get_value(&col.store, &iter, COL_INFO);
+        if crate::tags::of_info(&info) != tags {
+            set_row_tags(&col, &file, &tags);
+        }
+    });
 }
 
 /// Carrega miniaturas pequenas (fotos, vídeos, PDFs) para as linhas da

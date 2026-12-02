@@ -3023,3 +3023,55 @@ msgstr "the existing item contains what is being copied or moved; for safety, no
 #: src/admin.rs
 msgid "Sem permissão para criar um arquivo em “{}”."
 msgstr "No permission to create a file in “{}”."
+
+#: src/tags.rs
+msgid "Vermelho"
+msgstr "Red"
+
+#: src/tags.rs
+msgid "Laranja"
+msgstr "Orange"
+
+#: src/tags.rs
+msgid "Amarelo"
+msgstr "Yellow"
+
+#: src/tags.rs
+msgid "Verde"
+msgstr "Green"
+
+#: src/tags.rs
+msgid "Azul"
+msgstr "Blue"
+
+#: src/tags.rs
+msgid "Roxo"
+msgstr "Purple"
+
+#: src/tags.rs
+msgid "Cinza"
+msgstr "Gray"
+
+#: src/tags.rs src/undo.rs
+msgid "Etiquetas"
+msgstr "Tags"
+
+#: src/tags.rs
+msgid "Este local não aceita etiquetas"
+msgstr "This location doesn’t support tags"
+
+#: src/tags.rs
+msgid "Atalhos não aceitam etiquetas"
+msgstr "Links can’t have tags"
+
+#: src/tags.rs
+msgid "Não foi possível mudar as etiquetas"
+msgstr "Couldn’t change the tags"
+
+#: src/tags.rs
+msgid "Você não tem permissão para mudar este item."
+msgstr "You don’t have permission to change this item."
+
+#: src/tags.rs
+msgid "O item não existe mais."
+msgstr "The item no longer exists."

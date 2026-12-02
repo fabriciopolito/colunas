@@ -27,6 +27,9 @@ pub async fn list_directory(
     let local = dir.is_native();
 
     let mut out = Vec::new();
+    // Itens com etiquetas, para acertar o índice de etiquetas no fim.
+    let mut tagged = Vec::new();
+    let mut complete = false;
     loop {
         if !alive() {
             break;
@@ -35,9 +38,16 @@ pub async fn list_directory(
             .next_files_future(256, glib::Priority::DEFAULT)
             .await?;
         if batch.is_empty() {
+            complete = true;
             break;
         }
         for info in batch {
+            if local {
+                let tags = crate::tags::of_info(&info);
+                if !tags.is_empty() {
+                    tagged.push((info.name().to_string_lossy().to_string(), tags));
+                }
+            }
             if local {
                 let name = info.name().to_string_lossy().to_string();
                 let hidden = name.starts_with('.') || dot_hidden.contains(&name);
@@ -50,6 +60,11 @@ pub async fn list_directory(
         }
     }
     let _ = enumerator.close_future(glib::Priority::DEFAULT).await;
+    if complete {
+        if let Some(path) = dir.path().filter(|_| local) {
+            crate::tags::index_reconcile(&path, tagged);
+        }
+    }
     Ok(out)
 }
 

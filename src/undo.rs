@@ -27,6 +27,8 @@ pub enum Op {
     Created { label: &'static str, files: Vec<gio::File> },
     /// Várias operações que se desfazem juntas.
     Group(Vec<Op>),
+    /// Etiquetas postas ou tiradas.
+    Tags(Vec<crate::tags::Change>),
 }
 
 impl Op {
@@ -42,6 +44,7 @@ impl Op {
             Op::Created { label, .. } => crate::i18n::tr(label),
             Op::Group(ops) if ops.iter().all(|o| matches!(o, Op::Rename { .. })) => tr!("Renomear"),
             Op::Group(_) => tr!("Nova pasta com itens"),
+            Op::Tags(_) => tr!("Etiquetas"),
         }
     }
 }
@@ -173,6 +176,10 @@ fn apply(parent: Option<gtk::Window>, op: Op, reverse: bool, done: Box<dyn FnOnc
                 }
                 finish(Vec::new());
             });
+        }
+        (Op::Tags(changes), reverse) => {
+            crate::tags::restore(parent.as_ref(), &changes, reverse);
+            finish(Vec::new());
         }
         (Op::Group(ops), reverse) => {
             // Uma depois da outra (na ordem inversa ao desfazer).

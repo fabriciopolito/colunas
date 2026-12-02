@@ -89,6 +89,8 @@ pub struct FolderView {
     tree: Option<gtk::TreeView>,
     icons: Option<gtk::IconView>,
     name_column: Option<gtk::TreeViewColumn>,
+    /// Bolinhas das etiquetas na Lista (largura fixa, igual em todas as linhas).
+    list_dots: Option<gtk::CellRendererPixbuf>,
     text_renderer: gtk::CellRendererText,
     renaming_dir: Rc<Cell<bool>>,
     message: gtk::Label,
@@ -174,18 +176,18 @@ impl FolderView {
         scrolled.set_vexpand(true);
 
         let text_renderer = gtk::CellRendererText::new();
-        let (tree, icons, name_column) = match mode {
+        let (tree, icons, name_column, list_dots) = match mode {
             Mode::List | Mode::Search => {
                 scrolled.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
-                let (tree, name_column) = build_list(&store, &text_renderer, mode == Mode::Search);
+                let (tree, name_column, dots) = build_list(&store, &text_renderer, mode == Mode::Search);
                 scrolled.add(&tree);
-                (Some(tree), None, Some(name_column))
+                (Some(tree), None, Some(name_column), Some(dots))
             }
             Mode::Icons => {
                 scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
                 let icons = build_icons(&store, &text_renderer);
                 scrolled.add(&icons);
-                (None, Some(icons), None)
+                (None, Some(icons), None, None)
             }
             Mode::Gallery => {
                 // A tira rola na horizontal.
@@ -193,7 +195,7 @@ impl FolderView {
                 scrolled.set_vexpand(false);
                 let strip = build_strip(&store);
                 scrolled.add(&strip);
-                (None, Some(strip), None)
+                (None, Some(strip), None, None)
             }
         };
 
@@ -252,6 +254,7 @@ impl FolderView {
             tree,
             icons,
             name_column,
+            list_dots,
             text_renderer,
             renaming_dir: Rc::new(Cell::new(false)),
             message,
@@ -282,6 +285,21 @@ impl FolderView {
             me: me.clone(),
         });
         view.connect_signals();
+        // Etiquetas mudadas pelo Colunas: atualiza a linha na hora e faz o
+        // GTK medir de novo (na grade de Ícones o item pode ficar mais alto).
+        let weak = view.me.clone();
+        crate::tags::connect_changed(move |file, tags| {
+            let Some(this) = weak.upgrade() else { return false };
+            if let Some(path) = this.find_file(file) {
+                if let Some(iter) = this.store.iter(&path) {
+                    let info: gio::FileInfo = get_value(&this.store, &iter, COL_INFO);
+                    crate::tags::set_on_info(&info, tags);
+                    this.fit_dots();
+                    this.store.row_changed(&path, &iter);
+                }
+            }
+            true
+        });
         view.setup_gallery();
         view
     }
@@ -480,6 +498,7 @@ impl FolderView {
         }
         *self.dir.borrow_mut() = Some(dir.clone());
         self.store.clear();
+        self.set_dots_width(0);
         self.count.set(0);
         self.message.hide();
         self.watch(dir);
@@ -557,6 +576,7 @@ impl FolderView {
             }
             let Some(this) = weak.upgrade() else { return };
             this.store.clear();
+            this.set_dots_width(0);
             match result {
                 Ok(entries) => {
                     let items: Vec<(gio::File, gio::FileInfo)> =
@@ -603,6 +623,32 @@ impl FolderView {
         });
     }
 
+    /// Largura das bolinhas das etiquetas na Lista. Ela é fixa e igual em
+    /// todas as linhas: a Lista usa "altura fixa" (rápida em pastas enormes)
+    /// e por isso o GTK não mede de novo uma linha que mudou. Ao mudar a
+    /// largura, pede para medir a coluna Nome de novo.
+    fn set_dots_width(&self, width: i32) {
+        let (Some(dots), Some(column)) = (&self.list_dots, &self.name_column) else { return };
+        if crate::tags::set_dots_width(dots, width) {
+            column.queue_resize();
+        }
+    }
+
+    /// Recalcula a largura das bolinhas pelo item com mais etiquetas.
+    fn fit_dots(&self) {
+        if self.list_dots.is_none() {
+            return;
+        }
+        let mut width = 0;
+        self.store.foreach(|model, _, iter| {
+            if let Ok(info) = model.value(iter, COL_INFO as i32).get::<gio::FileInfo>() {
+                width = width.max(crate::tags::dots_width(&info));
+            }
+            false
+        });
+        self.set_dots_width(width);
+    }
+
     fn show_message(&self, text: &str) {
         self.message.set_text(text);
         self.message.show();
@@ -632,6 +678,11 @@ impl FolderView {
         let mut last: Option<gtk::TreeIter> = if n > 0 { self.store.iter_nth_child(parent, n - 1) } else { None };
         let fallback: gio::Icon = gio::ThemedIcon::new("text-x-generic").upcast();
         let sizes = self.compute_sizes.get() && self.mode == Mode::List;
+        // Itens novos com mais etiquetas alargam o espaço das bolinhas.
+        let dots = items.iter().map(|(_, info)| crate::tags::dots_width(info)).max().unwrap_or(0);
+        if dots > self.list_dots.as_ref().map(|c| c.fixed_size().0).unwrap_or(0) {
+            self.set_dots_width(dots);
+        }
         for (file, info) in items {
             let is_dir = listing::is_dir(info);
             let icon = info.icon().unwrap_or_else(|| fallback.clone());
@@ -966,6 +1017,7 @@ impl FolderView {
         *self.dir.borrow_mut() = None;
         *self.monitor.borrow_mut() = None;
         self.store.clear();
+        self.set_dots_width(0);
         self.count.set(0);
         self.show_message(tr!("Buscando…"));
     }
@@ -1675,7 +1727,7 @@ fn build_list(
     store: &gtk::TreeStore,
     text: &gtk::CellRendererText,
     with_location: bool,
-) -> (gtk::TreeView, gtk::TreeViewColumn) {
+) -> (gtk::TreeView, gtk::TreeViewColumn, gtk::CellRendererPixbuf) {
     let tree = gtk::TreeView::with_model(store);
     tree.set_headers_visible(true);
     tree.set_headers_clickable(true);
@@ -1701,6 +1753,9 @@ fn build_list(
     CellLayoutExt::pack_start(&name, text, true);
     CellLayoutExt::add_attribute(&name, text, "text", COL_NAME as i32);
     CellLayoutExt::add_attribute(&name, text, "sensitive", COL_SENSITIVE as i32);
+    let dots = crate::tags::dots_renderer(true);
+    CellLayoutExt::pack_start(&name, &dots, false);
+    CellLayoutExt::set_cell_data_func(&name, &dots, Some(Box::new(dots_data_func)));
     tree.append_column(&name);
 
     if with_location {
@@ -1737,7 +1792,7 @@ fn build_list(
     origin.set_visible(false);
     // Logo depois do Nome: em Downloads é a informação mais útil.
     tree.insert_column(&origin, 1);
-    (tree, name)
+    (tree, name, dots)
 }
 
 fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::IconView {
@@ -1766,18 +1821,35 @@ fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::Ico
     CellLayoutExt::pack_start(&icons, text, false);
     CellLayoutExt::add_attribute(&icons, text, "text", COL_NAME as i32);
     CellLayoutExt::add_attribute(&icons, text, "sensitive", COL_SENSITIVE as i32);
+    // Bolinhas das etiquetas, embaixo do nome.
+    let dots = crate::tags::dots_renderer(false);
+    dots.set_xalign(0.5);
+    CellLayoutExt::pack_start(&icons, &dots, false);
+    CellLayoutExt::set_cell_data_func(&icons, &dots, Some(Box::new(dots_data_func)));
     icons
 }
 
-/// Miniatura (se já carregou) ou ícone do tema, nítidos em telas HiDPI.
-fn image_data_func(layout: &gtk::CellLayout, cell: &gtk::CellRenderer, model: &gtk::TreeModel, iter: &gtk::TreeIter) {
-    let scale = if let Some(col) = layout.downcast_ref::<gtk::TreeViewColumn>() {
+/// Escala da tela (HiDPI) de uma lista ou grade.
+fn layout_scale(layout: &gtk::CellLayout) -> i32 {
+    if let Some(col) = layout.downcast_ref::<gtk::TreeViewColumn>() {
         col.tree_view().map(|t| t.scale_factor()).unwrap_or(1)
     } else if let Some(widget) = layout.downcast_ref::<gtk::IconView>() {
         widget.scale_factor()
     } else {
         1
-    };
+    }
+}
+
+/// Bolinhas das etiquetas do item.
+fn dots_data_func(layout: &gtk::CellLayout, cell: &gtk::CellRenderer, model: &gtk::TreeModel, iter: &gtk::TreeIter) {
+    let info = model.value(iter, COL_INFO as i32).get::<gio::FileInfo>().ok();
+    crate::tags::set_cell_dots(cell, info.as_ref(), layout_scale(layout));
+    cell.set_property("sensitive", get_value::<bool>(model, iter, COL_SENSITIVE));
+}
+
+/// Miniatura (se já carregou) ou ícone do tema, nítidos em telas HiDPI.
+fn image_data_func(layout: &gtk::CellLayout, cell: &gtk::CellRenderer, model: &gtk::TreeModel, iter: &gtk::TreeIter) {
+    let scale = layout_scale(layout);
     let thumb = model
         .value(iter, COL_THUMB as i32)
         .get::<Option<gtk::gdk_pixbuf::Pixbuf>>()
@@ -1815,5 +1887,9 @@ fn build_strip(store: &gtk::TreeStore) -> gtk::IconView {
     pixbuf.set_fixed_size(ICON_THUMB_SIZE, ICON_THUMB_SIZE);
     CellLayoutExt::pack_start(&strip, &pixbuf, false);
     CellLayoutExt::set_cell_data_func(&strip, &pixbuf, Some(Box::new(image_data_func)));
+    let dots = crate::tags::dots_renderer(false);
+    dots.set_xalign(0.5);
+    CellLayoutExt::pack_start(&strip, &dots, false);
+    CellLayoutExt::set_cell_data_func(&strip, &dots, Some(Box::new(dots_data_func)));
     strip
 }

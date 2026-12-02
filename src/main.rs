@@ -39,6 +39,7 @@ mod preview;
 mod shelf;
 mod sidebar;
 mod tab;
+mod tags;
 mod thumbnails;
 mod transition;
 mod trash;
