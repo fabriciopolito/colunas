@@ -36,6 +36,8 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Nova janela"), action: "new-window", target: None, icon: "window-new-symbolic", keywords: "" },
     Command { label: n_!("Fechar aba"), action: "close-tab", target: None, icon: "window-close-symbolic", keywords: "" },
     Command { label: n_!("Adicionar à Prateleira"), action: "add-to-shelf", target: None, icon: "list-add-symbolic", keywords: n_!("bandeja guardar juntar shelf") },
+    Command { label: n_!("Adicionar pasta aos marcadores"), action: "add-bookmark", target: None, icon: "user-bookmarks-symbolic", keywords: n_!("marcador favorito favoritos barra lateral fixar atalho bookmark") },
+    Command { label: n_!("Remover pasta dos marcadores"), action: "remove-bookmark", target: None, icon: "user-bookmarks-symbolic", keywords: n_!("marcador favorito favoritos barra lateral tirar desfixar bookmark") },
     Command { label: n_!("Prateleira"), action: "show-shelf", target: None, icon: "user-bookmarks-symbolic", keywords: n_!("mostrar ocultar painel bandeja shelf") },
     Command { label: n_!("Tocar músicas ao selecionar"), action: "autoplay", target: None, icon: "audio-x-generic-symbolic", keywords: n_!("reproducao automatica mp3 audio som player") },
     Command { label: n_!("Arquivos ocultos"), action: "show-hidden", target: None, icon: "view-reveal-symbolic", keywords: n_!("mostrar ocultar escondidos ponto") },

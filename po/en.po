@@ -2831,6 +2831,26 @@ msgid "Remover dos marcadores"
 msgstr "Remove from Bookmarks"
 
 #: src/sidebar.rs
+msgid "Não foi possível adicionar o marcador"
+msgstr "Couldn’t add the bookmark"
+
+#: src/palette.rs
+msgid "Adicionar pasta aos marcadores"
+msgstr "Add Folder to Bookmarks"
+
+#: src/palette.rs
+msgid "Remover pasta dos marcadores"
+msgstr "Remove Folder from Bookmarks"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral fixar atalho bookmark"
+msgstr "bookmark favorite favorites sidebar pin shortcut"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral tirar desfixar bookmark"
+msgstr "bookmark favorite favorites sidebar remove unpin"
+
+#: src/sidebar.rs
 msgid "Não foi possível remover o marcador"
 msgstr "Couldn’t remove the bookmark"
 

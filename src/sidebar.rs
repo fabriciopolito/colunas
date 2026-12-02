@@ -397,7 +397,15 @@ impl Sidebar {
         })
     }
 
-    fn remove_bookmark(self: &Rc<Self>, uri: &str) {
+    /// Põe a pasta nos marcadores (paleta de comandos).
+    pub fn add_folder(self: &Rc<Self>, folder: &gio::File) {
+        if !add_bookmark(&folder.uri()) {
+            util::show_error(self.parent_window().as_ref(), tr!("Não foi possível adicionar o marcador"), "");
+        }
+        self.rebuild();
+    }
+
+    pub fn remove_bookmark(self: &Rc<Self>, uri: &str) {
         if let Err(err) = edit_bookmarks(|text| without_bookmark(text, uri)) {
             util::show_error(self.parent_window().as_ref(), tr!("Não foi possível remover o marcador"), &err.to_string());
         }
@@ -505,8 +513,6 @@ impl Sidebar {
 
         // ---- Locais (fixos) ----
         self.add_header(n_!("Locais"), true);
-        let home = glib::home_dir();
-        let mut seen: Vec<PathBuf> = Vec::new();
         // Arquivos usados ultimamente (o Linux guarda essa lista: recent:///).
         self.add_location(
             "document-open-recent-symbolic",
@@ -514,24 +520,10 @@ impl Sidebar {
             gio::File::for_uri("recent:///"),
             None,
         );
-        self.add_location("user-home-symbolic", tr!("Pasta pessoal"), gio::File::for_path(&home), None);
-        seen.push(home.clone());
-
-        let specials = [
-            (glib::UserDirectory::Desktop, "user-desktop-symbolic", tr!("Área de trabalho")),
-            (glib::UserDirectory::Documents, "folder-documents-symbolic", tr!("Documentos")),
-            (glib::UserDirectory::Downloads, "folder-download-symbolic", tr!("Downloads")),
-            (glib::UserDirectory::Pictures, "folder-pictures-symbolic", tr!("Imagens")),
-            (glib::UserDirectory::Music, "folder-music-symbolic", tr!("Músicas")),
-            (glib::UserDirectory::Videos, "folder-videos-symbolic", tr!("Vídeos")),
-        ];
-        for (kind, icon, label) in specials {
-            if let Some(path) = glib::user_special_dir(kind) {
-                if path != home && path.is_dir() && !seen.contains(&path) {
-                    self.add_location(icon, label, gio::File::for_path(&path), None);
-                    seen.push(path);
-                }
-            }
+        let mut seen: Vec<PathBuf> = Vec::new();
+        for (path, icon, label) in fixed_places() {
+            self.add_location(icon, label, gio::File::for_path(&path), None);
+            seen.push(path);
         }
 
         // ---- Marcadores ----
@@ -799,6 +791,51 @@ impl Sidebar {
         let section = self.current_section.borrow().clone();
         self.rows.borrow_mut().push((row, section));
     }
+}
+
+/// Pasta pessoal e pastas especiais (Documentos, Downloads...) que
+/// existem: os itens fixos de "Locais", sem repetição.
+fn fixed_places() -> Vec<(PathBuf, &'static str, &'static str)> {
+    let home = glib::home_dir();
+    let mut places = vec![(home.clone(), "user-home-symbolic", tr!("Pasta pessoal"))];
+    let specials = [
+        (glib::UserDirectory::Desktop, "user-desktop-symbolic", tr!("Área de trabalho")),
+        (glib::UserDirectory::Documents, "folder-documents-symbolic", tr!("Documentos")),
+        (glib::UserDirectory::Downloads, "folder-download-symbolic", tr!("Downloads")),
+        (glib::UserDirectory::Pictures, "folder-pictures-symbolic", tr!("Imagens")),
+        (glib::UserDirectory::Music, "folder-music-symbolic", tr!("Músicas")),
+        (glib::UserDirectory::Videos, "folder-videos-symbolic", tr!("Vídeos")),
+    ];
+    for (kind, icon, label) in specials {
+        if let Some(path) = glib::user_special_dir(kind) {
+            if path != home && path.is_dir() && !places.iter().any(|(p, _, _)| *p == path) {
+                places.push((path, icon, label));
+            }
+        }
+    }
+    places
+}
+
+/// A pasta em relação aos marcadores (para a paleta de comandos).
+pub enum Mark {
+    /// Já está em "Locais"; não faz sentido marcar nem desmarcar.
+    Fixed,
+    /// Está nos marcadores, com esta URI no arquivo.
+    Marked(String),
+    NotMarked,
+}
+
+pub fn mark_of(folder: &gio::File) -> Mark {
+    if let Some(path) = folder.path() {
+        if fixed_places().iter().any(|(p, _, _)| *p == path) {
+            return Mark::Fixed;
+        }
+    }
+    read_bookmarks()
+        .into_iter()
+        .find(|(uri, _)| !uri.is_empty() && gio::File::for_uri(uri).equal(folder))
+        .map(|(uri, _)| Mark::Marked(uri))
+        .unwrap_or(Mark::NotMarked)
 }
 
 /// Seções recolhidas salvas. A seção "Favoritos" passou a se chamar

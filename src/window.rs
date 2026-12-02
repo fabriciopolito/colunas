@@ -855,6 +855,18 @@ impl ColunasWindow {
     // Ações
     // ------------------------------------------------------------------
 
+    /// A pasta aberta, se for uma pasta de verdade que pode virar marcador
+    /// (não vale para busca, etiqueta, Lixeira e Recentes).
+    fn bookmarkable_dir(&self) -> Option<gio::File> {
+        let tab = self.current_tab()?;
+        if tab.tag_view().is_some() {
+            return None;
+        }
+        let dir = tab.active_dir()?;
+        let scheme = dir.uri_scheme().map(|s| s.to_string()).unwrap_or_default();
+        (!matches!(scheme.as_str(), "trash" | "recent")).then_some(dir)
+    }
+
     fn add_action(&self, name: &str, f: impl Fn(&ColunasWindow) + 'static) {
         let action = gio::SimpleAction::new(name, None);
         let weak = self.me.clone();
@@ -1184,7 +1196,34 @@ impl ColunasWindow {
                 }
             }
         });
-        self.add_action("palette", |w| w.palette.show());
+        // Marcadores da barra lateral, para a pasta aberta (pela paleta).
+        self.add_action("add-bookmark", |w| {
+            if let Some(folder) = w.bookmarkable_dir() {
+                if matches!(crate::sidebar::mark_of(&folder), crate::sidebar::Mark::NotMarked) {
+                    w.sidebar.add_folder(&folder);
+                }
+            }
+        });
+        self.add_action("remove-bookmark", |w| {
+            if let Some(folder) = w.bookmarkable_dir() {
+                if let crate::sidebar::Mark::Marked(uri) = crate::sidebar::mark_of(&folder) {
+                    w.sidebar.remove_bookmark(&uri);
+                }
+            }
+        });
+        self.add_action("palette", |w| {
+            // Só aparece na paleta o comando de marcador que vale para a
+            // pasta aberta agora.
+            let mark = w.bookmarkable_dir().map(|f| crate::sidebar::mark_of(&f));
+            let set = |name: &str, on: bool| {
+                if let Some(a) = w.window.lookup_action(name).and_then(|a| a.downcast::<gio::SimpleAction>().ok()) {
+                    a.set_enabled(on);
+                }
+            };
+            set("add-bookmark", matches!(mark, Some(crate::sidebar::Mark::NotMarked)));
+            set("remove-bookmark", matches!(mark, Some(crate::sidebar::Mark::Marked(_))));
+            w.palette.show();
+        });
 
         // Idioma da interface. A troca fica para depois do menu fechar,
         // porque as janelas são refeitas.
