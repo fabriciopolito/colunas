@@ -1007,6 +1007,10 @@ pub fn new_file(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnOnc
                 log_quick(oplog::Kind::NewFile, std::slice::from_ref(&file));
                 on_done(file)
             }
+            Err(err) if admin::is_denied(&err) && local_path(&file).is_some() => {
+                let path = local_path(&file).unwrap();
+                admin::offer(parent, oplog::Kind::NewFile, admin::Reason::Same, vec![AdminOp::new("mkfile", path.clone(), path)]);
+            }
             Err(err) => util::show_error(parent.as_ref(), tr!("Não foi possível criar o arquivo"), err.message()),
         }
     });

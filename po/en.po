@@ -3019,3 +3019,7 @@ msgstr "The existing item is the very item being copied or moved, or a folder th
 #: src/file_ops.rs
 msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
 msgstr "the existing item contains what is being copied or moved; for safety, nothing was replaced"
+
+#: src/admin.rs
+msgid "Sem permissão para criar um arquivo em “{}”."
+msgstr "No permission to create a file in “{}”."

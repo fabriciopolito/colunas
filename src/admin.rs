@@ -22,10 +22,10 @@ use crate::{jobs, oplog, util};
 /// Uma operação a refazer como administrador.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdminOp {
-    /// Comando do `SCRIPT`: cp, cpf, mv, mvf, rename, ln, lnf, rm, mkdir.
+    /// Comando do `SCRIPT`: cp, cpf, mv, mvf, rename, ln, lnf, rm, mkdir, mkfile.
     pub op: &'static str,
     pub a: PathBuf,
-    /// Destino (para rm e mkdir, igual a `a`).
+    /// Destino (para rm, mkdir e mkfile, igual a `a`).
     pub b: PathBuf,
 }
 
@@ -68,6 +68,10 @@ while [ "$#" -ge 3 ]; do
     lnf) ln -s -f -T -- "$a" "$b" ;;
     rm) rm -rf -- "$a" ;;
     mkdir) mkdir -- "$a" ;;
+    mkfile)
+      # Arquivo vazio; nunca por cima de um existente (set -C: noclobber).
+      if [ -e "$a" ] || [ -L "$a" ]; then echo "colunas:existe:${a##*/}" >&2; false
+      else (set -C; : > "$a"); fi ;;
     *) echo "colunas:desconhecida:$op" >&2; false ;;
   esac && echo "OK $i"
   i=$((i+1))
@@ -110,6 +114,7 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
         (oplog::Kind::Delete, _) => tr!("Sem permissão para excluir {}.", what),
         (oplog::Kind::Rename, _) => tr!("Sem permissão para renomear {}.", what),
         (oplog::Kind::NewFolder, _) => tr!("Sem permissão para criar uma pasta em “{}”.", folder),
+        (oplog::Kind::NewFile, _) => tr!("Sem permissão para criar um arquivo em “{}”.", folder),
         _ => tr!("Sem permissão para {}.", what),
     };
     let mut secondary = String::from(tr!(
@@ -166,7 +171,7 @@ fn run(parent: Option<gtk::Window>, kind: oplog::Kind, ops: Vec<AdminOp>) {
         oplog::Kind::Link => tr!("Criando atalhos para"),
         oplog::Kind::Delete => tr!("Excluindo"),
         oplog::Kind::Rename => tr!("Renomeando"),
-        oplog::Kind::NewFolder => tr!("Criando"),
+        oplog::Kind::NewFolder | oplog::Kind::NewFile => tr!("Criando"),
         _ => tr!("Processando"),
     };
     let title = trn!("{} 1 item como administrador", "{} {} itens como administrador", n, verb, n);
@@ -289,9 +294,13 @@ mod tests {
             "rename", &p("pasta/a.txt"), &p("movido.txt"), // já existe: falha
             "ln", &p("pasta"), &p("atalho"),
             "rm", &p("nova"), &p("nova"),
+            "mkfile", &p("vazio"), &p("vazio"),
+            "mkfile", &p("movido.txt"), &p("movido.txt"), // já existe: falha, sem apagar
         ]);
-        assert_eq!(ok, vec![0, 1, 2, 3, 5, 6], "{err}");
+        assert_eq!(ok, vec![0, 1, 2, 3, 5, 6, 7], "{err}");
         assert!(err.contains("colunas:existe:b.txt") || err.contains("colunas:existe:movido.txt"), "{err}");
+        assert!(err.contains("colunas:existe:movido.txt"), "{err}");
+        assert_eq!(std::fs::read(dir.join("vazio")).unwrap(), b"");
         assert_eq!(std::fs::read_to_string(dir.join("copia/b.txt")).unwrap(), "a");
         assert_eq!(std::fs::read_to_string(dir.join("movido.txt")).unwrap(), "t");
         assert!(!tricky.exists());
