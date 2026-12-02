@@ -535,6 +535,11 @@ impl ColumnView {
         self.set_root_selecting(root, None);
     }
 
+    /// Diz se alguma coluna mostra a pasta `dir`.
+    pub fn shows(&self, dir: &gio::File) -> bool {
+        self.columns.borrow().iter().any(|c| c.dir.equal(dir))
+    }
+
     /// Pasta exibida na coluna mais à direita (a "pasta atual").
     pub fn current_dir(&self) -> Option<gio::File> {
         self.columns.borrow().last().map(|c| c.dir.clone())

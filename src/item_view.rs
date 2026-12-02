@@ -277,8 +277,24 @@ pub fn popup_context_menu(
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
-        section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+        match selection {
+            // Uma pasta: cria dentro dela, e o texto diz onde. Sem o atalho
+            // ao lado, porque Ctrl+Shift+N cria na pasta aberta.
+            [one] if one.is_dir() => {
+                let name = one.info.display_name();
+                let uri = one.file.uri().to_string().to_variant();
+                let entry = gio::MenuItem::new(Some(&tr!("Nova pasta em “{}”", name)), None);
+                entry.set_action_and_target_value(Some("win.new-folder-in"), Some(&uri));
+                section.append_item(&with_icon(entry, "folder-new-symbolic"));
+                let entry = gio::MenuItem::new(Some(&tr!("Novo arquivo em “{}”", name)), None);
+                entry.set_action_and_target_value(Some("win.new-file-in"), Some(&uri));
+                section.append_item(&with_icon(entry, "document-new-symbolic"));
+            }
+            _ => {
+                section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
+                section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+            }
+        }
         section.append_item(&item(
             &trn!("Nova pasta com seleção ({} item)", "Nova pasta com seleção ({} itens)", selection.len()),
             "win.new-folder-with-selection",

@@ -738,6 +738,22 @@ impl Tab {
         }
     }
 
+    /// Mostra e começa a renomear um item recém-criado que pode estar numa
+    /// pasta que não está na tela (ex.: "Nova pasta em “Projetos”" na Lista):
+    /// nesse caso, entra na pasta primeiro.
+    pub fn reveal_created(&self, file: &gio::File) {
+        let Some(dir) = file.parent() else { return };
+        let shown = !self.searching.get()
+            && match self.folder_view(self.mode.get()) {
+                Some(view) => view.location().is_some_and(|d| d.equal(&dir)),
+                None => self.columns.shows(&dir),
+            };
+        if !shown {
+            self.navigate_to(dir, Some(util::file_name(file)), true, false);
+        }
+        self.reveal_files(std::slice::from_ref(file), true);
+    }
+
     // ------------------------------------------------------------------
     // Busca
     // ------------------------------------------------------------------

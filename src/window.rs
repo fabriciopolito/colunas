@@ -1256,6 +1256,31 @@ impl ColunasWindow {
         });
         self.window.add_action(&open_tab);
 
+        // Nova pasta / Novo arquivo dentro da pasta clicada (o parâmetro é o
+        // endereço dela). Mostra o item criado, entrando na pasta se preciso.
+        for (name, folder) in [("new-folder-in", true), ("new-file-in", false)] {
+            let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+            let weak = self.me.clone();
+            action.connect_activate(move |_, param| {
+                let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+                let Some(this) = weak.upgrade() else { return };
+                let Some(tab) = this.current_tab() else { return };
+                let dir = gio::File::for_uri(&uri);
+                let weak = Rc::downgrade(&tab);
+                let on_done = move |created: gio::File| {
+                    if let Some(tab) = weak.upgrade() {
+                        tab.reveal_created(&created);
+                    }
+                };
+                if folder {
+                    file_ops::new_folder(this.parent(), dir, on_done);
+                } else {
+                    file_ops::new_file(this.parent(), dir, on_done);
+                }
+            });
+            self.window.add_action(&action);
+        }
+
         for (name, hide) in [("hide-items", true), ("unhide-items", false)] {
             self.add_action(name, move |w| {
                 let Some(tab) = w.current_tab() else { return };

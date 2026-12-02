@@ -3003,3 +3003,11 @@ msgstr "create empty document text touch"
 #: src/palette.rs
 msgid "endereco absoluto completo"
 msgstr "address absolute full location"
+
+#: src/item_view.rs
+msgid "Nova pasta em “{}”"
+msgstr "New Folder in “{}”"
+
+#: src/item_view.rs
+msgid "Novo arquivo em “{}”"
+msgstr "New File in “{}”"
