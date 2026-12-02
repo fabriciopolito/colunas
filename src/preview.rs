@@ -165,6 +165,11 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     let size_value = add_row(&grid, 1, tr!("Tamanho"));
     let created_value = add_row(&grid, 2, tr!("Criado em"));
     let modified_value = add_row(&grid, 3, tr!("Modificado em"));
+    // Etiquetas (com "Editar…" na linha de baixo).
+    if crate::tags_dialog::wants_row(file) {
+        let value = add_row(&grid, 4, tr!("Etiquetas"));
+        crate::tags_dialog::attach_row(&grid, 4, &value, file);
+    }
 
     // Preenche com os dados rápidos que já temos.
     let fill = {

@@ -314,6 +314,13 @@ pub fn popup_context_menu(
             separator.show();
             popup.append(&separator);
             popup.append(&row);
+            // "Etiquetas…": todas as etiquetas e criar uma nova.
+            let edit = gtk::MenuItem::with_label(tr!("Etiquetas…"));
+            edit.set_sensitive(crate::tags::why_not(selection).is_none());
+            let attach: gtk::Widget = widget.as_ref().clone();
+            edit.connect_activate(move |_| util::activate_action(&attach, "edit-tags", None));
+            edit.show();
+            popup.append(&edit);
         }
     }
     trim_left_margin(&popup);

@@ -197,6 +197,52 @@ fn save_defs(defs: &[Tag]) {
     let _ = file.save_to_file(path);
 }
 
+/// Procura uma etiqueta da lista pelo nome, sem diferenciar maiúsculas
+/// ("urgente" acha "Urgente"), para não criar quase-repetidas.
+pub fn find_similar(name: &str) -> Option<Tag> {
+    let wanted = name.to_lowercase();
+    all().into_iter().find(|t| t.name.to_lowercase() == wanted)
+}
+
+/// Cor para uma etiqueta nova: a primeira da paleta entre as menos usadas
+/// (contando também `extra`, etiquetas que ainda vão ser criadas).
+pub fn next_color(extra: &[Tag]) -> Color {
+    const PALETTE: [Color; 9] = [
+        Color::Red,
+        Color::Orange,
+        Color::Yellow,
+        Color::Green,
+        Color::Blue,
+        Color::Purple,
+        Color::Gray,
+        Color::Pink,
+        Color::Teal,
+    ];
+    let defs = all();
+    let uses = |c: Color| defs.iter().chain(extra).filter(|t| t.color == c).count();
+    PALETTE.into_iter().min_by_key(|c| uses(*c)).unwrap_or(Color::None)
+}
+
+/// Põe etiquetas novas no fim da lista do usuário e grava.
+pub fn add_defs(new: &[Tag]) {
+    if new.is_empty() {
+        return;
+    }
+    let mut defs = all();
+    for tag in new {
+        if !defs.iter().any(|t| t.name == tag.name) {
+            defs.push(tag.clone());
+        }
+    }
+    save_defs(&defs);
+    DEFS.with(|d| *d.borrow_mut() = Some(defs));
+    // As cores das bolinhas já desenhadas podem ter mudado.
+    DOTS_CACHE.with(|c| c.borrow_mut().clear());
+    for window in gtk::Window::list_toplevels() {
+        window.queue_draw();
+    }
+}
+
 /// Nome aceitável para uma etiqueta: sem vírgula (é o separador no arquivo),
 /// sem caracteres de controle e sem espaços nas pontas.
 pub fn clean_name(name: &str) -> String {
@@ -357,19 +403,22 @@ fn supported(path: &Path) -> bool {
 
 /// Explica por que estes itens não podem receber etiquetas (`None` = podem).
 pub fn why_not(items: &[Selected]) -> Option<&'static str> {
-    for item in items {
-        let Some(path) = item.file.path().filter(|_| item.file.is_native()) else {
-            return Some(tr!("Este local não aceita etiquetas"));
-        };
-        let is_link = std::fs::symlink_metadata(&path)
-            .map(|m| m.file_type().is_symlink())
-            .unwrap_or(false);
-        if is_link {
-            return Some(tr!("Atalhos não aceitam etiquetas"));
-        }
-        if !supported(&path) {
-            return Some(tr!("Este local não aceita etiquetas"));
-        }
+    items.iter().find_map(|item| why_not_file(&item.file))
+}
+
+/// O mesmo que `why_not`, para um item só.
+pub fn why_not_file(file: &gio::File) -> Option<&'static str> {
+    let Some(path) = file.path().filter(|_| file.is_native()) else {
+        return Some(tr!("Este local não aceita etiquetas"));
+    };
+    let is_link = std::fs::symlink_metadata(&path)
+        .map(|m| m.file_type().is_symlink())
+        .unwrap_or(false);
+    if is_link {
+        return Some(tr!("Atalhos não aceitam etiquetas"));
+    }
+    if !supported(&path) {
+        return Some(tr!("Este local não aceita etiquetas"));
     }
     None
 }
@@ -436,7 +485,7 @@ pub fn check_or_explain(parent: Option<&gtk::Window>, items: &[Selected]) -> boo
 }
 
 /// Aplica `edit` às etiquetas de cada item, grava e registra para desfazer.
-fn change_all(parent: Option<&gtk::Window>, items: &[Selected], edit: impl Fn(&mut Vec<String>)) {
+pub fn change_all(parent: Option<&gtk::Window>, items: &[Selected], edit: impl Fn(&mut Vec<String>)) {
     let mut changes = Vec::new();
     let mut errors = Vec::new();
     for item in items {
@@ -639,7 +688,7 @@ thread_local! {
 }
 
 /// As etiquetas na ordem da lista do usuário (as desconhecidas por último).
-fn ordered(tags: &[String]) -> Vec<(String, Color)> {
+pub fn ordered(tags: &[String]) -> Vec<(String, Color)> {
     let defs = all();
     let mut out: Vec<(usize, String, Color)> = tags
         .iter()

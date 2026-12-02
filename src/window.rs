@@ -1301,6 +1301,10 @@ impl ColunasWindow {
                 }
             });
         }
+        self.add_action("edit-tags", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            crate::tags_dialog::edit(w.parent().as_ref(), tab.selection());
+        });
         self.add_action("clear-tags", |w| {
             let Some(tab) = w.current_tab() else { return };
             let items = tab.selection();

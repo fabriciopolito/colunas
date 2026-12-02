@@ -86,6 +86,11 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     let owner = add(tr!("Dono"));
     let permissions = add(tr!("Você pode"));
     let open_with = add(tr!("Abre com"));
+    // Etiquetas (com "Editar…" na linha de baixo).
+    if crate::tags_dialog::wants_row(file) {
+        let value = add(tr!("Etiquetas"));
+        crate::tags_dialog::attach_row(&grid, row - 1, &value, file);
+    }
 
     checksums.set_no_show_all(true);
     vbox.pack_start(&checksums, false, false, 0);

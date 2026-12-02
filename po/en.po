@@ -3095,3 +3095,45 @@ msgstr "tag tags label mark color colour"
 #: src/palette.rs
 msgid "etiquetas tags cores remover limpar marcacao"
 msgstr "tags labels colors remove clear untag"
+
+#: src/item_view.rs src/palette.rs
+msgid "Etiquetas…"
+msgstr "Tags…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores marcar criar nova"
+msgstr "tags labels colors mark create new"
+
+#: src/tags_dialog.rs
+msgid "Buscar ou criar etiqueta…"
+msgstr "Search or create a tag…"
+
+#: src/tags_dialog.rs
+msgid "Criar etiqueta “{}”"
+msgstr "Create tag “{}”"
+
+#: src/tags_dialog.rs
+msgid "Digite o nome de uma etiqueta nova e aperte Enter."
+msgstr "Type the name of a new tag and press Enter."
+
+#: src/tags_dialog.rs
+msgid "Enter cria a etiqueta digitada, ou marca a única que aparecer."
+msgstr "Enter creates the typed tag, or checks the only one shown."
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de {} item"
+msgid_plural "Etiquetas de {} itens"
+msgstr[0] "Tags of {} item"
+msgstr[1] "Tags of {} items"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de “{}”"
+msgstr "Tags of “{}”"
+
+#: src/tags_dialog.rs
+msgid "Adicionar…"
+msgstr "Add…"
+
+#: src/tags_dialog.rs
+msgid "Editar…"
+msgstr "Edit…"

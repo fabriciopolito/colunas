@@ -40,6 +40,7 @@ mod shelf;
 mod sidebar;
 mod tab;
 mod tags;
+mod tags_dialog;
 mod thumbnails;
 mod transition;
 mod trash;
