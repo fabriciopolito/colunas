@@ -832,7 +832,7 @@ msgstr "Item Already Exists"
 msgid "Existente"
 msgstr "Existing"
 
-#: src/conflict.rs
+#: src/conflict.rs src/item_view.rs
 msgid "Novo"
 msgstr "New"
 
