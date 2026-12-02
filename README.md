@@ -1,6 +1,6 @@
 # Colunas - gerenciador de arquivos para Linux com navegação em colunas
 
-**Quick Look** na barra de espaço · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
+**Quick Look** na barra de espaço · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
 
 **Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
 Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
@@ -10,7 +10,7 @@ Além das colunas, ele tem visualizações em Ícones, Lista e Galeria, abas,
 painel de pré-visualização (fotos, código com cores de sintaxe, músicas),
 pré-visualização rápida com a barra de espaço, paleta de comandos,
 renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
-arquivos, comprimir/extrair e desfazer/refazer.
+arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 
 ## Capturas de tela
 
@@ -148,8 +148,12 @@ Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo.
 
 ```bash
 rm ~/.local/bin/colunas ~/.local/share/applications/colunas.desktop
-rm -r ~/.config/colunas   # opcional: apaga as preferências
+rm -r ~/.config/colunas        # opcional: apaga as preferências (e as cores das etiquetas)
+rm -r ~/.local/share/colunas   # opcional: apaga o índice de etiquetas
 ```
+
+As etiquetas continuam gravadas nos próprios arquivos (e o Dolphin continua
+mostrando).
 
 ## Atalhos e comportamentos
 
@@ -183,13 +187,16 @@ rm -r ~/.config/colunas   # opcional: apaga as preferências
 | Copiar / Recortar / Colar | Ctrl+C / Ctrl+X / Ctrl+V (compatível com o Nemo) |
 | Nova pasta | Ctrl+Shift+N |
 | Nova pasta com os itens selecionados | Ctrl+Alt+N |
-| Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z (copiar, mover, renomear, lixeira, nova pasta) |
+| Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z (copiar, mover, renomear, lixeira, nova pasta, etiquetas) |
 | Esvaziar a Lixeira | Ctrl+Shift+Delete (pede confirmação) |
 | Colocar de volta (na Lixeira) | Botão na faixa da Lixeira ou menu de contexto |
 | Duplicar | Ctrl+D (“nome cópia.txt”) |
 | Propriedades | Ctrl+I |
 | Menu de contexto | Botão direito (Abrir, Abrir com…, Renomear, Duplicar, Comprimir, Copiar, Recortar, Colar, Lixeira, Nova pasta, Abrir no terminal, Propriedades) |
 | Pôr na Prateleira | Ctrl+Shift+B, menu de contexto, ou arraste para a Prateleira |
+| Pôr/tirar etiqueta | Ctrl+Alt+1 a Ctrl+Alt+7 (as 7 primeiras etiquetas), bolinhas no menu de contexto, ou arraste para a etiqueta na barra lateral |
+| Tirar todas as etiquetas | Ctrl+Alt+0 |
+| Todas as etiquetas, criar uma nova | Menu de contexto › Etiquetas… |
 | Arrastar e soltar | Move no mesmo disco, copia para outro disco. Segure Ctrl para copiar, Shift para mover, Ctrl+Shift para criar atalho |
 
 ### Janela
@@ -309,6 +316,40 @@ diferença). Cada botão mostra o filtro escolhido em negrito. Com algum
 filtro ligado, a busca funciona mesmo sem digitar nada: por exemplo, todos
 os vídeos maiores que 1 GB. **Limpar** volta os filtros ao padrão; **✕**
 (ou Esc) fecha a busca.
+
+**Etiquetas coloridas.** Arquivos e pastas podem ter etiquetas, como
+“Urgente” ou “Projeto X”, cada uma com uma cor. Elas aparecem como bolinhas
+ao lado do nome, em todas as visualizações e nos resultados da busca.
+Começam 7 etiquetas com nomes de cores (Vermelho, Laranja…), que você pode
+renomear à vontade.
+
+- **Pôr e tirar:** clique numa bolinha no fim do menu de contexto (passando
+  o mouse aparece o nome e o atalho), use Ctrl+Alt+1 a 7, ou arraste os
+  arquivos para a etiqueta na barra lateral. Com vários itens selecionados,
+  a bolinha mostra ✓ se todos têm a etiqueta e – se só alguns têm.
+- **Etiquetas…** (menu de contexto ou paleta) mostra todas as etiquetas com
+  caixas de marcar; digite um nome novo e aperte Enter para criar uma
+  etiqueta. O painel de pré-visualização e as Propriedades mostram as
+  etiquetas do item, com o link **Editar…**.
+- **Gerenciar etiquetas** (botão **Gerenciar…** na janela Etiquetas, “Todas
+  as etiquetas…” na barra lateral ou paleta): criar, renomear, trocar a cor,
+  mudar a ordem (ela define os atalhos Ctrl+Alt+1…7) e excluir. Renomear ou
+  excluir muda também os arquivos que têm a etiqueta.
+- **Barra lateral:** a seção **Etiquetas** lista todas; um clique mostra os
+  arquivos com aquela etiqueta, de todas as pastas.
+- Pôr e tirar etiquetas entra no Ctrl+Z.
+
+As etiquetas ficam gravadas **no próprio arquivo**, no atributo estendido
+`user.xdg.tags` (o padrão do freedesktop.org, o mesmo do Dolphin do KDE). Por
+isso funcionam em qualquer distribuição, aparecem no Dolphin e vice-versa, e
+acompanham o arquivo ao mover ou copiar pelo Colunas, com `cp -a` ou com
+`rsync -X`. A cor e a ordem ficam em `~/.config/colunas/etiquetas.ini`.
+Limites: pendrives FAT/exFAT, discos NTFS, servidores de rede e atalhos não
+guardam etiquetas (a opção aparece desativada), e zip, Git e serviços de
+nuvem não as levam junto. A lista da barra lateral vem de um índice que o
+Colunas monta com as pastas que você abre e as buscas: um arquivo
+etiquetado em outro programa numa pasta que você nunca abriu no Colunas só
+aparece lá depois de abrir a pasta.
 
 **Item já existe.** Ao copiar, mover ou criar atalho num lugar que já tem
 um item com o mesmo nome, o Colunas pergunta item por item, mostrando o
