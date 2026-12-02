@@ -485,6 +485,11 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     let menu_button = gtk::MenuButton::new();
     menu_button.set_use_popover(false);
     menu_button.set_menu_model(Some(&menu));
+    // Mesma margem do menu de contexto. Ajusta a cada abertura, pois os
+    // itens são criados a partir do modelo (e mudam com Desfazer/Idioma).
+    if let Some(popup) = menu_button.popup() {
+        popup.connect_show(|m| crate::item_view::trim_left_margin(m));
+    }
     menu_button.set_image(Some(&gtk::Image::from_icon_name(
         Some("open-menu-symbolic"),
         gtk::IconSize::SmallToolbar,

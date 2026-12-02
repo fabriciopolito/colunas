@@ -86,7 +86,9 @@ fn item(label: &str, action: &str, accel: Option<&str>, icon: &str) -> gio::Menu
 }
 
 
-fn trim_left_margin(menu: &gtk::Menu) {
+/// Tira a margem esquerda que o GTK reserva para marcas de seleção.
+/// Usado no menu de contexto e no menu ≡ da barra de ferramentas.
+pub fn trim_left_margin(menu: &gtk::Menu) {
     thread_local! {
         static CSS_READY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }
@@ -101,8 +103,19 @@ fn trim_left_margin(menu: &gtk::Menu) {
             );
         }
     }
-    menu.set_reserve_toggle_size(false);
-    menu.style_context().add_class("colunas-context");
+    // Menus com marcas de seleção (como "Exibir" e "Idioma") precisam do
+    // espaço reservado; sem ele a marca fica por cima do texto.
+    let has_indicator = menu.children().iter().any(|child| {
+        child.downcast_ref::<gtk::MenuItem>().is_some_and(|i| {
+            let mut size = 0;
+            i.toggle_size_request(&mut size);
+            size > 0
+        })
+    });
+    if !has_indicator {
+        menu.set_reserve_toggle_size(false);
+        menu.style_context().add_class("colunas-context");
+    }
     // Submenus (como "Abrir com") são menus separados: ajusta cada um também.
     for child in menu.children() {
         if let Some(sub) = child
