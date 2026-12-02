@@ -2819,8 +2819,12 @@ msgid "Não foi possível ejetar “{}”"
 msgstr "Couldn’t eject “{}”"
 
 #: src/sidebar.rs
-msgid "Favoritos"
-msgstr "Favorites"
+msgid "Locais"
+msgstr "Places"
+
+#: src/sidebar.rs
+msgid "Marcadores"
+msgstr "Bookmarks"
 
 #: src/sidebar.rs
 msgid "Dispositivos"

@@ -1,5 +1,5 @@
 //! Barra lateral com o visual do Nemo:
-//! Favoritos, Dispositivos (com botão de ejetar), Lixeira e Etiquetas.
+//! Locais, Marcadores, Dispositivos (com botão de ejetar), Lixeira e Etiquetas.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -53,7 +53,7 @@ fn bookmarks_path() -> PathBuf {
 impl Sidebar {
     pub fn new() -> Rc<Self> {
         let list = gtk::ListBox::new();
-        // Single (e não Browse): permite ficar sem destaque fora dos favoritos.
+        // Single (e não Browse): permite ficar sem destaque fora dos locais.
         list.set_selection_mode(gtk::SelectionMode::Single);
         list.set_activate_on_single_click(true);
         list.style_context().add_class("sidebar");
@@ -75,7 +75,7 @@ impl Sidebar {
             on_tag: RefCell::new(None),
             rows: RefCell::new(Vec::new()),
             current_section: RefCell::new(String::new()),
-            collapsed: RefCell::new(settings::load_collapsed_sections().into_iter().collect()),
+            collapsed: RefCell::new(load_collapsed()),
             location: RefCell::new(None),
             selecting: Cell::new(false),
             me: me.clone(),
@@ -185,7 +185,7 @@ impl Sidebar {
             vm.connect_mount_changed(move |_, _| r());
         }
 
-        // Mudanças no arquivo de favoritos do GTK.
+        // Mudanças no arquivo de marcadores do GTK (o mesmo do Nemo).
         let bm_file = gio::File::for_path(bookmarks_path());
         if let Ok(monitor) = bm_file.monitor_file(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE) {
             let r = rebuild.clone();
@@ -202,7 +202,7 @@ impl Sidebar {
             *self.bookmarks_monitor.borrow_mut() = Some(monitor);
         }
 
-        // Arrastar uma pasta para a barra lateral adiciona aos favoritos;
+        // Arrastar uma pasta para a barra lateral adiciona aos marcadores;
         // arrastar itens para uma etiqueta põe a etiqueta neles.
         // (Sem DestDefaults::MOTION/HIGHLIGHT: a linha da etiqueta sob o
         // ponteiro é destacada aqui, e não a lista inteira.)
@@ -223,7 +223,7 @@ impl Sidebar {
                     ctx.drag_status(gdk::DragAction::COPY, time);
                 }
                 None => {
-                    // Favoritos: a lista inteira destacada, como antes.
+                    // Marcadores: a lista inteira destacada, como antes.
                     list.drag_unhighlight_row();
                     list.drag_highlight();
                     ctx.drag_status(ctx.suggested_action(), time);
@@ -345,8 +345,8 @@ impl Sidebar {
         self.targets.borrow_mut().clear();
         self.rows.borrow_mut().clear();
 
-        // ---- Favoritos ----
-        self.add_header(n_!("Favoritos"), true);
+        // ---- Locais (fixos) ----
+        self.add_header(n_!("Locais"), true);
         let home = glib::home_dir();
         let mut seen: Vec<PathBuf> = Vec::new();
         // Arquivos usados ultimamente (o Linux guarda essa lista: recent:///).
@@ -376,7 +376,10 @@ impl Sidebar {
             }
         }
 
-        // Favoritos do GTK (~/.config/gtk-3.0/bookmarks), os mesmos do Nemo.
+        // ---- Marcadores ----
+        // Os do GTK (~/.config/gtk-3.0/bookmarks), os mesmos do Nemo. Os que
+        // repetem um local fixo (ex.: Documentos) não aparecem de novo.
+        let mut bookmarks = Vec::new();
         for (uri, label) in read_bookmarks() {
             let file = gio::File::for_uri(&uri);
             if let Some(path) = file.path() {
@@ -386,12 +389,18 @@ impl Sidebar {
                 seen.push(path);
             }
             let label = label.unwrap_or_else(|| util::friendly_dir_name(&file));
-            let icon = if file.is_native() {
-                "folder-symbolic"
-            } else {
-                "folder-remote-symbolic"
-            };
-            self.add_location(icon, &label, file, None);
+            bookmarks.push((file, label));
+        }
+        if !bookmarks.is_empty() {
+            self.add_header(n_!("Marcadores"), false);
+            for (file, label) in bookmarks {
+                let icon = if file.is_native() {
+                    "folder-symbolic"
+                } else {
+                    "folder-remote-symbolic"
+                };
+                self.add_location(icon, &label, file, None);
+            }
         }
 
         // ---- Dispositivos ----
@@ -630,6 +639,18 @@ impl Sidebar {
     }
 }
 
+/// Seções recolhidas salvas. A seção "Favoritos" passou a se chamar
+/// "Locais": quem a tinha recolhido continua com ela recolhida.
+fn load_collapsed() -> HashSet<String> {
+    let mut collapsed: HashSet<String> = settings::load_collapsed_sections().into_iter().collect();
+    if collapsed.remove("Favoritos") {
+        collapsed.insert("Locais".to_string());
+        let list: Vec<String> = collapsed.iter().cloned().collect();
+        settings::save_collapsed_sections(&list);
+    }
+    collapsed
+}
+
 /// Ícone do tema no tamanho das linhas.
 fn icon_image(icon: &impl IsA<gio::Icon>) -> gtk::Image {
     gtk::Image::from_gicon(icon, gtk::IconSize::Menu)
@@ -651,7 +672,7 @@ fn read_bookmarks() -> Vec<(String, Option<String>)> {
         .collect()
 }
 
-/// Acrescenta uma pasta ao arquivo de favoritos do GTK. Retorna `true` se
+/// Acrescenta uma pasta ao arquivo de marcadores do GTK. Retorna `true` se
 /// adicionou (ou `false` se já existia).
 fn add_bookmark(uri: &str) -> bool {
     let path = bookmarks_path();

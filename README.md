@@ -468,7 +468,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/i18n.rs` e `po/en.po` — idiomas: tradução, datas, números e tamanhos
 - `src/window.rs` — janela, barra de ferramentas, abas, ações e atalhos
 - `src/tab.rs` — uma aba: visualizações, histórico, busca, Ctrl+L, status
-- `src/sidebar.rs` — Favoritos, Dispositivos, Lixeira
+- `src/sidebar.rs` — Locais, Marcadores, Dispositivos, Lixeira, Etiquetas
 - `src/column_view.rs` — visualização em colunas
 - `src/folder_view.rs` — visualizações Lista (com triângulos), Ícones e Galeria (e resultados da busca)
 - `src/item_view.rs` — teclas, menu de contexto e renomear (comum às visualizações)
