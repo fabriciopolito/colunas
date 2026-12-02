@@ -37,6 +37,7 @@ mod pathbar;
 mod photo_info;
 mod preview;
 mod shelf;
+mod shortcuts;
 mod sidebar;
 mod tab;
 mod tags;

@@ -87,7 +87,7 @@ fn item(label: &str, action: &str, accel: Option<&str>, icon: &str) -> gio::Menu
 
 
 /// Tira a margem esquerda que o GTK reserva para marcas de seleção.
-/// Usado no menu de contexto e no menu ≡ da barra de ferramentas.
+/// Usado no menu de contexto e nos menus da barra de menus.
 pub fn trim_left_margin(menu: &gtk::Menu) {
     thread_local! {
         static CSS_READY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

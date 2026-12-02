@@ -139,20 +139,80 @@ msgid "Ícones no menu de contexto"
 msgstr "Icons in Context Menus"
 
 #: src/window.rs
-msgid "Exibir"
-msgstr "View"
+msgid "_Arquivo"
+msgstr "_File"
 
 #: src/window.rs
-msgid "Ir"
-msgstr "Go"
+msgid "_Editar"
+msgstr "_Edit"
+
+#: src/window.rs
+msgid "E_xibir"
+msgstr "_View"
+
+#: src/window.rs
+msgid "_Ir"
+msgstr "_Go"
+
+#: src/window.rs
+msgid "_Ferramentas"
+msgstr "_Tools"
+
+#: src/window.rs
+msgid "Aj_uda"
+msgstr "_Help"
+
+#: src/window.rs
+msgid "Voltar"
+msgstr "Back"
+
+#: src/window.rs
+msgid "Avançar"
+msgstr "Forward"
 
 #: src/window.rs
 msgid "Idioma"
 msgstr "Language"
 
-#: src/window.rs
-msgid "Menu"
-msgstr "Menu"
+#: src/window.rs src/shortcuts.rs
+msgid "Atalhos de teclado"
+msgstr "Keyboard Shortcuts"
+
+#: src/shortcuts.rs
+msgid "Janelas e abas"
+msgstr "Windows and tabs"
+
+#: src/shortcuts.rs
+msgid "Navegação"
+msgstr "Navigation"
+
+#: src/shortcuts.rs
+msgid "Arquivos"
+msgstr "Files"
+
+#: src/shortcuts.rs
+msgid "Exibição"
+msgstr "View"
+
+#: src/shortcuts.rs
+msgid "Ajuda"
+msgstr "Help"
+
+#: src/shortcuts.rs
+msgid "Próxima aba"
+msgstr "Next tab"
+
+#: src/shortcuts.rs
+msgid "Aba anterior"
+msgstr "Previous tab"
+
+#: src/shortcuts.rs
+msgid "Pré-visualização rápida"
+msgstr "Quick Look"
+
+#: src/shortcuts.rs
+msgid "Pôr ou tirar as etiquetas 1 a 7"
+msgstr "Add or remove tags 1 to 7"
 
 #: src/window.rs src/jobs.rs src/palette.rs
 msgid "Operações de arquivo"

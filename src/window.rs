@@ -67,6 +67,7 @@ pub fn set_accels(app: &gtk::Application) {
         ("win.show-shelf", &["<Control><Alt>b"]),
         ("win.add-to-shelf", &["<Control><Shift>b"]),
         ("win.clear-tags", &["<Control><Alt>0", "<Control><Alt>KP_0"]),
+        ("win.shortcuts", &["<Control>question", "<Control>F1"]),
     ];
     for (action, keys) in accels {
         app.set_accels_for_action(action, keys);
@@ -227,7 +228,7 @@ pub fn build_with_tabs(
     body.pack_start(&paned, true, true, 0);
     body.pack_start(&shelf_panel.widget, false, false, 0);
 
-    let (toolbar, search_entry, undo_section) = build_toolbar();
+    let (toolbar, search_entry, undo_section, menubar) = build_toolbar();
     let outer = gtk::Box::new(gtk::Orientation::Vertical, 0);
     outer.pack_start(&toolbar, false, false, 0);
     outer.pack_start(&body, true, true, 0);
@@ -317,6 +318,7 @@ pub fn build_with_tabs(
         }
     });
     this.setup_undo(undo_section);
+    this.setup_menubar(&menubar);
 
     window.show_all();
     this.sidebar.widget.set_visible(prefs.show_sidebar);
@@ -341,7 +343,7 @@ pub fn build_with_tabs(
     window
 }
 
-/// Barra de ferramentas: [◀][▶] ........ [Ícones|Lista|Colunas] [Buscar] [≡]
+/// Barra de ferramentas: [◀][▶] Arquivo Editar Exibir… ........ [Ícones|Lista|Colunas] [Buscar]
 /// Largura do campo Buscar (em caracteres): normal e quando está em uso.
 const SEARCH_NARROW: i32 = 22;
 const SEARCH_WIDE: i32 = 40;
@@ -374,7 +376,7 @@ fn animate_width(entry: &gtk::SearchEntry, target: i32) {
     });
 }
 
-fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
+fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu, gtk::MenuBar) {
     let toolbar = gtk::Toolbar::new();
     toolbar.style_context().add_class("primary-toolbar");
     toolbar.set_icon_size(gtk::IconSize::SmallToolbar);
@@ -393,6 +395,17 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     }
     let item = gtk::ToolItem::new();
     item.add(&nav);
+    toolbar.insert(&item, -1);
+
+    // Barra de menus, ao lado de Voltar/Avançar.
+    let (menubar_model, undo_section) = build_menubar_model();
+    install_menubar_css();
+    let menubar = gtk::MenuBar::from_model(&menubar_model);
+    menubar.style_context().add_class("colunas-menubar");
+    menubar.set_valign(gtk::Align::Center);
+    menubar.set_margin_start(6);
+    let item = gtk::ToolItem::new();
+    item.add(&menubar);
     toolbar.insert(&item, -1);
 
     let spacer = gtk::SeparatorToolItem::new();
@@ -444,30 +457,97 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     item.add(&search_entry);
     toolbar.insert(&item, -1);
 
-    // Menu
-    let menu = gio::Menu::new();
+    (toolbar, search_entry, undo_section, menubar)
+}
+
+/// Seção de menu com os itens dados: (rótulo, ação, atalho só para mostrar).
+/// O atalho só é dado aqui quando a tecla é tratada dentro das listas (Ctrl+C,
+/// Delete...); os atalhos da janela aparecem sozinhos. `Some("")` esconde o
+/// atalho.
+fn menu_section(items: &[(&str, &str, Option<&str>)]) -> gio::Menu {
     let section = gio::Menu::new();
-    section.append(Some(tr!("Nova janela")), Some("win.new-window"));
-    section.append(Some(tr!("Nova aba")), Some("win.new-tab"));
-    section.append(Some(tr!("Nova pasta")), Some("win.new-folder"));
-    section.append(Some(tr!("Nova pasta com seleção")), Some("win.new-folder-with-selection"));
-    menu.append_section(None, &section);
-    // Desfazer/Refazer: os rótulos mudam ("Desfazer Renomear"...).
+    for (label, action, accel) in items {
+        let item = gio::MenuItem::new(Some(label), Some(action));
+        if let Some(accel) = accel {
+            item.set_attribute_value("accel", Some(&accel.to_variant()));
+        }
+        section.append_item(&item);
+    }
+    section
+}
+
+/// Barra de menus em texto (Arquivo, Editar, Exibir...), como a do Nemo.
+/// Devolve o modelo e a seção de Desfazer/Refazer, cujos rótulos mudam
+/// ("Desfazer Renomear"...).
+fn build_menubar_model() -> (gio::Menu, gio::Menu) {
+    let bar = gio::Menu::new();
+
+    // Arquivo
+    let file_menu = gio::Menu::new();
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Nova janela"), "win.new-window", None),
+        (tr!("Nova aba"), "win.new-tab", None),
+    ]));
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Nova pasta"), "win.new-folder", None),
+        (tr!("Novo arquivo"), "win.new-file", None),
+        (tr!("Nova pasta com seleção"), "win.new-folder-with-selection", None),
+    ]));
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Abrir"), "win.open", None),
+        (tr!("Abrir no terminal"), "win.open-terminal", None),
+        (tr!("Conectar a servidor…"), "win.connect-server", None),
+    ]));
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Propriedades"), "win.properties", None),
+    ]));
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Esvaziar Lixeira…"), "win.empty-trash", None),
+    ]));
+    file_menu.append_section(None, &menu_section(&[
+        (tr!("Fechar aba"), "win.close-tab", None),
+    ]));
+    bar.append_submenu(Some(tr!("_Arquivo")), &file_menu);
+
+    // Editar
+    let edit_menu = gio::Menu::new();
     let undo_section = gio::Menu::new();
-    menu.append_section(None, &undo_section);
-    let go_menu = gio::Menu::new();
-    let places = gio::Menu::new();
-    places.append(Some(tr!("Pasta pessoal")), Some("win.go-home"));
-    places.append(Some(tr!("Documentos")), Some("win.go-documents"));
-    places.append(Some(tr!("Downloads")), Some("win.go-downloads"));
-    places.append(Some(tr!("Área de trabalho")), Some("win.go-desktop"));
-    go_menu.append_section(None, &places);
-    let more = gio::Menu::new();
-    more.append(Some(tr!("Paleta de comandos…")), Some("win.palette"));
-    more.append(Some(tr!("Ir para pasta…")), Some("win.go-to-folder"));
-    more.append(Some(tr!("Conectar a servidor…")), Some("win.connect-server"));
-    more.append(Some(tr!("Buscar")), Some("win.find"));
-    go_menu.append_section(None, &more);
+    edit_menu.append_section(None, &undo_section);
+    edit_menu.append_section(None, &menu_section(&[
+        (tr!("Recortar"), "win.cut", Some("<Control>x")),
+        (tr!("Copiar"), "win.copy", Some("<Control>c")),
+        (tr!("Colar"), "win.paste", Some("<Control>v")),
+    ]));
+    edit_menu.append_section(None, &menu_section(&[
+        (tr!("Duplicar"), "win.duplicate", None),
+        (tr!("Renomear…"), "win.rename", Some("Return")),
+        (tr!("Copiar caminho"), "win.copy-path", None),
+    ]));
+    edit_menu.append_section(None, &menu_section(&[
+        (tr!("Mover para a lixeira"), "win.trash", Some("Delete")),
+        (tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete")),
+    ]));
+    let tags_menu = menu_section(&[
+        (tr!("Etiquetas…"), "win.edit-tags", None),
+        (tr!("Tirar todas as etiquetas"), "win.clear-tags", None),
+    ]);
+    tags_menu.append_section(None, &menu_section(&[
+        (tr!("Gerenciar etiquetas…"), "win.manage-tags", None),
+    ]));
+    let section = menu_section(&[(tr!("Adicionar à Prateleira"), "win.add-to-shelf", None)]);
+    section.append_submenu(Some(tr!("Etiquetas")), &tags_menu);
+    edit_menu.append_section(None, &section);
+    // Idioma da interface (os nomes dos idiomas não se traduzem).
+    let language_menu = gio::Menu::new();
+    for lang in crate::i18n::Lang::ALL {
+        language_menu.append(Some(lang.native_name()), Some(&format!("win.language::{}", lang.code())));
+    }
+    let section = gio::Menu::new();
+    section.append_submenu(Some(tr!("Idioma")), &language_menu);
+    edit_menu.append_section(None, &section);
+    bar.append_submenu(Some(tr!("_Editar")), &edit_menu);
+
+    // Exibir
     let view_menu = gio::Menu::new();
     let view_section = gio::Menu::new();
     view_section.append(Some(tr!("Como ícones")), Some("win.view-mode::icons"));
@@ -488,46 +568,72 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu) {
     options_section.append(Some(tr!("Calcular tamanho das pastas")), Some("win.folder-sizes"));
     options_section.append(Some(tr!("Ícones no menu de contexto")), Some("win.menu-icons"));
     view_menu.append_section(None, &options_section);
+    bar.append_submenu(Some(tr!("E_xibir")), &view_menu);
+
+    // Ir
+    let go_menu = gio::Menu::new();
+    go_menu.append_section(None, &menu_section(&[
+        (tr!("Voltar"), "win.back", None),
+        (tr!("Avançar"), "win.forward", None),
+    ]));
+    go_menu.append_section(None, &menu_section(&[
+        (tr!("Pasta pessoal"), "win.go-home", None),
+        (tr!("Documentos"), "win.go-documents", None),
+        (tr!("Downloads"), "win.go-downloads", None),
+        (tr!("Área de trabalho"), "win.go-desktop", None),
+    ]));
     let section = gio::Menu::new();
-    section.append_submenu(Some(tr!("Exibir")), &view_menu);
-    section.append_submenu(Some(tr!("Ir")), &go_menu);
-    // Idioma da interface (os nomes dos idiomas não se traduzem).
-    let language_menu = gio::Menu::new();
-    for lang in crate::i18n::Lang::ALL {
-        language_menu.append(Some(lang.native_name()), Some(&format!("win.language::{}", lang.code())));
+    for (label, uri) in [(tr!("Recentes"), "recent:///"), (tr!("Lixeira"), "trash:///")] {
+        let item = gio::MenuItem::new(Some(label), None);
+        item.set_action_and_target_value(Some("win.go-to-uri"), Some(&uri.to_variant()));
+        section.append_item(&item);
     }
-    section.append_submenu(Some(tr!("Idioma")), &language_menu);
-    menu.append_section(None, &section);
+    go_menu.append_section(None, &section);
+    go_menu.append_section(None, &menu_section(&[
+        (tr!("Ir para pasta…"), "win.go-to-folder", None),
+        (tr!("Buscar"), "win.find", None),
+        (tr!("Paleta de comandos…"), "win.palette", None),
+    ]));
+    bar.append_submenu(Some(tr!("_Ir")), &go_menu);
 
-    let menu_button = gtk::MenuButton::new();
-    menu_button.set_use_popover(false);
-    menu_button.set_menu_model(Some(&menu));
-    // Mesma margem do menu de contexto. Ajusta a cada abertura, pois os
-    // itens são criados a partir do modelo (e mudam com Desfazer/Idioma).
-    if let Some(popup) = menu_button.popup() {
-        popup.connect_show(|m| crate::item_view::trim_left_margin(m));
+    // Ferramentas
+    let tools_menu = gio::Menu::new();
+    tools_menu.append_section(None, &menu_section(&[
+        (tr!("Comparar pastas…"), "win.compare-folders", None),
+        (tr!("Comparar arquivos…"), "win.compare-files", None),
+        (tr!("Achar arquivos duplicados…"), "win.find-duplicates", None),
+    ]));
+    tools_menu.append_section(None, &menu_section(&[
+        (tr!("Operações de arquivo"), "win.show-operations", None),
+        (tr!("Histórico de operações"), "win.show-history", None),
+    ]));
+    bar.append_submenu(Some(tr!("_Ferramentas")), &tools_menu);
+
+    // Ajuda
+    // Atalho vazio: não mostra "Ctrl+?" ao lado (o atalho continua valendo).
+    let help_menu = menu_section(&[(tr!("Atalhos de teclado"), "win.shortcuts", Some(""))]);
+    help_menu.append_section(None, &menu_section(&[(tr!("Sobre o Colunas"), "win.about", None)]));
+    bar.append_submenu(Some(tr!("Aj_uda")), &help_menu);
+
+    (bar, undo_section)
+}
+
+/// Deixa a barra de menus sem fundo nem borda, para ela se misturar à barra
+/// de ferramentas.
+fn install_menubar_css() {
+    thread_local! {
+        static CSS_READY: Cell<bool> = const { Cell::new(false) };
     }
-    menu_button.set_image(Some(&gtk::Image::from_icon_name(
-        Some("open-menu-symbolic"),
-        gtk::IconSize::SmallToolbar,
-    )));
-    menu_button.set_tooltip_text(Some(tr!("Menu")));
-    menu_button.set_margin_start(6);
-    let item = gtk::ToolItem::new();
-    item.add(&menu_button);
-    toolbar.insert(&item, -1);
-
-    let section = gio::Menu::new();
-    section.append(Some(tr!("Operações de arquivo")), Some("win.show-operations"));
-    section.append(Some(tr!("Histórico de operações")), Some("win.show-history"));
-    section.append(Some(tr!("Esvaziar Lixeira…")), Some("win.empty-trash"));
-    menu.append_section(None, &section);
-    // "Sobre" sempre por último no menu.
-    let about_section = gio::Menu::new();
-    about_section.append(Some(tr!("Sobre o Colunas")), Some("win.about"));
-    menu.append_section(None, &about_section);
-
-    (toolbar, search_entry, undo_section)
+    if CSS_READY.with(|r| r.replace(true)) {
+        return;
+    }
+    let provider = gtk::CssProvider::new();
+    let _ = provider.load_from_data(
+        b"menubar.colunas-menubar { background: none; border: none; box-shadow: none; padding: 0; }",
+    );
+    if let Some(screen) = gtk::gdk::Screen::default() {
+        gtk::StyleContext::add_provider_for_screen(&screen, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
 }
 
 impl ColunasWindow {
@@ -865,6 +971,34 @@ impl ColunasWindow {
         let dir = tab.active_dir()?;
         let scheme = dir.uri_scheme().map(|s| s.to_string()).unwrap_or_default();
         (!matches!(scheme.as_str(), "trash" | "recent")).then_some(dir)
+    }
+
+    /// Liga só a ação de marcador que vale para a pasta aberta agora
+    /// ("Adicionar" se ela não está nos marcadores, "Remover" se está).
+    fn sync_bookmark_actions(&self) {
+        let mark = self.bookmarkable_dir().map(|f| crate::sidebar::mark_of(&f));
+        let set = |name: &str, on: bool| {
+            if let Some(a) = self.window.lookup_action(name).and_then(|a| a.downcast::<gio::SimpleAction>().ok()) {
+                a.set_enabled(on);
+            }
+        };
+        set("add-bookmark", matches!(mark, Some(crate::sidebar::Mark::NotMarked)));
+        set("remove-bookmark", matches!(mark, Some(crate::sidebar::Mark::Marked(_))));
+    }
+
+    /// A cada vez que um menu da barra de menus abre, aplica a mesma margem
+    /// do menu de contexto (os itens são recriados a partir do modelo e
+    /// mudam com Desfazer/Idioma).
+    fn setup_menubar(&self, menubar: &gtk::MenuBar) {
+        for child in menubar.children() {
+            if let Some(menu) = child
+                .downcast_ref::<gtk::MenuItem>()
+                .and_then(|i| i.submenu())
+                .and_then(|s| s.downcast::<gtk::Menu>().ok())
+            {
+                menu.connect_show(|m| crate::item_view::trim_left_margin(m));
+            }
+        }
     }
 
     fn add_action(&self, name: &str, f: impl Fn(&ColunasWindow) + 'static) {
@@ -1214,14 +1348,7 @@ impl ColunasWindow {
         self.add_action("palette", |w| {
             // Só aparece na paleta o comando de marcador que vale para a
             // pasta aberta agora.
-            let mark = w.bookmarkable_dir().map(|f| crate::sidebar::mark_of(&f));
-            let set = |name: &str, on: bool| {
-                if let Some(a) = w.window.lookup_action(name).and_then(|a| a.downcast::<gio::SimpleAction>().ok()) {
-                    a.set_enabled(on);
-                }
-            };
-            set("add-bookmark", matches!(mark, Some(crate::sidebar::Mark::NotMarked)));
-            set("remove-bookmark", matches!(mark, Some(crate::sidebar::Mark::Marked(_))));
+            w.sync_bookmark_actions();
             w.palette.show();
         });
 
@@ -1406,6 +1533,7 @@ impl ColunasWindow {
             }
         });
         self.add_action("about", |w| crate::about::show(w.window.upcast_ref()));
+        self.add_action("shortcuts", |w| crate::shortcuts::show(w.window.upcast_ref()));
         self.add_action("quicklook", |w| w.toggle_quicklook());
         self.add_action("find", |w| {
             w.search_entry.grab_focus();
