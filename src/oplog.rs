@@ -33,9 +33,10 @@ pub enum Kind {
     Extract,
     Rename,
     NewFolder,
+    NewFile,
 }
 
-const KINDS: [(Kind, &str, &str); 11] = [
+const KINDS: [(Kind, &str, &str); 12] = [
     (Kind::Copy, "copiar", "edit-copy-symbolic"),
     (Kind::Move, "mover", "go-jump-symbolic"),
     (Kind::Link, "atalho", "insert-link-symbolic"),
@@ -47,6 +48,7 @@ const KINDS: [(Kind, &str, &str); 11] = [
     (Kind::Extract, "extrair", "document-open-symbolic"),
     (Kind::Rename, "renomear", "document-edit-symbolic"),
     (Kind::NewFolder, "nova-pasta", "folder-new-symbolic"),
+    (Kind::NewFile, "novo-arquivo", "document-new-symbolic"),
 ];
 
 impl Kind {
@@ -195,6 +197,7 @@ fn describe(kind: Kind, items: &[gio::File]) -> Option<String> {
         Kind::Rename if one => tr!("Renomeado para “{}”", name),
         Kind::Rename => tr!("{} itens renomeados em “{}”", n, folder),
         Kind::NewFolder => tr!("Pasta “{}” criada em “{}”", name, folder),
+        Kind::NewFile => tr!("Arquivo “{}” criado em “{}”", name, folder),
         Kind::EmptyTrash => unreachable!(),
     })
 }

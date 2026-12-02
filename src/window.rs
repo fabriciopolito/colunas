@@ -1003,6 +1003,16 @@ impl ColunasWindow {
                 }
             });
         });
+        self.add_action("new-file", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let Some(dir) = tab.active_dir() else { return };
+            let weak = Rc::downgrade(&tab);
+            file_ops::new_file(w.parent(), dir, move |file| {
+                if let Some(tab) = weak.upgrade() {
+                    tab.reveal_files(&[file], true);
+                }
+            });
+        });
         self.add_action("compress", |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();

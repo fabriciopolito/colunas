@@ -155,6 +155,7 @@ pub fn popup_context_menu(
     } else if selection.is_empty() {
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
+        section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
         menu.append_section(None, &section);
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
@@ -274,6 +275,7 @@ pub fn popup_context_menu(
 
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
+        section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
         section.append_item(&item(
             &trn!("Nova pasta com seleção ({} item)", "Nova pasta com seleção ({} itens)", selection.len()),
             "win.new-folder-with-selection",

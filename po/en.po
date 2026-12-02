@@ -2967,3 +2967,27 @@ msgstr "regex (search and batch rename)"
 #: src/about.rs
 msgid "Tradução para o inglês"
 msgstr "English translation"
+
+#: src/item_view.rs
+msgid "Novo arquivo"
+msgstr "New File"
+
+#: src/file_ops.rs
+msgid "arquivo sem título"
+msgstr "untitled file"
+
+#: src/file_ops.rs
+msgid "arquivo sem título {}"
+msgstr "untitled file {}"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar o arquivo"
+msgstr "Could not create the file"
+
+#: src/oplog.rs
+msgid "Arquivo “{}” criado em “{}”"
+msgstr "File “{}” created in “{}”"
+
+#: src/palette.rs
+msgid "criar documento vazio texto"
+msgstr "create empty document text touch"

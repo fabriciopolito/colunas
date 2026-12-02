@@ -978,6 +978,23 @@ pub fn new_folder(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnO
     });
 }
 
+/// Cria um arquivo vazio "arquivo sem título" (ou "arquivo sem título 2"...).
+/// Desfazer manda o arquivo para a Lixeira; refazer tira de lá.
+pub fn new_file(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnOnce(gio::File) + 'static) {
+    let file = util::unique_child(&dir, tr!("arquivo sem título"), |n| tr!("arquivo sem título {}", n));
+    glib::MainContext::default().spawn_local(async move {
+        match file.create_future(gio::FileCreateFlags::NONE, glib::Priority::DEFAULT).await {
+            Ok(stream) => {
+                let _ = stream.close_future(glib::Priority::DEFAULT).await;
+                undo::record(Op::Created { label: n_!("Novo arquivo"), files: vec![file.clone()] });
+                log_quick(oplog::Kind::NewFile, std::slice::from_ref(&file));
+                on_done(file)
+            }
+            Err(err) => util::show_error(parent.as_ref(), tr!("Não foi possível criar o arquivo"), err.message()),
+        }
+    });
+}
+
 /// Comprime em .zip (formato padrão, com nomes em UTF-8, que abre em
 /// qualquer sistema). Um item: "nome.zip"; vários: "Arquivo.zip".
 pub fn compress(
