@@ -70,6 +70,7 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Operações de arquivo"), action: "show-operations", target: None, icon: "emblem-synchronizing-symbolic", keywords: n_!("fila progresso copias pausar velocidade transferencias") },
     Command { label: n_!("Histórico de operações"), action: "show-history", target: None, icon: "document-open-recent-symbolic", keywords: n_!("log registro historico operacoes copias feito") },
     Command { label: n_!("Etiquetas…"), action: "edit-tags", target: None, icon: "tag-symbolic", keywords: n_!("etiquetas tags cores marcar criar nova") },
+    Command { label: n_!("Gerenciar etiquetas…"), action: "manage-tags", target: None, icon: "preferences-system-symbolic", keywords: n_!("etiquetas tags cores renomear excluir ordem atalhos criar") },
     Command { label: n_!("Tirar todas as etiquetas"), action: "clear-tags", target: None, icon: "edit-clear-symbolic", keywords: n_!("etiquetas tags cores remover limpar marcacao") },
     Command { label: n_!("Propriedades"), action: "properties", target: None, icon: "document-properties-symbolic", keywords: n_!("informacoes detalhes permissoes") },
     Command { label: n_!("Desfazer"), action: "undo", target: None, icon: "edit-undo-symbolic", keywords: n_!("voltar") },

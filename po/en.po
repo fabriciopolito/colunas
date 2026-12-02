@@ -3137,3 +3137,101 @@ msgstr "Add…"
 #: src/tags_dialog.rs
 msgid "Editar…"
 msgstr "Edit…"
+
+#: src/palette.rs src/tags_manage.rs
+msgid "Gerenciar etiquetas…"
+msgstr "Manage Tags…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores renomear excluir ordem atalhos criar"
+msgstr "tags labels colors rename delete order shortcuts create"
+
+#: src/tags.rs
+msgid "Rosa"
+msgstr "Pink"
+
+#: src/tags.rs
+msgid "Turquesa"
+msgstr "Teal"
+
+#: src/tags.rs
+msgid "Sem cor"
+msgstr "No color"
+
+#: src/tags_dialog.rs
+msgid "Gerenciar…"
+msgstr "Manage…"
+
+#: src/tags_dialog.rs
+msgid "Renomear, trocar a cor, mudar a ordem ou excluir etiquetas"
+msgstr "Rename, recolor, reorder or delete tags"
+
+#: src/tags_dialog.rs
+msgid "Aplique ou cancele as mudanças antes de gerenciar as etiquetas"
+msgstr "Apply or cancel your changes before managing tags"
+
+#: src/tags_manage.rs
+msgid "Gerenciar etiquetas"
+msgstr "Manage Tags"
+
+#: src/tags_manage.rs
+msgid "A ordem define os atalhos: as 7 primeiras usam Ctrl+Alt+1 a 7. Renomear ou excluir uma etiqueta muda também os itens que a têm."
+msgstr "The order sets the shortcuts: the first 7 use Ctrl+Alt+1 to 7. Renaming or deleting a tag also changes the items that have it."
+
+#: src/tags_manage.rs
+msgid "Achadas em arquivos, fora da lista"
+msgstr "Found on files, not in the list"
+
+#: src/tags_manage.rs
+msgid "Nova etiqueta"
+msgstr "New tag"
+
+#: src/tags_manage.rs
+msgid "Excluir etiqueta… (Delete)"
+msgstr "Delete tag… (Delete)"
+
+#: src/tags_manage.rs
+msgid "Renomear (F2)"
+msgstr "Rename (F2)"
+
+#: src/tags_manage.rs
+msgid "Subir (Alt+↑)"
+msgstr "Move up (Alt+↑)"
+
+#: src/tags_manage.rs
+msgid "Descer (Alt+↓)"
+msgstr "Move down (Alt+↓)"
+
+#: src/tags_manage.rs
+msgid "Mudar a cor"
+msgstr "Change color"
+
+#: src/tags_manage.rs
+msgid "Pôr na lista"
+msgstr "Add to list"
+
+#: src/tags_manage.rs
+msgid "Juntar “{}” com “{}”?"
+msgstr "Merge “{}” into “{}”?"
+
+#: src/tags_manage.rs
+msgid "Juntar"
+msgstr "Merge"
+
+#: src/tags_manage.rs
+msgid "Já existe uma etiqueta “{}”. A etiqueta “{}” sai da lista, e os itens que a têm ficam com “{}”."
+msgstr "A tag “{}” already exists. The tag “{}” leaves the list, and the items that have it get “{}”."
+
+#: src/tags_manage.rs
+msgid "Excluir a etiqueta “{}”?"
+msgstr "Delete the tag “{}”?"
+
+#: src/tags_manage.rs
+msgid "Ela será tirada de {} item conhecido. Não dá para desfazer."
+msgid_plural "Ela será tirada de {} itens conhecidos. Não dá para desfazer."
+msgstr[0] "It will be removed from {} known item. This can’t be undone."
+msgstr[1] "It will be removed from {} known items. This can’t be undone."
+
+#: src/tags_manage.rs
+msgid "Nenhum item conhecido tem esta etiqueta."
+msgstr "No known item has this tag."

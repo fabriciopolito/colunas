@@ -1305,6 +1305,7 @@ impl ColunasWindow {
             let Some(tab) = w.current_tab() else { return };
             crate::tags_dialog::edit(w.parent().as_ref(), tab.selection());
         });
+        self.add_action("manage-tags", |w| crate::tags_manage::show(w.parent().as_ref()));
         self.add_action("clear-tags", |w| {
             let Some(tab) = w.current_tab() else { return };
             let items = tab.selection();

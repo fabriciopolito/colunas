@@ -97,6 +97,36 @@ impl Color {
         }
     }
 
+    /// Todas, na ordem em que aparecem para escolher.
+    pub const ALL: [Color; 10] = [
+        Color::Red,
+        Color::Orange,
+        Color::Yellow,
+        Color::Green,
+        Color::Blue,
+        Color::Purple,
+        Color::Pink,
+        Color::Teal,
+        Color::Gray,
+        Color::None,
+    ];
+
+    /// Nome da cor, para a dica ao escolher.
+    pub fn label(self) -> &'static str {
+        match self {
+            Color::Red => tr!("Vermelho"),
+            Color::Orange => tr!("Laranja"),
+            Color::Yellow => tr!("Amarelo"),
+            Color::Green => tr!("Verde"),
+            Color::Blue => tr!("Azul"),
+            Color::Purple => tr!("Roxo"),
+            Color::Gray => tr!("Cinza"),
+            Color::Pink => tr!("Rosa"),
+            Color::Teal => tr!("Turquesa"),
+            Color::None => tr!("Sem cor"),
+        }
+    }
+
     /// Cor em RGB (0 a 1), ou `None` para "sem cor".
     pub fn rgb(self) -> Option<(f64, f64, f64)> {
         let hex: u32 = match self {
@@ -234,6 +264,11 @@ pub fn add_defs(new: &[Tag]) {
             defs.push(tag.clone());
         }
     }
+    set_defs(defs);
+}
+
+/// Troca a lista do usuário (nomes, cores e ordem), grava e redesenha.
+pub fn set_defs(defs: Vec<Tag>) {
     save_defs(&defs);
     DEFS.with(|d| *d.borrow_mut() = Some(defs));
     // As cores das bolinhas já desenhadas podem ter mudado.
@@ -672,6 +707,101 @@ pub fn index_reconcile(dir: &Path, tagged: Vec<(String, Vec<String>)>) {
     if changed {
         schedule_index_save();
     }
+}
+
+/// Quantos itens conhecidos (no índice) têm cada etiqueta.
+pub fn index_counts() -> HashMap<String, usize> {
+    with_index(|index| {
+        let mut counts = HashMap::new();
+        for tags in index.values() {
+            for name in tags {
+                *counts.entry(name.clone()).or_insert(0) += 1;
+            }
+        }
+        counts
+    })
+}
+
+/// Troca o nome de uma etiqueta em todos os itens conhecidos (os do índice).
+/// Se o item já tinha `new`, as duas viram uma só. Devolve os erros.
+pub fn rename_everywhere(old: &str, new: &str) -> Vec<String> {
+    rewrite_everywhere(old, |tags| {
+        let had_new = tags.iter().any(|t| t == new);
+        if had_new {
+            tags.retain(|t| t != old);
+        } else {
+            for t in tags.iter_mut() {
+                if t == old {
+                    *t = new.to_string();
+                }
+            }
+        }
+    })
+}
+
+/// Tira uma etiqueta de todos os itens conhecidos. Devolve os erros.
+pub fn remove_everywhere(name: &str) -> Vec<String> {
+    rewrite_everywhere(name, |tags| tags.retain(|t| t != name))
+}
+
+/// Aplica `edit` nos itens do índice que têm a etiqueta `name`, conferindo
+/// no disco (o índice pode estar atrasado). Itens que não existem mais
+/// saem do índice.
+fn rewrite_everywhere(name: &str, edit: impl Fn(&mut Vec<String>)) -> Vec<String> {
+    let paths: Vec<PathBuf> = with_index(|index| {
+        index
+            .iter()
+            .filter(|(_, tags)| tags.iter().any(|t| t == name))
+            .map(|(path, _)| path.clone())
+            .collect()
+    });
+    let mut changed = Vec::new();
+    let mut errors = Vec::new();
+    for path in paths {
+        let before = match read(&path) {
+            Ok(tags) => tags,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                index_note(&path, &[]);
+                continue;
+            }
+            Err(err) => {
+                errors.push(format!("{}: {}", path.display(), error_text(&err)));
+                continue;
+            }
+        };
+        let mut after = before.clone();
+        edit(&mut after);
+        if after == before {
+            index_note(&path, &before);
+            continue;
+        }
+        match write(&path, &after) {
+            Ok(()) => {
+                index_note(&path, &after);
+                changed.push((gio::File::for_path(&path), after));
+            }
+            Err(err) => errors.push(format!("{}: {}", path.display(), error_text(&err))),
+        }
+    }
+    notify(&changed);
+    errors
+}
+
+/// Etiquetas achadas nos itens conhecidos que não estão na lista do usuário
+/// (vindas do Dolphin ou de outro computador), em ordem alfabética.
+pub fn unknown_names() -> Vec<String> {
+    let defs = all();
+    let mut names: Vec<String> = index_counts()
+        .into_keys()
+        .filter(|n| !defs.iter().any(|t| &t.name == n))
+        .collect();
+    names.sort_by(|a, b| util::natural_cmp(a, b));
+    names
+}
+
+/// Mostra os erros de uma operação em vários itens (no máximo 5 linhas).
+pub fn report_errors(parent: Option<&gtk::Window>, errors: &[String]) {
+    show_errors(parent, errors);
 }
 
 // ----------------------------------------------------------------------

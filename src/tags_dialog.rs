@@ -66,6 +66,8 @@ struct TagsDialog {
     list: gtk::ListBox,
     create_label: gtk::Label,
     items: Vec<Selected>,
+    /// "Gerenciar…": só com nada pendente (abrir fecha esta janela).
+    manage: gtk::Button,
     /// Etiquetas mostradas: as da lista do usuário, as desconhecidas achadas
     /// nos itens e as criadas aqui.
     shown: RefCell<Vec<Tag>>,
@@ -112,6 +114,10 @@ pub fn show(parent: Option<&gtk::Window>, items: Vec<Selected>) {
     dialog.set_modal(true);
     dialog.set_destroy_with_parent(true);
     dialog.set_default_size(340, 460);
+    // "Gerenciar…" fica à esquerda (resposta Help = botão secundário).
+    let manage = gtk::Button::with_label(tr!("Gerenciar…"));
+    manage.set_tooltip_text(Some(tr!("Renomear, trocar a cor, mudar a ordem ou excluir etiquetas")));
+    dialog.add_action_widget(&manage, gtk::ResponseType::Help);
     dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
     dialog.add_button(tr!("Aplicar"), gtk::ResponseType::Apply);
     dialog.set_default_response(gtk::ResponseType::Apply);
@@ -185,6 +191,7 @@ pub fn show(parent: Option<&gtk::Window>, items: Vec<Selected>) {
         list: list.clone(),
         create_label,
         items,
+        manage,
         shown: RefCell::new(Vec::new()),
         created: RefCell::new(Vec::new()),
         state: RefCell::new(original.clone()),
@@ -239,7 +246,11 @@ pub fn show(parent: Option<&gtk::Window>, items: Vec<Selected>) {
         if response == gtk::ResponseType::Apply {
             keep.apply();
         }
+        let parent = dialog.transient_for();
         dialog.close();
+        if response == gtk::ResponseType::Help {
+            crate::tags_manage::show(parent.as_ref());
+        }
     });
 
     dialog.show_all();
@@ -290,6 +301,19 @@ impl TagsDialog {
         check.set_inconsistent(state == State::Some);
         check.set_active(state == State::All);
         self.updating.set(false);
+        self.update_manage();
+    }
+
+    /// "Gerenciar…" fecha esta janela: só com nada para aplicar.
+    fn update_manage(&self) {
+        let pending = !self.created.borrow().is_empty()
+            || self.state.borrow().iter().any(|(n, s)| self.original.get(n) != Some(s));
+        self.manage.set_sensitive(!pending);
+        self.manage.set_tooltip_text(Some(if pending {
+            tr!("Aplique ou cancele as mudanças antes de gerenciar as etiquetas")
+        } else {
+            tr!("Renomear, trocar a cor, mudar a ordem ou excluir etiquetas")
+        }));
     }
 
     /// Nome digitado, se ele ainda não for uma etiqueta (sem diferenciar

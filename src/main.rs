@@ -41,6 +41,7 @@ mod sidebar;
 mod tab;
 mod tags;
 mod tags_dialog;
+mod tags_manage;
 mod thumbnails;
 mod transition;
 mod trash;
