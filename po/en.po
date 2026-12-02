@@ -3075,3 +3075,23 @@ msgstr "You don’t have permission to change this item."
 #: src/tags.rs
 msgid "O item não existe mais."
 msgstr "The item no longer exists."
+
+#: src/palette.rs
+msgid "Etiqueta: {}"
+msgstr "Tag: {}"
+
+#: src/palette.rs
+msgid "Pôr ou tirar nos itens selecionados"
+msgstr "Add to or remove from the selected items"
+
+#: src/palette.rs
+msgid "Tirar todas as etiquetas"
+msgstr "Remove All Tags"
+
+#: src/palette.rs
+msgid "etiqueta etiquetas tag marcar cor"
+msgstr "tag tags label mark color colour"
+
+#: src/palette.rs
+msgid "etiquetas tags cores remover limpar marcacao"
+msgstr "tags labels colors remove clear untag"

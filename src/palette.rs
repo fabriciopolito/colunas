@@ -69,6 +69,7 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Esvaziar Lixeira…"), action: "empty-trash", target: None, icon: "user-trash-full-symbolic", keywords: n_!("apagar limpar") },
     Command { label: n_!("Operações de arquivo"), action: "show-operations", target: None, icon: "emblem-synchronizing-symbolic", keywords: n_!("fila progresso copias pausar velocidade transferencias") },
     Command { label: n_!("Histórico de operações"), action: "show-history", target: None, icon: "document-open-recent-symbolic", keywords: n_!("log registro historico operacoes copias feito") },
+    Command { label: n_!("Tirar todas as etiquetas"), action: "clear-tags", target: None, icon: "edit-clear-symbolic", keywords: n_!("etiquetas tags cores remover limpar marcacao") },
     Command { label: n_!("Propriedades"), action: "properties", target: None, icon: "document-properties-symbolic", keywords: n_!("informacoes detalhes permissoes") },
     Command { label: n_!("Desfazer"), action: "undo", target: None, icon: "edit-undo-symbolic", keywords: n_!("voltar") },
     Command { label: n_!("Refazer"), action: "redo", target: None, icon: "edit-redo-symbolic", keywords: "" },
@@ -83,6 +84,8 @@ enum Entry {
     /// Caminho digitado ("~/Documentos/x" ou "/etc").
     Typed(String),
     Command(usize),
+    /// Ligar/desligar uma etiqueta nos itens selecionados.
+    Tag(String),
 }
 
 pub struct Palette {
@@ -287,6 +290,9 @@ impl Palette {
             for index in self.matching_commands(trimmed).into_iter().take(6) {
                 entries.push(Entry::Command(index));
             }
+            for name in matching_tags(trimmed) {
+                entries.push(Entry::Tag(name));
+            }
         }
 
         for e in &entries {
@@ -337,6 +343,8 @@ impl Palette {
     }
 
     fn build_row(&self, entry: &Entry) -> gtk::ListBoxRow {
+        // Etiquetas têm uma bolinha colorida no lugar do ícone.
+        let mut dot: Option<gtk::cairo::Surface> = None;
         let (kind, icon, title, subtitle, accel) = match entry {
             Entry::Folder(path) if *path == glib::home_dir() => (
                 "pasta",
@@ -371,6 +379,23 @@ impl Palette {
                     self.accel_label(cmd),
                 )
             }
+            Entry::Tag(name) => {
+                let tags = crate::tags::all();
+                let position = tags.iter().position(|t| &t.name == name);
+                let color = position.map(|i| tags[i].color).unwrap_or(crate::tags::Color::None);
+                dot = crate::tags::dot_surface(color, 24, self.window.scale_factor(), (0.55, 0.55, 0.58));
+                let accel = match position {
+                    Some(i) if i < 7 => self.accel_for(&format!("win.tag-{}", i + 1)),
+                    _ => String::new(),
+                };
+                (
+                    "comando",
+                    String::new(),
+                    tr!("Etiqueta: {}", name),
+                    tr!("Pôr ou tirar nos itens selecionados").to_string(),
+                    accel,
+                )
+            }
         };
 
         let row = gtk::ListBoxRow::new();
@@ -383,8 +408,13 @@ impl Palette {
 
         // Nem todo tema tem todos os ícones: o GTK usa o primeiro que achar.
         let fallback = if kind == "pasta" { "folder" } else { "system-run-symbolic" };
-        let icon = gio::ThemedIcon::from_names(&[icon.as_str(), fallback]);
-        let image = gtk::Image::from_gicon(&icon, gtk::IconSize::LargeToolbar);
+        let image = match &dot {
+            Some(surface) => gtk::Image::from_surface(Some(surface)),
+            None => {
+                let icon = gio::ThemedIcon::from_names(&[icon.as_str(), fallback]);
+                gtk::Image::from_gicon(&icon, gtk::IconSize::LargeToolbar)
+            }
+        };
         hbox.pack_start(&image, false, false, 0);
 
         let texts = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -430,12 +460,16 @@ impl Palette {
 
     /// Atalho de teclado do comando, do jeito que o GTK mostra ("Ctrl+T").
     fn accel_label(&self, cmd: &Command) -> String {
-        let Some(app) = self.window.application() else { return String::new() };
         let detailed = match cmd.target {
             Some(t) => format!("win.{}::{t}", cmd.action),
             None => format!("win.{}", cmd.action),
         };
-        let accels = app.accels_for_action(&detailed);
+        self.accel_for(&detailed)
+    }
+
+    fn accel_for(&self, detailed: &str) -> String {
+        let Some(app) = self.window.application() else { return String::new() };
+        let accels = app.accels_for_action(detailed);
         let Some(first) = accels.first() else { return String::new() };
         let (key, mods) = gtk::accelerator_parse(first);
         gtk::accelerator_get_label(key, mods)
@@ -450,6 +484,7 @@ impl Palette {
                 Some(Entry::Folder(path)) => Target::Folder(gio::File::for_path(path)),
                 Some(Entry::Typed(text)) => Target::Folder(gio::File::for_path(expand_tilde(text))),
                 Some(Entry::Command(i)) => Target::Command(*i),
+                Some(Entry::Tag(name)) => Target::Tag(name.clone()),
                 None => return,
             }
         };
@@ -479,6 +514,13 @@ impl Palette {
                     util::activate_action(&window, cmd.action, param.as_ref());
                 });
             }
+            Target::Tag(name) => {
+                self.popover.popdown();
+                let window = self.window.clone();
+                glib::idle_add_local_once(move || {
+                    util::activate_action(&window, "toggle-tag", Some(&name.to_variant()));
+                });
+            }
         }
     }
 }
@@ -486,6 +528,30 @@ impl Palette {
 enum Target {
     Folder(gio::File),
     Command(usize),
+    Tag(String),
+}
+
+/// Etiquetas que combinam com o texto ("etiq", "verm", "etiqueta azul"...),
+/// na ordem da lista.
+fn matching_tags(query: &str) -> Vec<String> {
+    let terms: Vec<String> = util::fold_for_search(query)
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    let keywords = util::fold_for_search(tr!("etiqueta etiquetas tag marcar cor"));
+    crate::tags::all()
+        .into_iter()
+        .filter(|tag| {
+            let name = util::fold_for_search(&tag.name);
+            // Pelo nome vale qualquer pedaço; pelas palavras-chave, só o começo
+            // de uma palavra com 3 letras ou mais (senão "a" traria todas).
+            terms.iter().all(|t| {
+                name.contains(t.as_str())
+                    || (t.chars().count() >= 3 && keywords.split_whitespace().any(|w| w.starts_with(t.as_str())))
+            })
+        })
+        .map(|tag| tag.name)
+        .collect()
 }
 
 fn expand_tilde(text: &str) -> PathBuf {

@@ -401,6 +401,42 @@ pub struct Change {
 /// senão, põe nos que ainda não têm.
 pub fn toggle(parent: Option<&gtk::Window>, items: &[Selected], tag: &str) {
     let all_have = items.iter().all(|s| of_info(&s.info).iter().any(|t| t == tag));
+    change_all(parent, items, |tags| {
+        if all_have {
+            tags.retain(|t| t != tag);
+        } else if !tags.iter().any(|t| t == tag) {
+            tags.push(tag.to_string());
+        }
+    });
+}
+
+/// Tira todas as etiquetas dos itens.
+pub fn clear(parent: Option<&gtk::Window>, items: &[Selected]) {
+    change_all(parent, items, |tags| tags.clear());
+}
+
+/// Nome da etiqueta na posição `n` da lista (1 a 7, para os atalhos).
+pub fn nth_name(n: usize) -> Option<String> {
+    all().into_iter().nth(n.checked_sub(1)?).map(|t| t.name)
+}
+
+/// Para atalhos e paleta (sem o menu, que já mostra o motivo): avisa se os
+/// itens não aceitam etiquetas. Devolve `true` se pode seguir.
+pub fn check_or_explain(parent: Option<&gtk::Window>, items: &[Selected]) -> bool {
+    if items.is_empty() {
+        return false;
+    }
+    match why_not(items) {
+        None => true,
+        Some(reason) => {
+            util::show_error(parent, tr!("Não foi possível mudar as etiquetas"), reason);
+            false
+        }
+    }
+}
+
+/// Aplica `edit` às etiquetas de cada item, grava e registra para desfazer.
+fn change_all(parent: Option<&gtk::Window>, items: &[Selected], edit: impl Fn(&mut Vec<String>)) {
     let mut changes = Vec::new();
     let mut errors = Vec::new();
     for item in items {
@@ -408,11 +444,7 @@ pub fn toggle(parent: Option<&gtk::Window>, items: &[Selected], tag: &str) {
         // Lê do disco: outro programa pode ter mudado depois da listagem.
         let before = read(&path).unwrap_or_else(|_| of_info(&item.info));
         let mut after = before.clone();
-        if all_have {
-            after.retain(|t| t != tag);
-        } else if !after.iter().any(|t| t == tag) {
-            after.push(tag.to_string());
-        }
+        edit(&mut after);
         if after == before {
             continue;
         }
@@ -679,6 +711,17 @@ pub fn dots(info: &gio::FileInfo, scale: i32) -> Option<cairo::Surface> {
     surface
 }
 
+/// Uma bolinha só, do tamanho pedido (para ícones, como na paleta).
+pub fn dot_surface(color: Color, size: i32, scale: i32, outline: (f64, f64, f64)) -> Option<cairo::Surface> {
+    let s = cairo::ImageSurface::create(cairo::Format::ARgb32, size * scale, size * scale).ok()?;
+    s.set_device_scale(scale as f64, scale as f64);
+    let cr = cairo::Context::new(&s).ok()?;
+    let half = size as f64 / 2.0;
+    draw_dot(&cr, half, half, half - 2.0, color, outline);
+    drop(cr);
+    Some((*s).clone())
+}
+
 /// Liga um renderizador de bolinhas: chame no "cell data func" da linha.
 pub fn set_cell_dots(cell: &gtk::CellRenderer, info: Option<&gio::FileInfo>, scale: i32) {
     let surface = info.and_then(|i| dots(i, scale));
@@ -853,7 +896,12 @@ pub fn menu_row(items: Vec<Selected>) -> Option<gtk::MenuItem> {
             if hover.replace(now) != now {
                 area.queue_draw();
                 match now {
-                    Some(i) => label.set_text(&names[i]),
+                    // Nome e atalho ("Vermelho   Ctrl+Alt+1").
+                    Some(i) => {
+                        let (key, mods) = gtk::accelerator_parse(&format!("<Control><Alt>{}", i + 1));
+                        let accel = gtk::accelerator_get_label(key, mods).unwrap_or_default();
+                        label.set_text(&format!("{}   {}", names[i], accel));
+                    }
                     None => label.set_text(default_text),
                 }
             }

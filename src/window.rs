@@ -66,9 +66,17 @@ pub fn set_accels(app: &gtk::Application) {
         ("win.palette", &["<Control>p"]),
         ("win.show-shelf", &["<Control><Alt>b"]),
         ("win.add-to-shelf", &["<Control><Shift>b"]),
+        ("win.clear-tags", &["<Control><Alt>0", "<Control><Alt>KP_0"]),
     ];
     for (action, keys) in accels {
         app.set_accels_for_action(action, keys);
+    }
+    // Etiquetas: Ctrl+Alt+1…7 ligam/desligam as 7 primeiras da lista.
+    // (Ctrl+1…4 já trocam a visualização.)
+    for n in 1..=7 {
+        let keys = [format!("<Control><Alt>{n}"), format!("<Control><Alt>KP_{n}")];
+        let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+        app.set_accels_for_action(&format!("win.tag-{n}"), &keys);
     }
 }
 
@@ -1280,6 +1288,40 @@ impl ColunasWindow {
             });
             self.window.add_action(&action);
         }
+
+        // Etiquetas pelo teclado e pela paleta (Ctrl+P).
+        for n in 1..=7usize {
+            self.add_action(&format!("tag-{n}"), move |w| {
+                let Some(tab) = w.current_tab() else { return };
+                let Some(name) = crate::tags::nth_name(n) else { return };
+                let items = tab.selection();
+                let parent = w.parent();
+                if crate::tags::check_or_explain(parent.as_ref(), &items) {
+                    crate::tags::toggle(parent.as_ref(), &items, &name);
+                }
+            });
+        }
+        self.add_action("clear-tags", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let items = tab.selection();
+            let parent = w.parent();
+            if crate::tags::check_or_explain(parent.as_ref(), &items) {
+                crate::tags::clear(parent.as_ref(), &items);
+            }
+        });
+        let toggle_tag = gio::SimpleAction::new("toggle-tag", Some(glib::VariantTy::STRING));
+        let weak = self.me.clone();
+        toggle_tag.connect_activate(move |_, param| {
+            let Some(name) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
+            let Some(this) = weak.upgrade() else { return };
+            let Some(tab) = this.current_tab() else { return };
+            let items = tab.selection();
+            let parent = this.parent();
+            if crate::tags::check_or_explain(parent.as_ref(), &items) {
+                crate::tags::toggle(parent.as_ref(), &items, &name);
+            }
+        });
+        self.window.add_action(&toggle_tag);
 
         for (name, hide) in [("hide-items", true), ("unhide-items", false)] {
             self.add_action(name, move |w| {
