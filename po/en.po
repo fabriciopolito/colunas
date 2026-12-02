@@ -3011,3 +3011,11 @@ msgstr "New Folder in “{}”"
 #: src/item_view.rs
 msgid "Novo arquivo em “{}”"
 msgstr "New File in “{}”"
+
+#: src/conflict.rs
+msgid "O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas opções estão desativadas. Use “Manter ambos” ou “Pular”."
+msgstr "The existing item is the very item being copied or moved, or a folder that contains it. Replacing or merging would delete what you want to keep, so those options are disabled. Use “Keep Both” or “Skip”."
+
+#: src/file_ops.rs
+msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
+msgstr "the existing item contains what is being copied or moved; for safety, nothing was replaced"

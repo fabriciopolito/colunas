@@ -619,6 +619,20 @@ fn trash_existing(dst: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Err
     })
 }
 
+/// Trava final: nunca substituir nem mesclar com um item existente que é a
+/// própria origem ou uma pasta que a contém (substituir levaria a origem
+/// junto). Vale para qualquer caminho até aqui: janela, "fazer o mesmo",
+/// desfazer/refazer, arrastar e soltar.
+fn guard_source(src: &gio::File, dst: &gio::File, action: Action) -> Result<(), glib::Error> {
+    if action != Action::Fresh && crate::conflict::contains_source(src, dst) {
+        return Err(glib::Error::new(
+            gio::IOErrorEnum::Failed,
+            tr!("o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"),
+        ));
+    }
+    Ok(())
+}
+
 /// Resolve um conflito dentro de uma pasta sendo mesclada e devolve o
 /// destino e a ação, ou `None` para pular (já contado como feito).
 fn resolve_child(
@@ -649,6 +663,7 @@ fn copy_item(
     c: &gio::Cancellable,
     p: &Progress,
 ) -> Result<(), glib::Error> {
+    guard_source(src, dst, action)?;
     if action == Action::TrashFirst {
         trash_existing(dst, c)?;
     }
@@ -801,6 +816,7 @@ fn move_item(
     c: &gio::Cancellable,
     p: &Progress,
 ) -> Result<(), glib::Error> {
+    guard_source(src, dst, action)?;
     match action {
         Action::TrashFirst => {
             trash_existing(dst, c)?;
@@ -896,6 +912,7 @@ fn remove_recursive(file: &gio::File, c: &gio::Cancellable) -> Result<(), glib::
 
 /// Atalho: "Substituir" manda o item existente para a Lixeira antes.
 fn link_item(src: &gio::File, dst: &gio::File, action: Action, c: &gio::Cancellable) -> Result<(), glib::Error> {
+    guard_source(src, dst, action)?;
     if matches!(action, Action::Overwrite | Action::TrashFirst) {
         trash_existing(dst, c)?;
     }
@@ -1457,6 +1474,48 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Mover/copiar “Fotos/Fotos” para junto da “Fotos” de fora, escolhendo
+    /// Substituir ou Mesclar: nada pode ser apagado nem ir para a Lixeira.
+    #[test]
+    fn never_replaces_a_folder_that_contains_the_source() {
+        use crate::conflict::Choice;
+        let dir = temp_dir("contem-origem");
+        let outer = dir.join("Fotos");
+        let inner = outer.join("Fotos");
+        std::fs::create_dir_all(&inner).unwrap();
+        std::fs::write(inner.join("foto.jpg"), "foto").unwrap();
+        std::fs::write(outer.join("outra.jpg"), "outra").unwrap();
+        let (src, dst) = (gio::File::for_path(&inner), gio::File::for_path(&outer));
+        let intact = || {
+            assert_eq!(std::fs::read_to_string(inner.join("foto.jpg")).unwrap(), "foto");
+            assert_eq!(std::fs::read_to_string(outer.join("outra.jpg")).unwrap(), "outra");
+        };
+        let c = gio::Cancellable::new();
+
+        // 1ª trava: "fazer o mesmo" com Substituir/Mesclar não vale aqui.
+        for kind in [JobKind::Move, JobKind::Copy, JobKind::Link] {
+            for choice in [Choice::Replace, Choice::Merge] {
+                let p = Progress::default();
+                let mut r = Resolver::with_choices(choice, choice);
+                worker(kind, vec![(src.clone(), dst.clone())], &mut r, &p, &c);
+                intact();
+            }
+        }
+
+        // 2ª trava: mesmo chegando com a ação pronta, ela é recusada.
+        let p = Progress::default();
+        let mut r = Resolver::new(None, true);
+        for action in [Action::TrashFirst, Action::Merge, Action::Overwrite] {
+            assert!(move_item(&src, &dst, action, &mut r, &c, &p).is_err());
+            assert!(copy_item(&src, &dst, action, &mut r, &c, &p).is_err());
+            assert!(link_item(&src, &dst, action, &c).is_err());
+            intact();
+        }
+        // O próprio item como destino também é protegido.
+        assert!(move_item(&src, &src, Action::TrashFirst, &mut r, &c, &p).is_err());
+        intact();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn permission_denied_becomes_admin_request() {

@@ -255,6 +255,15 @@ fn run_jobs(jobs: Vec<Job>, tx: mpsc::Sender<Progress>, cancel: Arc<AtomicBool>)
         let name = job.src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let _ = tx.send(Progress::Item(i + 1, total, name.clone()));
 
+        // Comparando uma pasta com outra que está dentro dela: nunca troca
+        // um item que contém a origem (iria junto para a Lixeira).
+        if crate::conflict::contains_source(&gio::File::for_path(&job.src), &gio::File::for_path(&job.dst)) {
+            let _ = tx.send(Progress::Error(format!(
+                "“{name}”: {}",
+                tr!("o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído")
+            )));
+            continue;
+        }
         // O que vai ser substituído vai antes para a Lixeira.
         if job.dst.symlink_metadata().is_ok() {
             if let Err(err) = gio::File::for_path(&job.dst).trash(gio::Cancellable::NONE) {

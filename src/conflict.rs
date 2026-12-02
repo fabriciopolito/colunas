@@ -83,6 +83,31 @@ fn decide(choice: Choice, shape: Shape, src_newer: bool) -> Option<Action> {
     }
 }
 
+/// O item existente (`dst`) é a própria origem ou uma pasta que a contém?
+/// Ex.: mover “Fotos/Fotos” para junto da “Fotos” de fora. Nesse caso,
+/// substituir ou mesclar levaria a origem junto: só “Manter ambos” e “Pular”.
+/// Atalhos no meio do caminho são resolvidos (mas não o último nome: trocar
+/// um atalho não apaga aquilo para onde ele aponta).
+pub fn contains_source(src: &gio::File, dst: &gio::File) -> bool {
+    if dst.equal(src) || src.has_prefix(dst) {
+        return true;
+    }
+    let real = |f: &gio::File| {
+        let path = f.path()?;
+        let parent = std::fs::canonicalize(path.parent()?).ok()?;
+        Some(parent.join(path.file_name()?))
+    };
+    match (real(src), real(dst)) {
+        (Some(s), Some(d)) => s.starts_with(&d),
+        _ => false,
+    }
+}
+
+/// Escolhas que trocam ou mexem no item existente.
+fn touches_existing(choice: Choice) -> bool {
+    matches!(choice, Choice::Replace | Choice::ReplaceIfOlder | Choice::Merge)
+}
+
 /// Dados de um lado do conflito (podem cruzar threads).
 #[derive(Clone, Debug)]
 struct Side {
@@ -128,6 +153,8 @@ struct Question {
     shape: Shape,
     src: Side,
     dst: Side,
+    /// O existente contém a origem: substituir e mesclar ficam desativados.
+    protected: bool,
 }
 
 /// Resolve os conflitos de uma operação, lembrando o "fazer o mesmo".
@@ -171,12 +198,15 @@ impl Resolver {
             _ => Shape::Mixed,
         };
         let src_newer = src_side.mtime > dst_side.mtime;
+        let protected = contains_source(src, dst);
 
         let remembered = match shape {
             Shape::Files => self.files,
             Shape::Folders => self.folders,
             Shape::Mixed => None,
         };
+        // "Fazer o mesmo" com Substituir/Mesclar não vale aqui: pergunta.
+        let remembered = remembered.filter(|&c| !(protected && touches_existing(c)));
         let choice = match remembered {
             Some(choice) => choice,
             None => {
@@ -186,6 +216,7 @@ impl Resolver {
                     shape,
                     src: src_side,
                     dst: dst_side,
+                    protected,
                 };
                 let before = std::mem::replace(
                     &mut *p.current.lock().unwrap(),
@@ -204,6 +235,10 @@ impl Resolver {
                 choice
             }
         };
+        // Os botões já vêm desativados; por segurança, pula mesmo assim.
+        if protected && touches_existing(choice) {
+            return Resolution::Skip;
+        }
 
         match decide(choice, shape, src_newer) {
             None => Resolution::Skip,
@@ -218,6 +253,10 @@ impl Resolver {
     /// Pede à interface para perguntar e espera a resposta. `None`:
     /// cancelar (pela janela ou pela operação).
     fn ask(&self, q: Question, c: &gio::Cancellable) -> Option<(Choice, bool)> {
+        // Nos testes não há janela: perguntar é o mesmo que cancelar.
+        if cfg!(test) {
+            return None;
+        }
         let (tx, rx) = mpsc::channel();
         let parent = self.parent.clone();
         let cancellable = c.clone();
@@ -286,6 +325,13 @@ fn show_dialog(
             tr!("Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para \
              a Lixeira e põe o novo no lugar."),
         ),
+    };
+    let secondary = if q.protected {
+        tr!("O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta \
+         que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas \
+         opções estão desativadas. Use “Manter ambos” ou “Pular”.")
+    } else {
+        secondary
     };
 
     let icon = gtk::Image::from_icon_name(Some("dialog-warning"), gtk::IconSize::Dialog);
@@ -362,14 +408,23 @@ fn show_dialog(
         Shape::Folders => {
             dialog.add_button(tr!("Substituir"), gtk::ResponseType::Other(R_REPLACE));
             let merge = dialog.add_button(tr!("Mesclar"), gtk::ResponseType::Other(R_MERGE));
-            merge.style_context().add_class("suggested-action");
-            R_MERGE
+            if q.protected {
+                R_KEEP
+            } else {
+                merge.style_context().add_class("suggested-action");
+                R_MERGE
+            }
         }
         Shape::Mixed => {
             dialog.add_button(tr!("Substituir"), gtk::ResponseType::Other(R_REPLACE));
             R_KEEP
         }
     };
+    if q.protected {
+        for r in [R_REPLACE, R_IF_OLDER, R_MERGE] {
+            dialog.set_response_sensitive(gtk::ResponseType::Other(r), false);
+        }
+    }
     dialog.set_default_response(gtk::ResponseType::Other(default));
 
     // A operação foi cancelada (na janela de operações): fecha a pergunta.
@@ -460,6 +515,17 @@ mod tests {
         assert_eq!(decide(Choice::Merge, Shape::Mixed, false), None);
         assert_eq!(decide(Choice::KeepBoth, Shape::Folders, false), Some(Action::Fresh));
         assert_eq!(decide(Choice::Skip, Shape::Files, true), None);
+    }
+
+    #[test]
+    fn detects_destination_that_contains_source() {
+        let f = |p: &str| gio::File::for_path(p);
+        assert!(contains_source(&f("/a/Fotos/Fotos"), &f("/a/Fotos")));
+        assert!(contains_source(&f("/a/Fotos/x/y"), &f("/a/Fotos")));
+        assert!(contains_source(&f("/a/Fotos"), &f("/a/Fotos")));
+        assert!(!contains_source(&f("/a/Fotos2/Fotos"), &f("/a/Fotos")));
+        assert!(!contains_source(&f("/b/Fotos"), &f("/a/Fotos")));
+        assert!(!contains_source(&f("/a"), &f("/a/Fotos")));
     }
 
     #[test]
