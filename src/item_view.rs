@@ -159,6 +159,7 @@ pub fn popup_context_menu(
         menu.append_section(None, &section);
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        section.append_item(&item(tr!("Copiar caminho"), "win.copy-path", None, "edit-copy-symbolic"));
         menu.append_section(None, &section);
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
@@ -251,6 +252,8 @@ pub fn popup_context_menu(
         section.append_item(&item(tr!("Copiar"), "win.copy", Some("<Control>c"), "edit-copy-symbolic"));
         section.append_item(&item(tr!("Recortar"), "win.cut", Some("<Control>x"), "edit-cut-symbolic"));
         section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        let copy_path_label = if selection.len() > 1 { tr!("Copiar caminhos") } else { tr!("Copiar caminho") };
+        section.append_item(&item(copy_path_label, "win.copy-path", None, "edit-copy-symbolic"));
         section.append_item(&item(tr!("Adicionar à Prateleira"), "win.add-to-shelf", Some("<Control><Shift>b"), "user-bookmarks-symbolic"));
         menu.append_section(None, &section);
 

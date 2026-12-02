@@ -1013,6 +1013,15 @@ impl ColunasWindow {
                 }
             });
         });
+        // Copiar caminho: dos itens selecionados ou, sem seleção, da pasta aberta.
+        self.add_action("copy-path", |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let mut files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
+            if files.is_empty() {
+                files.extend(tab.active_dir());
+            }
+            file_ops::copy_paths(&files);
+        });
         self.add_action("compress", |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();

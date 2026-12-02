@@ -31,6 +31,7 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Nova pasta"), action: "new-folder", target: None, icon: "folder-new-symbolic", keywords: n_!("criar diretorio") },
     Command { label: n_!("Nova pasta com seleção"), action: "new-folder-with-selection", target: None, icon: "folder-new-symbolic", keywords: n_!("agrupar juntar") },
     Command { label: n_!("Novo arquivo"), action: "new-file", target: None, icon: "document-new-symbolic", keywords: n_!("criar documento vazio texto") },
+    Command { label: n_!("Copiar caminho"), action: "copy-path", target: None, icon: "edit-copy-symbolic", keywords: n_!("endereco absoluto completo") },
     Command { label: n_!("Nova aba"), action: "new-tab", target: None, icon: "tab-new-symbolic", keywords: "" },
     Command { label: n_!("Nova janela"), action: "new-window", target: None, icon: "window-new-symbolic", keywords: "" },
     Command { label: n_!("Fechar aba"), action: "close-tab", target: None, icon: "window-close-symbolic", keywords: "" },

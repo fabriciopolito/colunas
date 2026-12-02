@@ -2988,6 +2988,18 @@ msgstr "Could not create the file"
 msgid "Arquivo “{}” criado em “{}”"
 msgstr "File “{}” created in “{}”"
 
+#: src/item_view.rs
+msgid "Copiar caminho"
+msgstr "Copy Path"
+
+#: src/item_view.rs
+msgid "Copiar caminhos"
+msgstr "Copy Paths"
+
 #: src/palette.rs
 msgid "criar documento vazio texto"
 msgstr "create empty document text touch"
+
+#: src/palette.rs
+msgid "endereco absoluto completo"
+msgstr "address absolute full location"

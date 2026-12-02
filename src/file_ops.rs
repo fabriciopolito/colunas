@@ -995,6 +995,20 @@ pub fn new_file(parent: Option<gtk::Window>, dir: gio::File, on_done: impl FnOnc
     });
 }
 
+/// Copia o caminho completo dos itens (um por linha) como texto.
+/// Fora deste computador (SFTP, SMB...), copia o endereço.
+pub fn copy_paths(files: &[gio::File]) {
+    if files.is_empty() {
+        return;
+    }
+    let text = files
+        .iter()
+        .map(|f| f.parse_name().to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD).set_text(&text);
+}
+
 /// Comprime em .zip (formato padrão, com nomes em UTF-8, que abre em
 /// qualquer sistema). Um item: "nome.zip"; vários: "Arquivo.zip".
 pub fn compress(
