@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk::prelude::*;
-use gtk::{gio, glib, pango};
+use gtk::{gdk, gio, glib, pango};
 
 use crate::util;
 
@@ -37,7 +37,20 @@ impl PathBar {
         // Sem barra de rolagem visível; rola sozinho para mostrar o fim.
         widget.set_policy(gtk::PolicyType::External, gtk::PolicyType::Never);
         widget.set_shadow_type(gtk::ShadowType::None);
-        widget.add(&hbox);
+        // Duplo clique fora dos botões: campo para digitar o caminho (o mesmo
+        // de Ctrl+Shift+G). Os botões barram o duplo clique, então só chega
+        // aqui o que foi no espaço vazio ou nas setas.
+        let events = gtk::EventBox::new();
+        events.set_visible_window(false);
+        events.add(&hbox);
+        events.connect_button_press_event(|e, event| {
+            if event.button() == 1 && event.event_type() == gdk::EventType::DoubleButtonPress {
+                util::activate_action(e, "go-to-folder", None);
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
+        });
+        widget.add(&events);
         widget.hadjustment().connect_changed(|adj| {
             adj.set_value(adj.upper() - adj.page_size());
         });
@@ -147,6 +160,10 @@ impl PathBar {
             button.connect_button_press_event(move |b, event| {
                 if event.button() == 2 {
                     util::activate_action(b, "open-in-new-tab", Some(&file.uri().to_string().to_variant()));
+                    return glib::Propagation::Stop;
+                }
+                // Duplo clique num caminho não abre o campo de digitar.
+                if event.event_type() == gdk::EventType::DoubleButtonPress {
                     return glib::Propagation::Stop;
                 }
                 glib::Propagation::Proceed
