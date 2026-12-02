@@ -2827,6 +2827,18 @@ msgid "Marcadores"
 msgstr "Bookmarks"
 
 #: src/sidebar.rs
+msgid "Remover dos marcadores"
+msgstr "Remove from Bookmarks"
+
+#: src/sidebar.rs
+msgid "Não foi possível remover o marcador"
+msgstr "Couldn’t remove the bookmark"
+
+#: src/sidebar.rs
+msgid "Não foi possível renomear o marcador"
+msgstr "Couldn’t rename the bookmark"
+
+#: src/sidebar.rs
 msgid "Dispositivos"
 msgstr "Devices"
 

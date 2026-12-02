@@ -18,6 +18,9 @@ enum Target {
     Header,
     /// Uma pasta ou local que pode ser aberto direto.
     Location(gio::File),
+    /// Um marcador do GTK: a pasta e a URI exatamente como está escrita no
+    /// arquivo (para remover ou renomear a linha certa).
+    Bookmark(gio::File, String),
     /// Um volume ainda não montado (ex.: pendrive) — monta ao clicar.
     Volume(gio::Volume),
     /// Uma etiqueta: mostra os itens que a têm. Arrastar arquivos para ela
@@ -25,6 +28,16 @@ enum Target {
     Tag(String),
     /// "Todas as etiquetas…": abre o gerenciador.
     ManageTags,
+}
+
+impl Target {
+    /// A pasta que a linha abre, se for um local já acessível.
+    fn place(&self) -> Option<&gio::File> {
+        match self {
+            Target::Location(file) | Target::Bookmark(file, _) => Some(file),
+            _ => None,
+        }
+    }
 }
 
 pub struct Sidebar {
@@ -144,9 +157,10 @@ impl Sidebar {
         });
 
         // Clique do meio: abre o local numa aba nova.
+        // Clique direito: menu de contexto.
         let weak = Rc::downgrade(self);
         self.list.connect_button_press_event(move |list, event| {
-            if event.button() != 2 {
+            if event.event_type() != gdk::EventType::ButtonPress || !matches!(event.button(), 2 | 3) {
                 return glib::Propagation::Proceed;
             }
             let Some(this) = weak.upgrade() else { return glib::Propagation::Proceed };
@@ -154,10 +168,33 @@ impl Sidebar {
                 return glib::Propagation::Proceed;
             };
             let target = this.targets.borrow().get(row.index() as usize).cloned();
-            if let Some(Target::Location(file)) = target {
+            let Some(target) = target else { return glib::Propagation::Proceed };
+            if event.button() == 3 {
+                this.popup_menu(&row, target, event);
+            } else if let Some(file) = target.place() {
                 util::activate_action(list, "open-in-new-tab", Some(&file.uri().to_string().to_variant()));
             }
             glib::Propagation::Stop
+        });
+
+        // Delete: tira da barra o marcador selecionado (a pasta fica onde está).
+        let weak = Rc::downgrade(self);
+        self.list.connect_key_press_event(move |list, event| {
+            let key = event.keyval();
+            if key != gdk::keys::constants::Delete && key != gdk::keys::constants::KP_Delete {
+                return glib::Propagation::Proceed;
+            }
+            let Some(this) = weak.upgrade() else { return glib::Propagation::Proceed };
+            let row = list
+                .focus_child()
+                .and_then(|w| w.downcast::<gtk::ListBoxRow>().ok())
+                .or_else(|| list.selected_row());
+            let target = row.and_then(|r| this.targets.borrow().get(r.index() as usize).cloned());
+            if let Some(Target::Bookmark(_, uri)) = target {
+                this.remove_bookmark(&uri);
+                return glib::Propagation::Stop;
+            }
+            glib::Propagation::Proceed
         });
 
         // Mudanças em discos/pendrives.
@@ -271,7 +308,7 @@ impl Sidebar {
         };
         match target {
             Target::Header => {}
-            Target::Location(file) => self.emit_open(file),
+            Target::Location(file) | Target::Bookmark(file, _) => self.emit_open(file),
             Target::Volume(volume) => self.mount_and_open(volume),
             Target::Tag(name) => {
                 let cb = self.on_tag.borrow().clone();
@@ -287,6 +324,127 @@ impl Sidebar {
         self.widget
             .toplevel()
             .and_then(|w| w.downcast::<gtk::Window>().ok())
+    }
+
+    /// Menu de contexto de uma linha: abrir, abrir numa aba nova e, conforme
+    /// o tipo, renomear/remover o marcador ou ejetar o dispositivo.
+    fn popup_menu(&self, row: &gtk::ListBoxRow, target: Target, event: &gdk::EventButton) {
+        let menu = gtk::Menu::new();
+        let weak = self.me.clone();
+        match &target {
+            Target::Location(_) | Target::Bookmark(..) | Target::Volume(_) => {
+                let open = gtk::MenuItem::with_label(tr!("Abrir"));
+                let index = row.index();
+                let w = weak.clone();
+                open.connect_activate(move |_| {
+                    if let Some(this) = w.upgrade() {
+                        this.activate_index(index);
+                    }
+                });
+                menu.append(&open);
+            }
+            _ => return,
+        }
+        if let Some(file) = target.place() {
+            let new_tab = gtk::MenuItem::with_label(tr!("Abrir em nova aba"));
+            let uri = file.uri().to_string();
+            let list = self.list.clone();
+            new_tab.connect_activate(move |_| {
+                util::activate_action(&list, "open-in-new-tab", Some(&uri.to_variant()));
+            });
+            menu.append(&new_tab);
+        }
+        if let Target::Bookmark(_, uri) = &target {
+            menu.append(&gtk::SeparatorMenuItem::new());
+            let rename = gtk::MenuItem::with_label(tr!("Renomear…"));
+            let (w, r, u) = (weak.clone(), row.clone(), uri.clone());
+            rename.connect_activate(move |_| {
+                if let Some(this) = w.upgrade() {
+                    this.rename_popover(&r, &u);
+                }
+            });
+            menu.append(&rename);
+            let remove = gtk::MenuItem::with_label(tr!("Remover dos marcadores"));
+            let (w, u) = (weak.clone(), uri.clone());
+            remove.connect_activate(move |_| {
+                if let Some(this) = w.upgrade() {
+                    this.remove_bookmark(&u);
+                }
+            });
+            menu.append(&remove);
+        }
+        if let Some(mount) = target.place().and_then(|f| self.ejectable_mount(f)) {
+            menu.append(&gtk::SeparatorMenuItem::new());
+            let eject = gtk::MenuItem::with_label(tr!("Ejetar"));
+            let w = weak.clone();
+            eject.connect_activate(move |_| {
+                if let Some(this) = w.upgrade() {
+                    this.eject(mount.clone());
+                }
+            });
+            menu.append(&eject);
+        }
+        menu.show_all();
+        crate::item_view::trim_left_margin(&menu);
+        menu.set_attach_widget(Some(&self.list));
+        menu.popup_at_pointer(Some(event));
+    }
+
+    /// O dispositivo montado cuja raiz é `file`, se der para ejetá-lo.
+    fn ejectable_mount(&self, file: &gio::File) -> Option<gio::Mount> {
+        self.volume_monitor.mounts().into_iter().find(|m| {
+            !m.is_shadowed() && (m.can_eject() || m.can_unmount()) && m.root().equal(file)
+        })
+    }
+
+    fn remove_bookmark(self: &Rc<Self>, uri: &str) {
+        if let Err(err) = edit_bookmarks(|text| without_bookmark(text, uri)) {
+            util::show_error(self.parent_window().as_ref(), tr!("Não foi possível remover o marcador"), &err.to_string());
+        }
+        self.rebuild();
+    }
+
+    /// Campo num balão sob a linha para dar outro nome ao marcador. Nome
+    /// vazio volta ao nome da pasta.
+    fn rename_popover(&self, row: &gtk::ListBoxRow, uri: &str) {
+        let popover = gtk::Popover::new(Some(&self.list));
+        popover.set_pointing_to(&row.allocation());
+        popover.set_position(gtk::PositionType::Bottom);
+        let entry = gtk::Entry::new();
+        let current = read_bookmarks()
+            .into_iter()
+            .find(|(u, _)| u == uri)
+            .map(|(u, label)| label.unwrap_or_else(|| util::friendly_dir_name(&gio::File::for_uri(&u))))
+            .unwrap_or_default();
+        entry.set_text(&current);
+        entry.set_width_chars(24);
+        entry.set_margin_top(6);
+        entry.set_margin_bottom(6);
+        entry.set_margin_start(6);
+        entry.set_margin_end(6);
+        popover.add(&entry);
+
+        let weak = self.me.clone();
+        let p = popover.clone();
+        let uri = uri.to_string();
+        entry.connect_activate(move |e| {
+            let name = e.text().trim().to_string();
+            p.popdown();
+            let Some(this) = weak.upgrade() else { return };
+            let default = util::friendly_dir_name(&gio::File::for_uri(&uri));
+            let label = (!name.is_empty() && name != default).then_some(name.as_str());
+            if let Err(err) = edit_bookmarks(|text| with_label(text, &uri, label)) {
+                util::show_error(this.parent_window().as_ref(), tr!("Não foi possível renomear o marcador"), &err.to_string());
+            }
+            this.rebuild();
+        });
+        popover.connect_closed(|p| {
+            let p = p.clone();
+            glib::idle_add_local_once(move || unsafe { p.destroy() });
+        });
+        popover.show_all();
+        popover.popup();
+        entry.grab_focus();
     }
 
     fn mount_and_open(&self, volume: gio::Volume) {
@@ -382,6 +540,9 @@ impl Sidebar {
         let mut bookmarks = Vec::new();
         for (uri, label) in read_bookmarks() {
             let file = gio::File::for_uri(&uri);
+            if uri.is_empty() {
+                continue;
+            }
             if let Some(path) = file.path() {
                 if seen.contains(&path) {
                     continue;
@@ -389,17 +550,18 @@ impl Sidebar {
                 seen.push(path);
             }
             let label = label.unwrap_or_else(|| util::friendly_dir_name(&file));
-            bookmarks.push((file, label));
+            bookmarks.push((file, uri, label));
         }
         if !bookmarks.is_empty() {
             self.add_header(n_!("Marcadores"), false);
-            for (file, label) in bookmarks {
+            for (file, uri, label) in bookmarks {
                 let icon = if file.is_native() {
                     "folder-symbolic"
                 } else {
                     "folder-remote-symbolic"
                 };
-                self.add_location(icon, &label, file, None);
+                let icon: gio::Icon = gio::ThemedIcon::new(icon).upcast();
+                self.add_row(icon_image(&icon), &label, Target::Bookmark(file, uri), None);
             }
         }
 
@@ -479,7 +641,7 @@ impl Sidebar {
         let targets = self.targets.borrow();
         let mut best: Option<(usize, usize)> = None; // (índice, tamanho da URI)
         for (i, target) in targets.iter().enumerate() {
-            if let Target::Location(place) = target {
+            if let Some(place) = target.place() {
                 if file.equal(place) || file.has_prefix(place) {
                     let len = place.uri().len();
                     if best.map(|(_, l)| len > l).unwrap_or(true) {
@@ -675,19 +837,109 @@ fn read_bookmarks() -> Vec<(String, Option<String>)> {
 /// Acrescenta uma pasta ao arquivo de marcadores do GTK. Retorna `true` se
 /// adicionou (ou `false` se já existia).
 fn add_bookmark(uri: &str) -> bool {
-    let path = bookmarks_path();
-    let existing = read_bookmarks();
-    if existing.iter().any(|(u, _)| u == uri) {
+    if read_bookmarks().iter().any(|(u, _)| u == uri) {
         return false;
     }
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let mut text = std::fs::read_to_string(&path).unwrap_or_default();
-    if !text.is_empty() && !text.ends_with('\n') {
+    edit_bookmarks(|text| {
+        let mut text = text.to_string();
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push('\n');
+        }
+        text.push_str(uri);
         text.push('\n');
+        Some(text)
+    })
+    .is_ok()
+}
+
+/// Relê o arquivo de marcadores (o Nemo pode ter mexido nele), aplica
+/// `change` e grava de uma vez (arquivo temporário + rename), para nunca
+/// deixar o arquivo pela metade. `change` devolve `None` se nada mudou.
+fn edit_bookmarks(change: impl FnOnce(&str) -> Option<String>) -> std::io::Result<()> {
+    let path = bookmarks_path();
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(err) => return Err(err),
+    };
+    let Some(new_text) = change(&text) else { return Ok(()) };
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
     }
-    text.push_str(uri);
-    text.push('\n');
-    std::fs::write(&path, text).is_ok()
+    let tmp = path.with_extension(format!("colunas-{}", std::process::id()));
+    std::fs::write(&tmp, new_text)?;
+    std::fs::rename(&tmp, &path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
+/// A URI de uma linha do arquivo de marcadores ("uri [rótulo]").
+fn line_uri(line: &str) -> &str {
+    line.trim().split(' ').next().unwrap_or("")
+}
+
+/// O texto do arquivo sem a linha do marcador `uri`; as demais linhas
+/// ficam exatamente como estavam. `None` se ele não estava lá.
+fn without_bookmark(text: &str, uri: &str) -> Option<String> {
+    let mut found = false;
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        if line_uri(line) == uri {
+            found = true;
+        } else {
+            out.push_str(line);
+        }
+    }
+    found.then_some(out)
+}
+
+/// O texto do arquivo com o marcador `uri` usando o rótulo `label`
+/// (`None`: sem rótulo, mostra o nome da pasta).
+fn with_label(text: &str, uri: &str, label: Option<&str>) -> Option<String> {
+    let mut found = false;
+    let mut out = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        if !found && line_uri(line) == uri {
+            found = true;
+            out.push_str(uri);
+            if let Some(label) = label {
+                out.push(' ');
+                out.push_str(label);
+            }
+            if line.ends_with('\n') {
+                out.push('\n');
+            }
+        } else {
+            out.push_str(line);
+        }
+    }
+    found.then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILE: &str = "file:///home/u/Documentos Documentos\nsmb://10.0.0.4/tmp$/ tmp$ em 10.0.0.4\nfile:///home/u/Downloads/tmp\n";
+
+    #[test]
+    fn remove_so_a_linha_certa() {
+        let out = without_bookmark(FILE, "smb://10.0.0.4/tmp$/").unwrap();
+        assert_eq!(out, "file:///home/u/Documentos Documentos\nfile:///home/u/Downloads/tmp\n");
+        // Prefixo de outra URI não conta.
+        assert!(without_bookmark(FILE, "file:///home/u/Downloads").is_none());
+        // Última linha sem \n no fim.
+        let out = without_bookmark("file:///a\nfile:///b", "file:///b").unwrap();
+        assert_eq!(out, "file:///a\n");
+    }
+
+    #[test]
+    fn renomeia_e_tira_rotulo() {
+        let out = with_label(FILE, "file:///home/u/Downloads/tmp", Some("Temporários")).unwrap();
+        assert!(out.ends_with("file:///home/u/Downloads/tmp Temporários\n"));
+        assert!(out.starts_with("file:///home/u/Documentos Documentos\nsmb://"));
+        let out = with_label(FILE, "file:///home/u/Documentos", None).unwrap();
+        assert!(out.starts_with("file:///home/u/Documentos\nsmb://"));
+        assert!(with_label(FILE, "file:///nada", Some("x")).is_none());
+    }
 }
