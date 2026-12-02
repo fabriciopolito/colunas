@@ -267,9 +267,33 @@ pub fn add_defs(new: &[Tag]) {
     set_defs(defs);
 }
 
+/// Quem mostra a lista de etiquetas (a barra lateral) e precisa saber
+/// quando ela muda. Devolve `false` para sair da lista.
+type DefsListener = Box<dyn Fn() -> bool>;
+
+thread_local! {
+    static DEFS_LISTENERS: RefCell<Vec<DefsListener>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Avisa quando a lista de etiquetas (nomes, cores, ordem) muda.
+pub fn connect_defs_changed(f: impl Fn() -> bool + 'static) {
+    DEFS_LISTENERS.with(|l| l.borrow_mut().push(Box::new(f)));
+}
+
 /// Troca a lista do usuário (nomes, cores e ordem), grava e redesenha.
 pub fn set_defs(defs: Vec<Tag>) {
     save_defs(&defs);
+    // Avisa depois de guardar a lista nova (abaixo), fora de qualquer borrow.
+    glib::idle_add_local_once(|| {
+        let listeners = DEFS_LISTENERS.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        let alive: Vec<DefsListener> = listeners.into_iter().filter(|f| f()).collect();
+        DEFS_LISTENERS.with(|l| {
+            let mut l = l.borrow_mut();
+            let added = std::mem::take(&mut *l);
+            *l = alive;
+            l.extend(added);
+        });
+    });
     DEFS.with(|d| *d.borrow_mut() = Some(defs));
     // As cores das bolinhas já desenhadas podem ter mudado.
     DOTS_CACHE.with(|c| c.borrow_mut().clear());
@@ -707,6 +731,40 @@ pub fn index_reconcile(dir: &Path, tagged: Vec<(String, Vec<String>)>) {
     if changed {
         schedule_index_save();
     }
+}
+
+/// Itens conhecidos (no índice) com a etiqueta `name`. Podem estar
+/// atrasados: confira no disco antes de mostrar.
+pub fn indexed_with(name: &str) -> Vec<PathBuf> {
+    with_index(|index| {
+        index
+            .iter()
+            .filter(|(_, tags)| tags.iter().any(|t| t == name))
+            .map(|(path, _)| path.clone())
+            .collect()
+    })
+}
+
+/// Põe a etiqueta nos itens (sem tirar de quem já tem), por exemplo ao
+/// arrastar arquivos para ela na barra lateral.
+pub fn add_to(parent: Option<&gtk::Window>, files: &[gio::File], name: &str) {
+    let items: Vec<Selected> = files.iter().map(selected_for).collect();
+    if !check_or_explain(parent, &items) {
+        return;
+    }
+    change_all(parent, &items, |tags| {
+        if !tags.iter().any(|t| t == name) {
+            tags.push(name.to_string());
+        }
+    });
+}
+
+/// Monta um `Selected` para um item avulso (fora das listas).
+pub fn selected_for(file: &gio::File) -> Selected {
+    let info = file
+        .query_info(GIO_ATTR, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+        .unwrap_or_else(|_| gio::FileInfo::new());
+    Selected { file: file.clone(), info }
 }
 
 /// Quantos itens conhecidos (no índice) têm cada etiqueta.

@@ -341,6 +341,14 @@ pub struct Hit {
 }
 
 impl Hit {
+    /// Um item avulso (ex.: os itens de uma etiqueta). Atalhos não são
+    /// seguidos. `None` se o item não existe mais.
+    pub fn from_path(path: &Path) -> Option<Hit> {
+        use std::os::unix::fs::MetadataExt;
+        let meta = std::fs::symlink_metadata(path).ok()?;
+        Some(Hit { path: path.to_path_buf(), is_dir: meta.is_dir(), size: meta.len(), mtime: meta.mtime() })
+    }
+
     /// Converte para (gio::File, gio::FileInfo) na thread principal.
     pub fn into_item(self) -> (gio::File, gio::FileInfo) {
         let name = self
@@ -369,6 +377,10 @@ impl Hit {
         info.set_icon(&gio::content_type_get_icon(&content_type));
         if let Ok(tags) = crate::tags::read(&self.path) {
             crate::tags::set_on_info(&info, &tags);
+            // A busca também ensina o índice de etiquetas.
+            if !tags.is_empty() {
+                crate::tags::index_note(&self.path, &tags);
+            }
         }
         (gio::File::for_path(&self.path), info)
     }

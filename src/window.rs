@@ -276,6 +276,15 @@ pub fn build_with_tabs(
         }
     });
 
+    // Etiqueta na barra lateral: mostra os itens que a têm.
+    let weak = this.me.clone();
+    sidebar.connect_tag(move |name| {
+        if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+            tab.show_tag(&name);
+            tab.focus();
+        }
+    });
+
     let weak = this.me.clone();
     this.notebook.connect_switch_page(move |_, _, _| {
         if let Some(this) = weak.upgrade() {
@@ -655,7 +664,9 @@ impl ColunasWindow {
     fn sync_toolbar(&self) {
         let Some(tab) = self.current_tab() else { return };
         self.window.set_title(&tab.title());
-        if let Some(location) = tab.current() {
+        if let Some(name) = tab.tag_view() {
+            self.sidebar.select_tag(&name);
+        } else if let Some(location) = tab.current() {
             self.sidebar.set_location(&location);
         }
         schedule_session_save();

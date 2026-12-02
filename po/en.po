@@ -3235,3 +3235,21 @@ msgstr[1] "It will be removed from {} known items. This can’t be undone."
 #: src/tags_manage.rs
 msgid "Nenhum item conhecido tem esta etiqueta."
 msgstr "No known item has this tag."
+
+#: src/sidebar.rs
+msgid "Todas as etiquetas…"
+msgstr "All Tags…"
+
+#: src/tab.rs
+msgid "Nenhum item com esta etiqueta.\nO Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+msgstr "No item has this tag.\nColunas finds tags in the folders you open and in searches."
+
+#: src/tab.rs
+msgid "Procurando itens com a etiqueta “{}”…"
+msgstr "Looking for items tagged “{}”…"
+
+#: src/tab.rs
+msgid "{} item com a etiqueta “{}”"
+msgid_plural "{} itens com a etiqueta “{}”"
+msgstr[0] "{} item tagged “{}”"
+msgstr[1] "{} items tagged “{}”"

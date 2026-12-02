@@ -86,6 +86,10 @@ pub struct Tab {
     filters: Rc<FilterBar>,
     /// Conta as buscas: uma busca antiga para de entregar resultados.
     search_gen: Cell<u64>,
+    /// Mostrando os itens de uma etiqueta (clicada na barra lateral). Usa a
+    /// mesma lista dos resultados da busca.
+    tag_view: RefCell<Option<String>>,
+    tag_refresh_scheduled: Cell<bool>,
 
     mode: Cell<ViewMode>,
     show_hidden: Cell<bool>,
@@ -206,6 +210,8 @@ impl Tab {
             searching: Cell::new(false),
             filters,
             search_gen: Cell::new(0),
+            tag_view: RefCell::new(None),
+            tag_refresh_scheduled: Cell::new(false),
             mode: Cell::new(mode),
             show_hidden: Cell::new(show_hidden),
             current: RefCell::new(None),
@@ -229,6 +235,24 @@ impl Tab {
         tab.preview_holder.hide();
         tab.trash_bar.set_no_show_all(true);
         tab.trash_bar.hide();
+        // Mostrando uma etiqueta: um item que ganhou ou perdeu essa etiqueta
+        // entra ou sai da lista.
+        let weak = tab.me.clone();
+        crate::tags::connect_changed(move |_, _| {
+            let Some(this) = weak.upgrade() else { return false };
+            if this.tag_view.borrow().is_some() && !this.tag_refresh_scheduled.replace(true) {
+                let weak = this.me.clone();
+                glib::idle_add_local_once(move || {
+                    let Some(this) = weak.upgrade() else { return };
+                    this.tag_refresh_scheduled.set(false);
+                    let name = this.tag_view.borrow().clone();
+                    if let Some(name) = name {
+                        this.show_tag(&name);
+                    }
+                });
+            }
+            true
+        });
         tab
     }
 
@@ -261,13 +285,17 @@ impl Tab {
     }
 
     pub fn title(&self) -> String {
+        if let Some(name) = self.tag_view.borrow().as_ref() {
+            return tr!("Etiqueta: {}", name);
+        }
         self.current()
             .map(|d| util::friendly_dir_name(&d))
             .unwrap_or_else(|| "Colunas".to_string())
     }
 
     pub fn can_go_back(&self) -> bool {
-        !self.back.borrow().is_empty()
+        // Mostrando uma etiqueta, Voltar volta para a pasta.
+        self.tag_view.borrow().is_some() || !self.back.borrow().is_empty()
     }
 
     pub fn can_go_forward(&self) -> bool {
@@ -437,6 +465,11 @@ impl Tab {
     }
 
     pub fn go_back(&self) {
+        if self.tag_view.borrow().is_some() {
+            self.end_search();
+            self.focus();
+            return;
+        }
         let Some(previous) = self.back.borrow_mut().pop() else { return };
         self.forced_direction.set(Some(Direction::Back));
         if let Some(cur) = self.current() {
@@ -716,6 +749,11 @@ impl Tab {
 
     /// Atualiza a pasta `dir` e seleciona `names` (ex.: itens colados).
     pub fn reveal(&self, dir: &gio::File, names: Vec<String>, then_rename: bool) {
+        let tag = self.tag_view.borrow().clone();
+        if let Some(name) = tag {
+            self.show_tag(&name);
+            return;
+        }
         if self.searching.get() {
             // Atualiza os resultados (ex.: depois de renomear).
             let query = self.search_query.borrow().clone();
@@ -783,6 +821,10 @@ impl Tab {
     /// Busca na pasta atual e em todas as subpastas: `query` no nome e os
     /// filtros da barra. Só com filtros (sem texto) também busca.
     pub fn search(&self, query: &str) {
+        // Buscar sai da etiqueta (a busca é na pasta atual).
+        if self.tag_view.borrow_mut().take().is_some() {
+            self.label.set_text(&self.title());
+        }
         let query = query.trim().to_string();
         let criteria = self.filters.criteria(&query);
         if criteria.is_empty() {
@@ -869,6 +911,78 @@ impl Tab {
         });
     }
 
+    /// A etiqueta mostrada agora (clicada na barra lateral), se houver.
+    pub fn tag_view(&self) -> Option<String> {
+        self.tag_view.borrow().clone()
+    }
+
+    /// Mostra todos os itens conhecidos com a etiqueta `name`, na lista dos
+    /// resultados da busca. Os itens vêm do índice de etiquetas e são
+    /// conferidos no disco (numa thread) antes de aparecer.
+    pub fn show_tag(&self, name: &str) {
+        // Sai de uma busca em andamento, sem voltar para a pasta.
+        *self.search.borrow_mut() = None;
+        self.search_query.borrow_mut().clear();
+        self.filters.set_visible(false);
+        self.filters.reset();
+        *self.tag_view.borrow_mut() = Some(name.to_string());
+        self.searching.set(true);
+        let generation = self.search_gen.get() + 1;
+        self.search_gen.set(generation);
+        self.stack.set_visible_child_name("search");
+        self.search_view.begin_results();
+        self.label.set_text(&self.title());
+        self.status.set_text(&tr!("Procurando itens com a etiqueta “{}”…", name));
+        self.emit_state_changed();
+
+        let paths = crate::tags::indexed_with(name);
+        let wanted = name.to_string();
+        let weak = self.me.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let check = wanted.clone();
+            let result = gio::spawn_blocking(move || {
+                let mut hits = Vec::new();
+                // Itens cujo índice estava atrasado: (caminho, etiquetas reais).
+                let mut fixes = Vec::new();
+                for path in paths {
+                    match crate::tags::read(&path) {
+                        Ok(tags) if tags.contains(&check) => {
+                            if let Some(hit) = search::Hit::from_path(&path) {
+                                hits.push(hit);
+                            }
+                        }
+                        Ok(tags) => fixes.push((path, tags)),
+                        Err(err) if err.kind() == std::io::ErrorKind::NotFound => fixes.push((path, Vec::new())),
+                        // Disco desconectado ou sem permissão: fica no índice.
+                        Err(_) => {}
+                    }
+                }
+                (hits, fixes)
+            })
+            .await;
+            let Some(this) = weak.upgrade() else { return };
+            if this.search_gen.get() != generation {
+                return; // saiu da etiqueta ou abriu outra
+            }
+            let Ok((hits, fixes)) = result else { return };
+            for (path, tags) in fixes {
+                crate::tags::index_note(&path, &tags);
+            }
+            let items: Vec<(gio::File, gio::FileInfo)> = hits.into_iter().map(search::Hit::into_item).collect();
+            this.search_view.append_results(&items);
+            this.search_view.finish_results(tr!(
+                "Nenhum item com esta etiqueta.\nO Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+            ));
+            let n = items.len();
+            this.status.set_text(&trn!(
+                "{} item com a etiqueta “{}”",
+                "{} itens com a etiqueta “{}”",
+                n,
+                wanted
+            ));
+        });
+    }
+
     /// Sai da busca: volta para a pasta, esconde a barra de filtros e
     /// volta os filtros ao padrão.
     pub fn end_search(&self) {
@@ -880,6 +994,9 @@ impl Tab {
     /// Para de mostrar resultados (a barra de filtros continua como está).
     fn stop_search(&self) {
         self.search_gen.set(self.search_gen.get() + 1);
+        if self.tag_view.borrow_mut().take().is_some() {
+            self.label.set_text(&self.title());
+        }
         if !self.searching.replace(false) {
             return;
         }

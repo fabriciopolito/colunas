@@ -40,14 +40,6 @@ fn current_tags(item: &Selected) -> Vec<String> {
         .unwrap_or_else(|| tags::of_info(&item.info))
 }
 
-/// Monta um `Selected` para um item avulso (chips, Propriedades).
-fn selected_for(file: &gio::File) -> Selected {
-    let info = file
-        .query_info(tags::GIO_ATTR, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
-        .unwrap_or_else(|_| gio::FileInfo::new());
-    Selected { file: file.clone(), info }
-}
-
 // ----------------------------------------------------------------------
 // Janela "Etiquetas…"
 // ----------------------------------------------------------------------
@@ -473,7 +465,7 @@ pub fn attach_row(grid: &gtk::Grid, row: i32, value: &gtk::Label, file: &gio::Fi
         let file = file.clone();
         link.connect_activate_link(move |label, _| {
             let parent = label.toplevel().and_then(|w| w.downcast::<gtk::Window>().ok());
-            edit(parent.as_ref(), vec![selected_for(&file)]);
+            edit(parent.as_ref(), vec![tags::selected_for(&file)]);
             glib::Propagation::Stop
         });
         grid.attach(&link, 1, row + 1, 1, 1);

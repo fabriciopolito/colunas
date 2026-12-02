@@ -1,5 +1,5 @@
 //! Barra lateral com o visual do Nemo:
-//! Favoritos, Dispositivos (com botão de ejetar) e Lixeira.
+//! Favoritos, Dispositivos (com botão de ejetar), Lixeira e Etiquetas.
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
@@ -20,6 +20,11 @@ enum Target {
     Location(gio::File),
     /// Um volume ainda não montado (ex.: pendrive) — monta ao clicar.
     Volume(gio::Volume),
+    /// Uma etiqueta: mostra os itens que a têm. Arrastar arquivos para ela
+    /// põe a etiqueta neles.
+    Tag(String),
+    /// "Todas as etiquetas…": abre o gerenciador.
+    ManageTags,
 }
 
 pub struct Sidebar {
@@ -29,6 +34,7 @@ pub struct Sidebar {
     volume_monitor: gio::VolumeMonitor,
     bookmarks_monitor: RefCell<Option<gio::FileMonitor>>,
     on_open: RefCell<Option<Rc<dyn Fn(gio::File)>>>,
+    on_tag: RefCell<Option<Rc<dyn Fn(String)>>>,
     /// Linha e seção de cada item (para recolher seções).
     rows: RefCell<Vec<(gtk::ListBoxRow, String)>>,
     current_section: RefCell<String>,
@@ -66,6 +72,7 @@ impl Sidebar {
             volume_monitor: gio::VolumeMonitor::get(),
             bookmarks_monitor: RefCell::new(None),
             on_open: RefCell::new(None),
+            on_tag: RefCell::new(None),
             rows: RefCell::new(Vec::new()),
             current_section: RefCell::new(String::new()),
             collapsed: RefCell::new(settings::load_collapsed_sections().into_iter().collect()),
@@ -76,7 +83,43 @@ impl Sidebar {
 
         sidebar.setup_signals();
         sidebar.rebuild();
+        // Etiquetas criadas, renomeadas, recoloridas ou reordenadas.
+        let weak = Rc::downgrade(&sidebar);
+        crate::tags::connect_defs_changed(move || {
+            let Some(this) = weak.upgrade() else { return false };
+            this.rebuild();
+            true
+        });
         sidebar
+    }
+
+    /// Define o que acontece quando o usuário clica numa etiqueta.
+    pub fn connect_tag<F: Fn(String) + 'static>(&self, f: F) {
+        *self.on_tag.borrow_mut() = Some(Rc::new(f));
+    }
+
+    /// Destaca a etiqueta mostrada agora.
+    pub fn select_tag(&self, name: &str) {
+        let index = self
+            .targets
+            .borrow()
+            .iter()
+            .position(|t| matches!(t, Target::Tag(n) if n == name));
+        self.selecting.set(true);
+        match index.and_then(|i| self.list.row_at_index(i as i32)) {
+            Some(row) if row.is_visible() => self.list.select_row(Some(&row)),
+            _ => self.list.unselect_all(),
+        }
+        self.selecting.set(false);
+    }
+
+    /// A etiqueta da linha na altura `y` da lista (para arrastar e soltar).
+    fn tag_at_y(&self, y: i32) -> Option<(gtk::ListBoxRow, String)> {
+        let row = self.list.row_at_y(y)?;
+        match self.targets.borrow().get(row.index() as usize) {
+            Some(Target::Tag(name)) => Some((row, name.clone())),
+            _ => None,
+        }
     }
 
     /// Define o que acontece quando o usuário escolhe um local.
@@ -159,17 +202,48 @@ impl Sidebar {
             *self.bookmarks_monitor.borrow_mut() = Some(monitor);
         }
 
-        // Arrastar uma pasta para a barra lateral adiciona aos favoritos.
+        // Arrastar uma pasta para a barra lateral adiciona aos favoritos;
+        // arrastar itens para uma etiqueta põe a etiqueta neles.
+        // (Sem DestDefaults::MOTION/HIGHLIGHT: a linha da etiqueta sob o
+        // ponteiro é destacada aqui, e não a lista inteira.)
         let targets = [gtk::TargetEntry::new("text/uri-list", gtk::TargetFlags::empty(), 0)];
         self.list.drag_dest_set(
-            gtk::DestDefaults::ALL,
+            gtk::DestDefaults::DROP,
             &targets,
             gdk::DragAction::COPY | gdk::DragAction::LINK | gdk::DragAction::MOVE,
         );
         let weak = Rc::downgrade(self);
+        self.list.connect_drag_motion(move |list, ctx, _x, y, time| {
+            let Some(this) = weak.upgrade() else { return false };
+            match this.tag_at_y(y) {
+                Some((row, _)) => {
+                    list.drag_unhighlight();
+                    list.drag_highlight_row(&row);
+                    // Etiquetar não move nem copia nada.
+                    ctx.drag_status(gdk::DragAction::COPY, time);
+                }
+                None => {
+                    // Favoritos: a lista inteira destacada, como antes.
+                    list.drag_unhighlight_row();
+                    list.drag_highlight();
+                    ctx.drag_status(ctx.suggested_action(), time);
+                }
+            }
+            true
+        });
+        self.list.connect_drag_leave(|list, _, _| {
+            list.drag_unhighlight_row();
+            list.drag_unhighlight();
+        });
+        let weak = Rc::downgrade(self);
         self.list
-            .connect_drag_data_received(move |_, _ctx, _x, _y, data, _info, _time| {
+            .connect_drag_data_received(move |_, _ctx, _x, y, data, _info, _time| {
                 let Some(this) = weak.upgrade() else { return };
+                if let Some((_, name)) = this.tag_at_y(y) {
+                    let files: Vec<gio::File> = data.uris().iter().map(|u| gio::File::for_uri(u)).collect();
+                    crate::tags::add_to(this.parent_window().as_ref(), &files, &name);
+                    return;
+                }
                 let mut changed = false;
                 for uri in data.uris() {
                     let file = gio::File::for_uri(&uri);
@@ -199,6 +273,13 @@ impl Sidebar {
             Target::Header => {}
             Target::Location(file) => self.emit_open(file),
             Target::Volume(volume) => self.mount_and_open(volume),
+            Target::Tag(name) => {
+                let cb = self.on_tag.borrow().clone();
+                if let Some(cb) = cb {
+                    cb(name);
+                }
+            }
+            Target::ManageTags => util::activate_action(&self.list, "manage-tags", None),
         }
     }
 
@@ -332,7 +413,7 @@ impl Sidebar {
                     }
                     let ejectable = mount.can_eject() || mount.can_unmount();
                     self.add_row(
-                        &icon,
+                        icon_image(&icon),
                         &name,
                         Target::Location(mount.root()),
                         ejectable.then_some(mount),
@@ -340,7 +421,7 @@ impl Sidebar {
                 }
                 None => {
                     if volume.can_mount() {
-                        self.add_row(&icon, &name, Target::Volume(volume.clone()), None);
+                        self.add_row(icon_image(&icon), &name, Target::Volume(volume.clone()), None);
                     }
                 }
             }
@@ -353,7 +434,7 @@ impl Sidebar {
             }
             let ejectable = mount.can_eject() || mount.can_unmount();
             self.add_row(
-                &mount.symbolic_icon(),
+                icon_image(&mount.symbolic_icon()),
                 &mount.name(),
                 Target::Location(mount.root()),
                 ejectable.then_some(mount.clone()),
@@ -363,6 +444,16 @@ impl Sidebar {
         // ---- Lixeira ----
         self.add_header(n_!("Lixeira"), false);
         self.add_location("user-trash-symbolic", tr!("Lixeira"), gio::File::for_uri("trash:///"), None);
+
+        // ---- Etiquetas ----
+        self.add_header(n_!("Etiquetas"), false);
+        let scale = self.widget.scale_factor();
+        for tag in crate::tags::all() {
+            let dot = crate::tags::dot_surface(tag.color, 16, scale, (0.55, 0.55, 0.58));
+            self.add_row(gtk::Image::from_surface(dot.as_ref()), &tag.name, Target::Tag(tag.name.clone()), None);
+        }
+        let manage = gtk::Image::from_icon_name(Some("view-more-horizontal-symbolic"), gtk::IconSize::Menu);
+        self.add_row(manage, tr!("Todas as etiquetas…"), Target::ManageTags, None);
 
         self.list.show_all();
         self.apply_collapsed();
@@ -486,17 +577,16 @@ impl Sidebar {
 
     fn add_location(&self, icon_name: &str, label: &str, file: gio::File, eject: Option<gio::Mount>) {
         let icon: gio::Icon = gio::ThemedIcon::new(icon_name).upcast();
-        self.add_row(&icon, label, Target::Location(file), eject);
+        self.add_row(icon_image(&icon), label, Target::Location(file), eject);
     }
 
-    fn add_row(&self, icon: &gio::Icon, label: &str, target: Target, eject: Option<gio::Mount>) {
+    fn add_row(&self, image: gtk::Image, label: &str, target: Target, eject: Option<gio::Mount>) {
         let hbox = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         hbox.set_margin_start(12);
         hbox.set_margin_end(6);
         hbox.set_margin_top(3);
         hbox.set_margin_bottom(3);
 
-        let image = gtk::Image::from_gicon(icon, gtk::IconSize::Menu);
         hbox.pack_start(&image, false, false, 0);
 
         let text = gtk::Label::new(Some(label));
@@ -538,6 +628,11 @@ impl Sidebar {
         let section = self.current_section.borrow().clone();
         self.rows.borrow_mut().push((row, section));
     }
+}
+
+/// Ícone do tema no tamanho das linhas.
+fn icon_image(icon: &impl IsA<gio::Icon>) -> gtk::Image {
+    gtk::Image::from_gicon(icon, gtk::IconSize::Menu)
 }
 
 /// Lê ~/.config/gtk-3.0/bookmarks. Cada linha: "uri [rótulo opcional]".
