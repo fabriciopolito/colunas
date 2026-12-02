@@ -1,4 +1,6 @@
-# Colunas - Gerenciador de arquivos com visualização em colunas e muito mais
+# Colunas - gerenciador de arquivos para Linux com navegação em colunas
+
+**Quick Look** na barra de espaço · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
 
 **Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
 Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
