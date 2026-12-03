@@ -619,7 +619,9 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
 }
 
 /// Deixa a barra de menus sem fundo nem borda, para ela se misturar à barra
-/// de ferramentas.
+/// de ferramentas, e põe uma linha embaixo da barra de ferramentas: temas como
+/// Adwaita e Yaru não desenham nenhuma. `currentColor` segue o tema (claro ou
+/// escuro), e `border-bottom` substitui a borda do tema em vez de somar.
 fn install_menubar_css() {
     thread_local! {
         static CSS_READY: Cell<bool> = const { Cell::new(false) };
@@ -629,7 +631,8 @@ fn install_menubar_css() {
     }
     let provider = gtk::CssProvider::new();
     let _ = provider.load_from_data(
-        b"menubar.colunas-menubar { background: none; border: none; box-shadow: none; padding: 0; }",
+        b"menubar.colunas-menubar { background: none; border: none; box-shadow: none; padding: 0; }\n\
+          toolbar.primary-toolbar { border-bottom: 1px solid alpha(currentColor, 0.12); }",
     );
     if let Some(screen) = gtk::gdk::Screen::default() {
         gtk::StyleContext::add_provider_for_screen(&screen, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
