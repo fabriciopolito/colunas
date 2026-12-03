@@ -69,8 +69,8 @@ pub fn transfer(
 
     for src in sources {
         let name = util::file_name(&src);
-        // Pasta dentro dela mesma?
-        if dest_dir.equal(&src) || dest_dir.has_prefix(&src) {
+        // Pasta dentro dela mesma (também por atalho ou montagem)?
+        if inside_source(&src, &dest_dir) {
             errors.push(tr!("Não é possível pôr “{}” dentro dela mesma.", name));
             continue;
         }
@@ -371,6 +371,42 @@ fn local_path(file: &gio::File) -> Option<PathBuf> {
     Some(path)
 }
 
+/// A pasta `dest_dir` é a própria `src` ou fica dentro dela? Além de
+/// comparar os caminhos, confere pelo disco: `dest_dir` pode chegar a
+/// `src` por um atalho (`~/atalho` → `~/Fotos/2024`) ou por uma montagem
+/// "bind" da mesma pasta em outro lugar. Pôr uma pasta dentro dela mesma
+/// faria a cópia copiar a si mesma sem fim.
+///
+/// Sobe pelos pais reais de `dest_dir` comparando a identidade de cada um
+/// (dispositivo + inode) com a de `src`. Se `src` for um atalho, nunca há
+/// risco: copiamos o atalho, não o que ele aponta.
+fn inside_source(src: &gio::File, dest_dir: &gio::File) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    if dest_dir.equal(src) || dest_dir.has_prefix(src) {
+        return true;
+    }
+    let (Some(s), Some(d)) = (local_path(src), local_path(dest_dir)) else {
+        return false;
+    };
+    let Ok(meta) = std::fs::symlink_metadata(&s) else { return false };
+    if !meta.is_dir() {
+        return false;
+    }
+    let source = (meta.dev(), meta.ino());
+    // O destino ainda não existe (ou sumiu): não há pasta real para comparar.
+    let Ok(mut current) = std::fs::canonicalize(&d) else { return false };
+    loop {
+        if let Ok(m) = std::fs::metadata(&current) {
+            if (m.dev(), m.ino()) == source {
+                return true;
+            }
+        }
+        if !current.pop() {
+            return false;
+        }
+    }
+}
+
 /// A origem e a pasta de destino estão no mesmo disco (mover é instantâneo)?
 fn same_disk(src: &gio::File, dst: &gio::File) -> bool {
     use std::os::unix::fs::MetadataExt;
@@ -518,6 +554,16 @@ fn worker(
         }
         let name = util::file_name(&src);
         *p.current.lock().unwrap() = name.clone();
+
+        // Segunda trava (a primeira é em `transfer`): também para Desfazer,
+        // Refazer e "Nova pasta com itens", que não passam por lá.
+        if matches!(kind, JobKind::Copy | JobKind::Move)
+            && dst.parent().map(|d| inside_source(&src, &d)).unwrap_or(false)
+        {
+            p.errors.lock().unwrap().push(tr!("Não é possível pôr “{}” dentro dela mesma.", name));
+            skipped(&src, c, p);
+            continue;
+        }
 
         // Copiar, mover e atalho: o destino já tem esse nome?
         let mut dst = dst;
@@ -1861,6 +1907,105 @@ mod tests {
         assert!(worker.join().unwrap());
         assert_eq!(mode, 0o600, "provisório {partial:?}");
         assert_eq!(std::fs::metadata(dir.join("destino/a.bin")).unwrap().permissions().mode() & 0o777, 0o644);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Pastas de teste: Fotos/2024/fundo, Fotos2 (nome parecido, ao lado),
+    /// Outra, um atalho para Fotos/2024 e um atalho para Fotos.
+    fn recursion_fixture(tag: &str) -> PathBuf {
+        let dir = temp_dir(tag);
+        std::fs::create_dir_all(dir.join("Fotos/2024/fundo")).unwrap();
+        std::fs::write(dir.join("Fotos/a.txt"), "a").unwrap();
+        std::fs::create_dir(dir.join("Fotos2")).unwrap();
+        std::fs::create_dir(dir.join("Outra")).unwrap();
+        std::os::unix::fs::symlink(dir.join("Fotos/2024"), dir.join("atalho")).unwrap();
+        std::os::unix::fs::symlink(dir.join("Fotos"), dir.join("atalho-fotos")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn inside_source_detects_links_and_avoids_false_alarms() {
+        let dir = recursion_fixture("dentro-origem");
+        let f = |n: &str| gio::File::for_path(dir.join(n));
+        let fotos = f("Fotos");
+        // Dentro dela mesma: pelo caminho e pelo disco.
+        assert!(inside_source(&fotos, &f("Fotos")));
+        assert!(inside_source(&fotos, &f("Fotos/2024")));
+        assert!(inside_source(&fotos, &f("atalho")), "atalho para dentro da origem");
+        assert!(inside_source(&fotos, &f("atalho/fundo")), "dentro de um atalho para dentro da origem");
+        assert!(inside_source(&fotos, &f("atalho-fotos")), "atalho para a própria origem");
+        // Não pode dar alarme falso.
+        assert!(!inside_source(&fotos, &f("Fotos2")), "nome parecido, ao lado");
+        assert!(!inside_source(&fotos, &f("Outra")));
+        assert!(!inside_source(&fotos, &gio::File::for_path(&dir)), "a pasta onde a origem está");
+        assert!(!inside_source(&f("Fotos/2024"), &fotos), "a pasta-mãe da origem");
+        assert!(!inside_source(&f("atalho"), &f("Fotos/2024")), "a origem é um atalho: copia-se o atalho");
+        assert!(!inside_source(&f("Fotos/a.txt"), &fotos), "a origem é um arquivo");
+        assert!(!inside_source(&fotos, &f("Outra/nao-existe")), "destino que não existe");
+        // Destino inexistente, mas dentro da origem pelo caminho: continua valendo.
+        assert!(inside_source(&fotos, &f("Fotos/nao-existe")));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// O bug: copiar "Fotos" para dentro de um atalho que aponta para
+    /// "Fotos/2024" copiava a pasta para dentro dela mesma sem fim (até o
+    /// caminho ficar longo demais). Agora é recusado e nada é criado.
+    #[test]
+    fn copy_or_move_into_itself_through_a_link_is_refused() {
+        for kind in [JobKind::Copy, JobKind::Move] {
+            let dir = recursion_fixture("dentro-atalho");
+            let fotos = gio::File::for_path(dir.join("Fotos"));
+            let dst = gio::File::for_path(dir.join("atalho/Fotos"));
+            let p = Progress::default();
+            let c = gio::Cancellable::new();
+            worker(kind, vec![(fotos, dst)], &mut Resolver::new(None, true), &p, &c);
+
+            let errors = p.errors.lock().unwrap().clone();
+            assert_eq!(errors.len(), 1, "{kind:?}: {errors:?}");
+            assert!(errors[0].contains("dentro dela mesma"), "{kind:?}: {errors:?}");
+            assert!(p.results.lock().unwrap().is_empty());
+            // Nada novo dentro de 2024 (nem pasta provisória) e a origem intacta.
+            let inside: Vec<_> = std::fs::read_dir(dir.join("Fotos/2024")).unwrap().map(|e| e.unwrap().file_name()).collect();
+            assert_eq!(inside, vec![std::ffi::OsString::from("fundo")], "{kind:?}");
+            assert_eq!(std::fs::read_to_string(dir.join("Fotos/a.txt")).unwrap(), "a");
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+    }
+
+    /// O que não é "dentro dela mesma" continua funcionando: copiar e mover
+    /// para uma pasta ao lado (inclusive chegando por atalho) e duplicar.
+    #[test]
+    fn normal_copies_and_moves_still_work_with_links_around() {
+        let dir = recursion_fixture("ao-lado");
+        std::os::unix::fs::symlink(dir.join("Outra"), dir.join("atalho-outra")).unwrap();
+        let f = |n: &str| gio::File::for_path(dir.join(n));
+        let c = gio::Cancellable::new();
+
+        // Copiar Fotos para Outra, chegando por um atalho.
+        let p = Progress::default();
+        worker(JobKind::Copy, vec![(f("Fotos"), f("atalho-outra/Fotos"))], &mut Resolver::new(None, true), &p, &c);
+        assert!(p.errors.lock().unwrap().is_empty(), "{:?}", p.errors.lock().unwrap());
+        assert_eq!(std::fs::read_to_string(dir.join("Outra/Fotos/a.txt")).unwrap(), "a");
+        assert!(dir.join("Outra/Fotos/2024/fundo").is_dir());
+
+        // Duplicar dentro da mesma pasta (o destino é ao lado da origem).
+        let p = Progress::default();
+        worker(JobKind::Copy, vec![(f("Fotos"), f("Fotos cópia"))], &mut Resolver::new(None, true), &p, &c);
+        assert!(p.errors.lock().unwrap().is_empty(), "{:?}", p.errors.lock().unwrap());
+        assert!(dir.join("Fotos cópia/2024/fundo").is_dir());
+
+        // Mover uma subpasta para fora (para a pasta-mãe da origem).
+        let p = Progress::default();
+        worker(JobKind::Move, vec![(f("Fotos/2024"), f("2024"))], &mut Resolver::new(None, true), &p, &c);
+        assert!(p.errors.lock().unwrap().is_empty(), "{:?}", p.errors.lock().unwrap());
+        assert!(dir.join("2024/fundo").is_dir());
+        assert!(!dir.join("Fotos/2024").exists());
+
+        // Mover para a pasta de nome parecido.
+        let p = Progress::default();
+        worker(JobKind::Move, vec![(f("Fotos"), f("Fotos2/Fotos"))], &mut Resolver::new(None, true), &p, &c);
+        assert!(p.errors.lock().unwrap().is_empty(), "{:?}", p.errors.lock().unwrap());
+        assert_eq!(std::fs::read_to_string(dir.join("Fotos2/Fotos/a.txt")).unwrap(), "a");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
