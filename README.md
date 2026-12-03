@@ -20,6 +20,15 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 ### Menu de contexto
 ![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](prints/0_navegacao_menu_contexto.png)
 
+### Etiquetas
+![Etiquetas](prints/20_etiquetas.png)
+
+![Etiquetas](prints/21_etiquetas.png)
+
+![Etiquetas](prints/22_etiquetas.png)
+
+![Etiquetas](prints/23_etiquetas.png)
+
 ### Pré-visualização de código
 ![Pré-visualização de código com cores de sintaxe](prints/1_preview_code.png)
 
@@ -54,11 +63,8 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 
 ![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/14_sftp.png)
 
-### Busca
+### Busca com filtros avançados
 ![Busca na pasta atual e subpastas](prints/10_busca.png)
-
-### Busca avançada
-![Busca com filtros de tipo, tamanho, data de modificação e nome por expressão regular](prints/18_busca_avancada.png)
 
 ### Arquivos duplicados
 ![Achar arquivos duplicados nas pastas escolhidas](prints/15_duplicados.png)
@@ -77,8 +83,6 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 
 ### Interface em inglês
 ![Interface em inglês com o menu de contexto](prints/16_interface_ingles1.png)
-
-![Interface em inglês com o menu principal (≡) e o submenu View](prints/16_interface_ingles2.png)
 
 ## Como foi feito
 
