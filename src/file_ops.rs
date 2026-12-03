@@ -677,28 +677,24 @@ fn copy_item(
         Some(c),
     )?;
     if info.file_type() == gio::FileType::Directory {
-        let merging = action == Action::Merge;
-        if !merging {
-            dst.make_directory(Some(c))?;
-        }
-        let en = src.enumerate_children(
-            "standard::name",
-            gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
-            Some(c),
-        )?;
-        while let Some(child) = en.next_file(Some(c))? {
-            let name = child.name();
-            let (csrc, cdst) = (src.child(&name), dst.child(&name));
-            if merging {
-                // Mesclando: este item pode já existir lá dentro.
+        if action == Action::Merge {
+            // Mesclando: cada item pode já existir lá dentro. A pasta
+            // existente é do usuário: o que já foi copiado fica nela.
+            let en = src.enumerate_children(
+                "standard::name",
+                gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
+                Some(c),
+            )?;
+            while let Some(child) = en.next_file(Some(c))? {
+                let name = child.name();
+                let (csrc, cdst) = (src.child(&name), dst.child(&name));
                 if let Some((target, a)) = resolve_child(&csrc, &cdst, r, c, p)? {
                     copy_item(&csrc, &target, a, r, c, p)?;
                 }
-            } else {
-                copy_item(&csrc, &cdst, Action::Fresh, r, c, p)?;
             }
+            return Ok(());
         }
-        return Ok(());
+        return copy_new_folder(src, dst, r, c, p);
     }
 
     let overwrite = action == Action::Overwrite;
@@ -723,6 +719,111 @@ fn copy_item(
     src.copy(dst, flags, Some(c), Some(&mut on_progress))?;
     p.done.store(base + info.size().max(0) as u64, Ordering::Relaxed);
     Ok(())
+}
+
+/// Copia uma pasta para um lugar onde ainda não existe nada. Monta tudo numa
+/// pasta provisória oculta, ao lado do destino, e só dá o nome final quando
+/// a cópia está completa: uma cópia cancelada ou com erro nunca aparece
+/// como uma pasta normal (e incompleta). Nesse caso a provisória, que é só
+/// nossa, é apagada.
+fn copy_new_folder(
+    src: &gio::File,
+    dst: &gio::File,
+    r: &mut Resolver,
+    c: &gio::Cancellable,
+    p: &Progress,
+) -> Result<(), glib::Error> {
+    let tmp = make_partial_dir(dst, c)?;
+    let result = copy_folder_contents(src, &tmp, r, c, p).and_then(|()| {
+        if let (Some(t), Some(d)) = (local_path(&tmp), local_path(dst)) {
+            util::rename_noreplace(&t, &d).map_err(io_error)
+        } else {
+            // Sem OVERWRITE: nunca por cima de algo que apareceu no destino.
+            tmp.move_(dst, gio::FileCopyFlags::NOFOLLOW_SYMLINKS, gio::Cancellable::NONE, None)
+        }
+    });
+    if result.is_err() {
+        remove_partial_tree(&tmp);
+    }
+    result
+}
+
+/// Copia o conteúdo de `src` para dentro da pasta `into` (que já existe e
+/// é nova) e, no fim, as permissões, as datas e os atributos da pasta
+/// (depois do conteúdo, senão a data de modificação mudaria de novo).
+fn copy_folder_contents(
+    src: &gio::File,
+    into: &gio::File,
+    r: &mut Resolver,
+    c: &gio::Cancellable,
+    p: &Progress,
+) -> Result<(), glib::Error> {
+    let en = src.enumerate_children(
+        "standard::name,standard::type",
+        gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS,
+        Some(c),
+    )?;
+    while let Some(child) = en.next_file(Some(c))? {
+        let name = child.name();
+        let (csrc, cdst) = (src.child(&name), into.child(&name));
+        if child.file_type() == gio::FileType::Directory {
+            // Já está dentro da provisória: não precisa de outra.
+            cdst.make_directory(Some(c))?;
+            copy_folder_contents(&csrc, &cdst, r, c, p)?;
+        } else {
+            copy_item(&csrc, &cdst, Action::Fresh, r, c, p)?;
+        }
+    }
+    // Falhar aqui (ex.: um pendrive FAT sem permissões) não desfaz a cópia.
+    let _ = src.copy_attributes(
+        into,
+        gio::FileCopyFlags::ALL_METADATA | gio::FileCopyFlags::NOFOLLOW_SYMLINKS,
+        Some(c),
+    );
+    Ok(())
+}
+
+/// Cria a pasta provisória ".nome.colunas-PID.parcial" (ou "-2"...) ao lado
+/// de `dst`. `make_directory` falha se o nome existir: a pasta é sempre nossa.
+fn make_partial_dir(dst: &gio::File, c: &gio::Cancellable) -> Result<gio::File, glib::Error> {
+    let parent = dst.parent().ok_or_else(|| glib::Error::new(gio::IOErrorEnum::InvalidFilename, tr!("Destino inválido")))?;
+    let stem = format!(".{}.colunas-{}", util::file_name(dst), std::process::id());
+    let mut n = 1;
+    loop {
+        let name = if n == 1 { format!("{stem}.parcial") } else { format!("{stem}-{n}.parcial") };
+        let tmp = parent.child(name);
+        match tmp.make_directory(Some(c)) {
+            Ok(()) => return Ok(tmp),
+            Err(e) if e.matches(gio::IOErrorEnum::Exists) && n < 100 => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// Apaga uma pasta provisória nossa depois de uma cópia que não terminou.
+/// Não usa o cancelamento da operação (roda justamente depois dele).
+/// Subpastas já copiadas podem ser somente leitura (copiamos as
+/// permissões): antes de apagar, o dono volta a poder escrever nelas.
+fn remove_partial_tree(tmp: &gio::File) {
+    let Some(path) = local_path(tmp) else {
+        let _ = remove_recursive(tmp, &gio::Cancellable::new());
+        return;
+    };
+    fn unlock(dir: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for e in entries.flatten() {
+                // file_type() não segue atalhos.
+                if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                    unlock(&e.path());
+                }
+            }
+        }
+    }
+    unlock(&path);
+    // remove_dir_all não segue atalhos (nem troca de pasta por atalho no meio).
+    let _ = std::fs::remove_dir_all(&path);
 }
 
 /// Tamanho de cada pedaço da cópia local. Grande o bastante para não
@@ -1760,6 +1861,137 @@ mod tests {
         assert!(worker.join().unwrap());
         assert_eq!(mode, 0o600, "provisório {partial:?}");
         assert_eq!(std::fs::metadata(dir.join("destino/a.bin")).unwrap().permissions().mode() & 0o777, 0o644);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn set_mtime(path: &std::path::Path, mtime: u64) {
+        gio::File::for_path(path)
+            .set_attribute_uint64("time::modified", mtime, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, gio::Cancellable::NONE)
+            .unwrap();
+    }
+
+    fn mtime(path: &std::path::Path) -> u64 {
+        gio::File::for_path(path)
+            .query_info("time::modified", gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, gio::Cancellable::NONE)
+            .unwrap()
+            .attribute_uint64("time::modified")
+    }
+
+    /// Antes: a pasta copiada ficava com as permissões e a data de agora.
+    /// Agora: as da original (também das subpastas), e nada de provisório.
+    #[test]
+    fn folder_copy_keeps_folder_metadata() {
+        let dir = temp_dir("pasta-atributos");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("sub/a.txt"), "a").unwrap();
+        std::fs::set_permissions(&src, std::fs::Permissions::from_mode(0o750)).unwrap();
+        std::fs::set_permissions(src.join("sub"), std::fs::Permissions::from_mode(0o700)).unwrap();
+        set_mtime(&src.join("sub"), 1_500_000_000);
+        set_mtime(&src, 1_400_000_000);
+        std::fs::create_dir(dir.join("destino")).unwrap();
+        let dst = dir.join("destino/Docs");
+
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        copy_item(&gio::File::for_path(&src), &gio::File::for_path(&dst), Action::Fresh, &mut Resolver::new(None, true), &c, &p).unwrap();
+
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&dst), 0o750);
+        assert_eq!(mode(&dst.join("sub")), 0o700);
+        assert_eq!(mtime(&dst), 1_400_000_000);
+        assert_eq!(mtime(&dst.join("sub")), 1_500_000_000);
+        assert_eq!(std::fs::read_to_string(dst.join("sub/a.txt")).unwrap(), "a");
+        let names: Vec<_> = std::fs::read_dir(dir.join("destino")).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("Docs")]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// O bug: cancelar a cópia de uma pasta deixava no destino uma pasta com
+    /// o nome final e só parte do conteúdo, parecendo completa.
+    #[test]
+    fn cancelled_folder_copy_leaves_nothing() {
+        use std::sync::Arc;
+        let dir = temp_dir("pasta-cancelada");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("sub/pequeno.txt"), "p").unwrap();
+        std::fs::write(src.join("grande.bin"), vec![5u8; COPY_CHUNK as usize * 2]).unwrap();
+        std::fs::create_dir(dir.join("destino")).unwrap();
+        let dst = dir.join("destino/Docs");
+
+        let p = Arc::new(Progress::default());
+        p.paused.store(true, Ordering::Relaxed);
+        let c = gio::Cancellable::new();
+        let (p2, c2, s2, d2) = (p.clone(), c.clone(), src.clone(), dst.clone());
+        let worker = std::thread::spawn(move || {
+            let (s, d) = (gio::File::for_path(&s2), gio::File::for_path(&d2));
+            copy_item(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c2, &p2)
+                .map_err(|e| e.matches(gio::IOErrorEnum::Cancelled))
+        });
+        // Espera a cópia parar (pausada) no primeiro arquivo, seja qual for
+        // (a ordem da pasta não é garantida): o provisório dele aparece.
+        fn has_partial_file(dir: &std::path::Path) -> bool {
+            std::fs::read_dir(dir).map(|r| r.flatten().any(|e| {
+                let path = e.path();
+                if path.is_dir() { has_partial_file(&path) } else { e.file_name().to_string_lossy().ends_with(".parcial") }
+            })).unwrap_or(false)
+        }
+        let started = std::time::Instant::now();
+        while !has_partial_file(&dir.join("destino")) {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10), "a cópia não começou");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        c.cancel();
+        assert_eq!(worker.join().unwrap(), Err(true));
+        assert_eq!(std::fs::read_dir(dir.join("destino")).unwrap().count(), 0, "sobrou algo no destino");
+        assert!(src.join("grande.bin").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Uma cópia de pasta que falha no meio (arquivo sem permissão de
+    /// leitura) não deixa nada no destino.
+    #[test]
+    fn failed_folder_copy_leaves_nothing() {
+        // Como administrador tudo é legível: não há como falhar.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = temp_dir("pasta-erro");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        for i in 0..20 {
+            std::fs::write(src.join(format!("ok{i}.txt")), "ok").unwrap();
+        }
+        std::fs::write(src.join("sub/secreto.txt"), "x").unwrap();
+        std::fs::set_permissions(src.join("sub/secreto.txt"), std::fs::Permissions::from_mode(0o000)).unwrap();
+        std::fs::create_dir(dir.join("destino")).unwrap();
+
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let r = copy_item(&gio::File::for_path(&src), &gio::File::for_path(dir.join("destino/Docs")), Action::Fresh, &mut Resolver::new(None, true), &c, &p);
+        assert!(r.is_err());
+        assert_eq!(std::fs::read_dir(dir.join("destino")).unwrap().count(), 0, "sobrou algo no destino");
+        std::fs::set_permissions(src.join("sub/secreto.txt"), std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A limpeza da provisória funciona mesmo com subpastas somente leitura
+    /// (as permissões copiadas da original).
+    #[test]
+    fn partial_tree_with_read_only_folders_is_removed() {
+        let dir = temp_dir("provisoria-ro");
+        let tmp = dir.join(".Docs.colunas-1.parcial");
+        std::fs::create_dir_all(tmp.join("ro/funda")).unwrap();
+        std::fs::write(tmp.join("ro/funda/a.txt"), "a").unwrap();
+        std::fs::set_permissions(tmp.join("ro/funda"), std::fs::Permissions::from_mode(0o555)).unwrap();
+        std::fs::set_permissions(tmp.join("ro"), std::fs::Permissions::from_mode(0o555)).unwrap();
+        // Um atalho lá dentro apontando para fora: só o atalho some.
+        std::fs::write(dir.join("fora.txt"), "fica").unwrap();
+        std::os::unix::fs::symlink(dir.join("fora.txt"), tmp.join("atalho")).unwrap();
+        remove_partial_tree(&gio::File::for_path(&tmp));
+        assert!(!tmp.exists());
+        assert_eq!(std::fs::read_to_string(dir.join("fora.txt")).unwrap(), "fica");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
