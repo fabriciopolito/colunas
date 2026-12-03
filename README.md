@@ -92,6 +92,10 @@ Ubuntu
 Manjaro Xfce
 ![Manjaro XFCE](prints/26_manjaro.png)
 
+Kubuntu KDE
+![Kubuntu KDE](prints/27_kubuntu.png)
+![Kubuntu KDE](prints/28_kubuntu.png)
+
 ## Como foi feito
 
 Eu fiz o Colunas com *vibe coding*, com o
