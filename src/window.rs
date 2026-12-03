@@ -893,7 +893,17 @@ impl ColunasWindow {
 
         // Guarda tamanho e preferências ao fechar.
         let weak = self.me.clone();
-        self.window.connect_delete_event(move |_, _| {
+        self.window.connect_delete_event(move |win, _| {
+            // Última janela com operações em andamento: fechar o app as
+            // interromperia no meio. Pergunta antes.
+            let last = win.application().map(|a| a.windows().len() <= 1).unwrap_or(true);
+            if last && !crate::jobs::closing_in_background() {
+                let pending = crate::jobs::pending_titles();
+                if !pending.is_empty() {
+                    crate::jobs::confirm_close(win, pending);
+                    return glib::Propagation::Stop;
+                }
+            }
             if let Some(this) = weak.upgrade() {
                 this.quicklook.close();
                 this.save_settings();

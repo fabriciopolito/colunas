@@ -138,7 +138,7 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
     secondary.push_str(tr!("\n\nO que for feito como administrador não pode ser desfeito com Ctrl+Z."));
 
     let dialog = gtk::MessageDialog::new(
-        parent.as_ref(),
+        util::live_parent(parent.as_ref()),
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
         gtk::MessageType::Warning,
         gtk::ButtonsType::None,

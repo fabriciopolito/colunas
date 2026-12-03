@@ -302,7 +302,7 @@ fn show_dialog(
 ) {
     let dialog = gtk::Dialog::new();
     dialog.set_title(tr!("Item já existe"));
-    dialog.set_transient_for(parent.as_ref());
+    dialog.set_transient_for(util::live_parent(parent.as_ref()));
     dialog.set_modal(true);
     dialog.set_resizable(false);
     dialog.set_icon_name(Some("system-file-manager"));

@@ -20,6 +20,13 @@
 //! andamento na barra de ferramentas (visível só enquanto há operações) a
 //! reabre com um clique. Ela também volta pelo menu ≡, pela paleta de
 //! comandos (“Operações de arquivo”) ou na próxima operação.
+//!
+//! - **Fechar o Colunas com operações em andamento:** fechar a última
+//!   janela pergunta antes (`confirm_close`): não fechar, continuar em
+//!   segundo plano (a janela some, as operações terminam e o Colunas sai
+//!   sozinho) ou cancelar as operações e fechar (depois de elas limparem
+//!   os arquivos provisórios). Sem isso, o app fecharia e as operações
+//!   seriam interrompidas no meio.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
@@ -170,6 +177,18 @@ struct Manager {
     /// Perguntas abertas durante uma operação ("Item já existe") e a
     /// janela que as pediu. Ficam sempre na frente da janela de operações.
     questions: Vec<(glib::WeakRef<gtk::Window>, Option<glib::WeakRef<gtk::Window>>)>,
+    /// A última janela foi fechada com operações em andamento: o app fica
+    /// vivo até elas terminarem.
+    exit_hold: Option<(gio::ApplicationHoldGuard, Exit)>,
+}
+
+/// Como sair do Colunas quando ainda há operações.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Exit {
+    /// Deixa as operações terminarem (e as mensagens do fim serem lidas).
+    Background,
+    /// Cancela as operações e sai assim que elas pararem.
+    Cancel,
 }
 
 thread_local! {
@@ -321,7 +340,127 @@ fn tick() -> bool {
     pump();
     let any = MANAGER.with(|m| !m.borrow().jobs.is_empty());
     refresh_window(false);
+    if !any {
+        release_exit_hold();
+    }
     any
+}
+
+// ----------------------------------------------------------------------
+// Fechar o Colunas com operações em andamento
+// ----------------------------------------------------------------------
+
+/// O app já está esperando as operações para sair (a pergunta foi feita).
+pub fn closing_in_background() -> bool {
+    MANAGER.with(|m| m.borrow().exit_hold.is_some())
+}
+
+/// Títulos das operações que ainda não terminaram.
+pub fn pending_titles() -> Vec<String> {
+    MANAGER.with(|m| {
+        m.borrow()
+            .jobs
+            .iter()
+            .filter(|j| !j.progress.finished.load(Ordering::SeqCst))
+            .map(|j| j.title.clone())
+            .collect()
+    })
+}
+
+const R_BACKGROUND: u16 = 1;
+const R_CANCEL_ALL: u16 = 2;
+
+/// Pergunta o que fazer ao fechar a última janela com operações em
+/// andamento. Se a resposta for fechar, fecha `window` de novo (a segunda
+/// vez passa direto, porque o app já está esperando as operações).
+pub fn confirm_close(window: &gtk::ApplicationWindow, titles: Vec<String>) {
+    let n = titles.len();
+    let mut list: Vec<String> = titles.iter().take(3).map(|t| format!("• {t}")).collect();
+    if n > 3 {
+        list.push(tr!("… e mais {}", n - 3));
+    }
+    let secondary = format!(
+        "{}\n\n{}",
+        list.join("\n"),
+        tr!("Se o Colunas fechar agora, o que ainda não terminou seria interrompido. \
+         “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de \
+         arquivo” aberta; o Colunas sai sozinho quando tudo terminar.")
+    );
+    let dialog = gtk::MessageDialog::new(
+        Some(window),
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        gtk::MessageType::Warning,
+        gtk::ButtonsType::None,
+        &trn!("Há {} operação em andamento", "Há {} operações em andamento", n),
+    );
+    dialog.set_secondary_text(Some(&secondary));
+    let cancel_all = dialog.add_button(tr!("Cancelar operações e fechar"), gtk::ResponseType::Other(R_CANCEL_ALL));
+    cancel_all.style_context().add_class("destructive-action");
+    dialog.add_button(tr!("Continuar em segundo plano"), gtk::ResponseType::Other(R_BACKGROUND));
+    dialog.add_button(tr!("Não fechar"), gtk::ResponseType::Cancel);
+    dialog.set_default_response(gtk::ResponseType::Cancel);
+    let window = window.clone();
+    dialog.connect_response(move |d, response| {
+        // destroy (e não close): fechar pelo X também chega aqui.
+        unsafe { d.destroy() };
+        let how = match response {
+            gtk::ResponseType::Other(R_BACKGROUND) => Exit::Background,
+            gtk::ResponseType::Other(R_CANCEL_ALL) => Exit::Cancel,
+            _ => return, // Não fechar
+        };
+        let Some(app) = window.application() else { return };
+        finish_before_exit(&app, how);
+        window.close();
+    });
+    dialog.show();
+}
+
+/// Segura o app vivo até as operações terminarem (canceladas ou não).
+fn finish_before_exit(app: &gtk::Application, how: Exit) {
+    MANAGER.with(|m| {
+        let mut m = m.borrow_mut();
+        if m.exit_hold.is_none() {
+            m.exit_hold = Some((app.hold(), how));
+        }
+    });
+    match how {
+        Exit::Cancel => {
+            let ids: Vec<u64> = MANAGER.with(|m| m.borrow().jobs.iter().map(|j| j.id).collect());
+            for id in ids {
+                cancel(id);
+            }
+        }
+        // A janela de operações fica à vista: é o que sobra do Colunas.
+        Exit::Background => refresh_window(true),
+    }
+    if MANAGER.with(|m| m.borrow().jobs.is_empty()) {
+        // Terminaram enquanto a pergunta estava aberta.
+        release_exit_hold();
+    } else {
+        ensure_ticking();
+    }
+}
+
+/// Acabaram as operações: solta o app. Em segundo plano, espera antes as
+/// mensagens do fim (erros, pedido de administrador) serem fechadas, e
+/// também as operações novas que elas começarem.
+fn release_exit_hold() {
+    let Some((guard, how)) = MANAGER.with(|m| m.borrow_mut().exit_hold.take()) else { return };
+    if how == Exit::Cancel {
+        drop(guard);
+        return;
+    }
+    let mut guard = Some(guard);
+    glib::timeout_add_local(Duration::from_millis(300), move || {
+        let busy = MANAGER.with(|m| !m.borrow().jobs.is_empty())
+            || gtk::Window::list_toplevels().iter().any(|w| w.is_visible());
+        if busy {
+            glib::ControlFlow::Continue
+        } else {
+            guard.take();
+            glib::ControlFlow::Break
+        }
+    });
 }
 
 /// Registra a operação no histórico (antes do `on_finish`, que consome os

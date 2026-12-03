@@ -252,6 +252,7 @@ pub fn friendly_dir_name(file: &gio::File) -> String {
 
 /// Mostra uma janela de erro simples.
 pub fn show_error(parent: Option<&gtk::Window>, primary: &str, secondary: &str) {
+    let parent = live_parent(parent);
     let dialog = gtk::MessageDialog::new(
         parent,
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
@@ -264,8 +265,17 @@ pub fn show_error(parent: Option<&gtk::Window>, primary: &str, secondary: &str) 
     dialog.show();
 }
 
+/// A janela só serve de "mãe" de uma mensagem se ainda estiver aberta. Uma
+/// operação que termina depois de a janela ser fechada (o Colunas
+/// continuando em segundo plano) mostra a mensagem sozinha; presa a uma
+/// janela já destruída, ela sumiria junto.
+pub fn live_parent(parent: Option<&gtk::Window>) -> Option<&gtk::Window> {
+    parent.filter(|p| p.is_visible())
+}
+
 /// Mostra um aviso informativo simples.
 pub fn show_info(parent: Option<&gtk::Window>, primary: &str, secondary: &str) {
+    let parent = live_parent(parent);
     let dialog = gtk::MessageDialog::new(
         parent,
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,

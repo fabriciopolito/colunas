@@ -3429,3 +3429,29 @@ msgstr "Only the owner or an administrator can change permissions."
 #: src/permissions.rs
 msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
 msgstr "Only {} (the owner) or an administrator can change permissions."
+
+#: src/jobs.rs
+msgid "Há {} operação em andamento"
+msgid_plural "Há {} operações em andamento"
+msgstr[0] "There is {} operation in progress"
+msgstr[1] "There are {} operations in progress"
+
+#: src/jobs.rs
+msgid "… e mais {}"
+msgstr "… and {} more"
+
+#: src/jobs.rs
+msgid "Se o Colunas fechar agora, o que ainda não terminou seria interrompido. “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de arquivo” aberta; o Colunas sai sozinho quando tudo terminar."
+msgstr "If Colunas closes now, whatever hasn’t finished would be interrupted. “Keep running in the background” closes the window and leaves the “File operations” window open; Colunas quits on its own when everything is done."
+
+#: src/jobs.rs
+msgid "Cancelar operações e fechar"
+msgstr "Cancel operations and close"
+
+#: src/jobs.rs
+msgid "Continuar em segundo plano"
+msgstr "Keep running in the background"
+
+#: src/jobs.rs
+msgid "Não fechar"
+msgstr "Don’t close"
