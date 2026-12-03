@@ -84,6 +84,10 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 ### Interface em inglês
 ![Interface em inglês com o menu de contexto](prints/16_interface_ingles1.png)
 
+### Colunas em outras distribuições
+![Ubuntu](prints/24_ubuntu.png)
+![Ubuntu](prints/25_ubuntu.png)
+
 ## Como foi feito
 
 Eu fiz o Colunas com *vibe coding*, com o
