@@ -88,11 +88,17 @@ pub fn compress_zip(paths: &[PathBuf], archive: &Path, t: &TaskProgress) -> Resu
     t.set_total(total);
 
     // Nome provisório, oculto, na mesma pasta (a troca de nome no fim é
-    // instantânea).
+    // instantânea). Sempre um arquivo novo: nunca abre um que já exista
+    // nem segue um atalho deixado com esse nome.
     let final_name = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let temp = archive.with_file_name(format!(".{final_name}.parcial"));
+    let (temp, file) = (1..=100)
+        .map(|n| {
+            let name = if n == 1 { format!(".{final_name}.parcial") } else { format!(".{final_name}-{n}.parcial") };
+            archive.with_file_name(name)
+        })
+        .find_map(|t| fs::OpenOptions::new().write(true).create_new(true).open(&t).ok().map(|f| (t, f)))
+        .ok_or_else(|| io_err(archive, tr!("não foi possível criar o arquivo provisório")))?;
     let result = (|| {
-        let file = File::create(&temp).map_err(|e| io_err(&temp, e))?;
         let mut zip = zip::ZipWriter::new(io::BufWriter::new(file));
         for path in paths {
             let entry = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -101,10 +107,14 @@ pub fn compress_zip(paths: &[PathBuf], archive: &Path, t: &TaskProgress) -> Resu
         let mut inner = zip.finish().map_err(|e| io_err(archive, e))?;
         inner.flush().map_err(|e| io_err(archive, e))?;
         inner.get_ref().sync_all().map_err(|e| io_err(archive, e))?;
-        if archive.exists() {
-            return Err(io_err(archive, tr!("já existe um arquivo com este nome")));
-        }
-        fs::rename(&temp, archive).map_err(|e| io_err(archive, e))
+        // Nunca por cima de um arquivo que tenha aparecido nesse meio tempo.
+        crate::util::rename_noreplace(&temp, archive).map_err(|e| {
+            if e.kind() == io::ErrorKind::AlreadyExists {
+                io_err(archive, tr!("já existe um arquivo com este nome"))
+            } else {
+                io_err(archive, e)
+            }
+        })
     })();
     if result.is_err() {
         // Só o arquivo provisório que nós mesmos criamos.
@@ -418,17 +428,27 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
         [only] => {
             let name = only.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let is_dir = fs::symlink_metadata(only).map(|m| m.is_dir()).unwrap_or(false);
-            let target = free_path(dest_dir, &name, is_dir);
-            fs::rename(only, &target).map_err(|e| io_err(&target, e))?;
+            let target = move_to_free_name(only, dest_dir, &name, is_dir)?;
             fs::remove_dir(temp).map_err(|e| io_err(temp, e))?;
             Ok(target)
         }
-        _ => {
-            let target = free_path(dest_dir, &stem(archive), true);
-            fs::rename(temp, &target).map_err(|e| io_err(&target, e))?;
-            Ok(target)
+        _ => move_to_free_name(temp, dest_dir, &stem(archive), true),
+    }
+}
+
+/// Dá a `from` o primeiro nome livre em `dir` ("fotos", "fotos 2"...).
+/// Nunca troca um item existente: se o nome for ocupado no último
+/// instante, tenta o próximo.
+fn move_to_free_name(from: &Path, dir: &Path, name: &str, is_dir: bool) -> Result<PathBuf, String> {
+    for _ in 0..100 {
+        let target = free_path(dir, name, is_dir);
+        match crate::util::rename_noreplace(from, &target) {
+            Ok(()) => return Ok(target),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(io_err(&target, e)),
         }
     }
+    Err(io_err(&dir.join(name), tr!("não há um nome livre para o resultado")))
 }
 
 #[cfg(test)]
@@ -464,6 +484,22 @@ mod tests {
         assert_eq!(out, base.join("Fotos ação 2"));
         assert_eq!(fs::read_to_string(out.join("relatório ç.txt")).unwrap(), "olá mundo");
         assert_eq!(fs::read(out.join("sub/b.bin")).unwrap().len(), 300_000);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Um atalho com o nome do provisório do zip, apontando para outro
+    /// arquivo: comprimir não pode escrever nele.
+    #[test]
+    fn zip_ignora_atalho_no_nome_provisorio() {
+        let base = temp_dir("zip-atalho");
+        fs::write(base.join("nota.txt"), "oi").unwrap();
+        fs::write(base.join("vitima.txt"), "não pode mudar").unwrap();
+        std::os::unix::fs::symlink(base.join("vitima.txt"), base.join(".nota.zip.parcial")).unwrap();
+        let archive = base.join("nota.zip");
+        TaskProgress::for_test(|t| compress_zip(&[base.join("nota.txt")], &archive, t)).unwrap();
+        assert_eq!(fs::read_to_string(base.join("vitima.txt")).unwrap(), "não pode mudar");
+        let z = zip::ZipArchive::new(File::open(&archive).unwrap()).unwrap();
+        assert_eq!(z.file_names().collect::<Vec<_>>(), vec!["nota.txt"]);
         let _ = fs::remove_dir_all(&base);
     }
 

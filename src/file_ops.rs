@@ -734,6 +734,14 @@ const COPY_CHUNK: u64 = 4 * 1024 * 1024;
 /// na pasta de destino e só dá o nome final quando a cópia está completa:
 /// cancelar ou dar erro nunca deixa um arquivo pela metade. Depois copia
 /// as permissões, as datas e os atributos (inclusive “de onde veio”).
+///
+/// - O provisório é sempre um arquivo novo (nunca abre um que já exista,
+///   nem segue um atalho deixado com esse nome) e só o dono pode lê-lo
+///   enquanto a cópia não termina.
+/// - Ao dar o nome final, nunca troca um item que tenha aparecido no
+///   destino durante a cópia (só "Substituir" troca o existente).
+/// - Ao substituir, a cópia é gravada no disco antes da troca: uma queda
+///   de energia deixa o arquivo antigo ou o novo, nunca um vazio.
 fn copy_local_file(
     src: &gio::File,
     dst: &gio::File,
@@ -751,12 +759,11 @@ fn copy_local_file(
     let (Some(dir), Some(name)) = (d.parent(), d.file_name()) else {
         return Err(glib::Error::new(gio::IOErrorEnum::InvalidFilename, tr!("Destino inválido")));
     };
-    let tmp = dir.join(format!(".{}.colunas-{}.parcial", name.to_string_lossy(), std::process::id()));
+    let (tmp, mut to) = create_partial(dir, &name.to_string_lossy()).map_err(io_error)?;
 
     let base = p.done.load(Ordering::Relaxed);
     let copied = (|| -> std::io::Result<bool> {
         let mut from = std::fs::File::open(s)?;
-        let mut to = std::fs::File::create(&tmp)?;
         let mut copied = 0u64;
         loop {
             p.checkpoint(c);
@@ -771,11 +778,16 @@ fn copy_local_file(
             p.done.store(base + copied, Ordering::Relaxed);
         }
         to.set_permissions(from.metadata()?.permissions())?;
+        if replace {
+            to.sync_all()?;
+        }
         Ok(true)
     })();
+    drop(to);
 
     let result = match copied {
-        Ok(true) => std::fs::rename(&tmp, d).map_err(io_error),
+        Ok(true) if replace => std::fs::rename(&tmp, d).map_err(io_error),
+        Ok(true) => util::rename_noreplace(&tmp, d).map_err(io_error),
         Ok(false) => Err(glib::Error::new(gio::IOErrorEnum::Cancelled, tr!("Cancelado"))),
         Err(e) => Err(io_error(e)),
     };
@@ -792,6 +804,23 @@ fn copy_local_file(
         Some(c),
     );
     Ok(())
+}
+
+/// Cria o arquivo provisório de uma cópia: ".nome.colunas-PID.parcial" (ou
+/// "-2", "-3"... se esse já existir). Sempre um arquivo novo (`create_new`:
+/// não abre um existente nem segue atalho) e só o dono lê (0600).
+fn create_partial(dir: &Path, name: &str) -> std::io::Result<(PathBuf, std::fs::File)> {
+    use std::os::unix::fs::OpenOptionsExt;
+    let stem = format!(".{name}.colunas-{}", std::process::id());
+    let mut n = 1;
+    loop {
+        let tmp = if n == 1 { dir.join(format!("{stem}.parcial")) } else { dir.join(format!("{stem}-{n}.parcial")) };
+        match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp) {
+            Ok(file) => return Ok((tmp, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => n += 1,
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// Erro do sistema → erro do GIO, com a mensagem no idioma escolhido.
@@ -861,7 +890,8 @@ fn move_item(
         if !replace && std::fs::symlink_metadata(&d).is_ok() {
             return Err(glib::Error::new(gio::IOErrorEnum::Exists, tr!("Já existe um item com esse nome")));
         }
-        match std::fs::rename(&s, &d) {
+        let renamed = if replace { std::fs::rename(&s, &d) } else { util::rename_noreplace(&s, &d) };
+        match renamed {
             Ok(()) => {
                 p.done.store(base + size, Ordering::Relaxed);
                 return Ok(());
@@ -913,6 +943,11 @@ fn failed(message: String) -> glib::Error {
 /// então apagado da origem. Uma pasta só é removida se tiver ficado vazia.
 /// Assim, nada que apareça ou mude na origem durante a operação é apagado
 /// sem ter sido copiado: fica lá, e a operação avisa.
+///
+/// As origens não são apagadas logo depois de cada cópia: esperam em lotes
+/// (`PendingDeletes`) até a cópia estar gravada no disco de destino. Sem
+/// isso, uma queda de energia (ou um pendrive arrancado) logo depois do
+/// "mover" perderia a origem e a cópia, que ainda estava só na memória.
 fn move_across(
     src: &gio::File,
     dst: &gio::File,
@@ -920,6 +955,90 @@ fn move_across(
     r: &mut Resolver,
     c: &gio::Cancellable,
     p: &Progress,
+) -> Result<(), glib::Error> {
+    let mut pending = PendingDeletes::default();
+    let result = move_across_inner(src, dst, action, r, c, p, &mut pending);
+    // Mesmo cancelado ou com erro: o que já foi copiado por inteiro sai da
+    // origem (senão ficaria nos dois lugares).
+    let flushed = pending.flush();
+    result.and(flushed)
+}
+
+/// Quantos arquivos movidos esperam, no máximo, para ser apagados da origem
+/// (um `syncfs` por lote, não um por arquivo: mover milhares de arquivos
+/// pequenos para um pendrive continua rápido).
+const DELETE_BATCH: usize = 256;
+
+/// Origens já copiadas e conferidas, esperando a cópia ir para o disco.
+#[derive(Default)]
+struct PendingDeletes {
+    /// Cada origem e como ela estava antes da cópia.
+    items: Vec<(gio::File, gio::FileInfo)>,
+    /// Uma pasta local no disco de destino (`None`: destino num servidor).
+    dst_dir: Option<PathBuf>,
+}
+
+impl PendingDeletes {
+    fn push(&mut self, src: &gio::File, before: gio::FileInfo, dst: &gio::File) -> Result<(), glib::Error> {
+        if self.dst_dir.is_none() {
+            self.dst_dir = local_path(dst).and_then(|d| d.parent().map(Path::to_path_buf));
+        }
+        self.items.push((src.clone(), before));
+        if self.items.len() >= DELETE_BATCH {
+            self.flush()?;
+        }
+        Ok(())
+    }
+
+    /// Grava o destino no disco e apaga as origens que não mudaram. Não usa
+    /// o cancelamento da operação: roda também depois de ela ser cancelada.
+    fn flush(&mut self) -> Result<(), glib::Error> {
+        if self.items.is_empty() {
+            return Ok(());
+        }
+        if let Some(dir) = &self.dst_dir {
+            // Sem a confirmação de que a cópia está no disco, nada é apagado.
+            if let Err(e) = util::sync_filesystem(dir) {
+                self.items.clear();
+                return Err(failed(tr!(
+                    "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos",
+                    io_error(e).message()
+                )));
+            }
+        }
+        let mut problems = Vec::new();
+        for (src, before) in self.items.drain(..) {
+            let name = util::file_name(&src);
+            let after = src.query_info(CHANGE_ATTRS, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, gio::Cancellable::NONE);
+            match after {
+                Ok(after) if changed_between(&before, &after) => problems.push(tr!(
+                    "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada",
+                    name
+                )),
+                Ok(_) => {
+                    if let Err(e) = src.delete(gio::Cancellable::NONE) {
+                        problems.push(format!("“{name}”: {}", e.message()));
+                    }
+                }
+                Err(e) => problems.push(format!("“{name}”: {}", e.message())),
+            }
+        }
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            Err(failed(problems.join("\n")))
+        }
+    }
+}
+
+fn move_across_inner(
+    src: &gio::File,
+    dst: &gio::File,
+    action: Action,
+    r: &mut Resolver,
+    c: &gio::Cancellable,
+    p: &Progress,
+    pending: &mut PendingDeletes,
 ) -> Result<(), glib::Error> {
     let before = src.query_info(CHANGE_ATTRS, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))?;
     if before.file_type() == gio::FileType::Directory {
@@ -932,8 +1051,10 @@ fn move_across(
         }
         drop(en);
         for name in names {
-            move_across(&src.child(&name), &dst.child(&name), Action::Fresh, r, c, p)?;
+            move_across_inner(&src.child(&name), &dst.child(&name), Action::Fresh, r, c, p, pending)?;
         }
+        // O conteúdo desta pasta sai da origem antes de ela ser removida.
+        pending.flush()?;
         // Permissões e datas da pasta (depois do conteúdo, senão a data
         // de modificação mudaria de novo).
         let _ = src.copy_attributes(
@@ -954,14 +1075,7 @@ fn move_across(
     }
 
     copy_item(src, dst, action, r, c, p)?;
-    let after = src.query_info(CHANGE_ATTRS, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))?;
-    if changed_between(&before, &after) {
-        return Err(failed(tr!(
-            "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada",
-            util::file_name(src)
-        )));
-    }
-    src.delete(Some(c))
+    pending.push(src, before, dst)
 }
 
 /// Usado para o "Excluir permanentemente". Não segue atalhos: apaga o
@@ -1570,6 +1684,105 @@ mod tests {
         assert_eq!(std::fs::metadata(dst.join("grande.bin")).unwrap().len(), COPY_CHUNK * 2);
         assert!(!src.join("grande.bin").exists());
         assert_eq!(std::fs::read_to_string(src.join("novo.txt")).unwrap(), "chegou agora");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Renomear sem sobrescrever: se o destino existe, falha e nada muda.
+    #[test]
+    fn rename_noreplace_never_overwrites() {
+        let dir = temp_dir("sem-sobrescrever");
+        std::fs::write(dir.join("a"), "a").unwrap();
+        std::fs::write(dir.join("b"), "b").unwrap();
+        let err = util::rename_noreplace(&dir.join("a"), &dir.join("b")).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_to_string(dir.join("a")).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(dir.join("b")).unwrap(), "b");
+        // Pasta vazia no destino também conta como ocupado (o rename comum a trocaria).
+        std::fs::create_dir(dir.join("vazia")).unwrap();
+        std::fs::create_dir(dir.join("outra")).unwrap();
+        assert!(util::rename_noreplace(&dir.join("outra"), &dir.join("vazia")).is_err());
+        assert!(dir.join("outra").is_dir());
+        util::rename_noreplace(&dir.join("a"), &dir.join("c")).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("c")).unwrap(), "a");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Alguém deixou, no destino, um atalho com o nome do provisório
+    /// apontando para outro arquivo: a cópia não pode escrever nele.
+    #[test]
+    fn copy_ignores_planted_link_at_partial_name() {
+        let dir = temp_dir("provisorio-atalho");
+        std::fs::create_dir(dir.join("destino")).unwrap();
+        std::fs::write(dir.join("a.txt"), "conteúdo novo").unwrap();
+        std::fs::write(dir.join("vitima.txt"), "não pode mudar").unwrap();
+        let planted = dir.join(format!("destino/.a.txt.colunas-{}.parcial", std::process::id()));
+        std::os::unix::fs::symlink(dir.join("vitima.txt"), &planted).unwrap();
+
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let (s, d) = (gio::File::for_path(dir.join("a.txt")), gio::File::for_path(dir.join("destino/a.txt")));
+        copy_item(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c, &p).unwrap();
+
+        assert_eq!(std::fs::read_to_string(dir.join("vitima.txt")).unwrap(), "não pode mudar");
+        assert_eq!(std::fs::read_to_string(dir.join("destino/a.txt")).unwrap(), "conteúdo novo");
+        assert!(planted.is_symlink(), "o atalho de outra pessoa não é nosso para apagar");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Durante a cópia, o provisório só pode ser lido pelo dono (o original
+    /// é 0644, mas um arquivo privado não pode vazar pelo provisório); no
+    /// fim, a cópia tem as permissões do original.
+    #[test]
+    fn partial_file_is_private_while_copying() {
+        use std::sync::Arc;
+        let dir = temp_dir("provisorio-0600");
+        std::fs::create_dir(dir.join("destino")).unwrap();
+        std::fs::write(dir.join("a.bin"), vec![3u8; COPY_CHUNK as usize * 2]).unwrap();
+        std::fs::set_permissions(dir.join("a.bin"), std::fs::Permissions::from_mode(0o644)).unwrap();
+        let p = Arc::new(Progress::default());
+        p.paused.store(true, Ordering::Relaxed);
+        let c = gio::Cancellable::new();
+        let (p2, c2, d2) = (p.clone(), c.clone(), dir.clone());
+        let worker = std::thread::spawn(move || {
+            let (s, d) = (gio::File::for_path(d2.join("a.bin")), gio::File::for_path(d2.join("destino/a.bin")));
+            copy_item(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c2, &p2).is_ok()
+        });
+        let started = std::time::Instant::now();
+        let partial = loop {
+            if let Some(e) = std::fs::read_dir(dir.join("destino")).unwrap().flatten().next() {
+                break e.path();
+            }
+            assert!(started.elapsed() < std::time::Duration::from_secs(10), "a cópia não começou");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        };
+        let mode = std::fs::metadata(&partial).unwrap().permissions().mode() & 0o777;
+        p.paused.store(false, Ordering::Relaxed);
+        assert!(worker.join().unwrap());
+        assert_eq!(mode, 0o600, "provisório {partial:?}");
+        assert_eq!(std::fs::metadata(dir.join("destino/a.bin")).unwrap().permissions().mode() & 0o777, 0o644);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Mais arquivos do que um lote de apagamento: tudo chega e a origem some.
+    #[test]
+    fn move_across_in_several_batches() {
+        let dir = temp_dir("mover-lotes");
+        let src = dir.join("Muitos");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        for i in 0..(DELETE_BATCH + 50) {
+            std::fs::write(src.join(format!("{i}.txt")), i.to_string()).unwrap();
+        }
+        std::fs::write(src.join("sub/x.txt"), "x").unwrap();
+        let dst = dir.join("destino");
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let (s, d) = (gio::File::for_path(&src), gio::File::for_path(&dst));
+        move_across(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c, &p).unwrap();
+        for i in 0..(DELETE_BATCH + 50) {
+            assert_eq!(std::fs::read_to_string(dst.join(format!("{i}.txt"))).unwrap(), i.to_string());
+        }
+        assert_eq!(std::fs::read_to_string(dst.join("sub/x.txt")).unwrap(), "x");
+        assert!(!src.exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

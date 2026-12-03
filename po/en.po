@@ -3455,3 +3455,15 @@ msgstr "Keep running in the background"
 #: src/jobs.rs
 msgid "Não fechar"
 msgstr "Don’t close"
+
+#: src/archive.rs
+msgid "não foi possível criar o arquivo provisório"
+msgstr "couldn’t create the temporary file"
+
+#: src/archive.rs
+msgid "não há um nome livre para o resultado"
+msgstr "there’s no free name for the result"
+
+#: src/file_ops.rs
+msgid "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos"
+msgstr "couldn’t confirm the data was written to the destination ({}); the originals were kept"

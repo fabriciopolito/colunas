@@ -346,6 +346,50 @@ pub fn parent_window(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Window> {
 }
 
 /// Nome do arquivo (o nome real no disco, não o de exibição).
+/// Renomeia sem nunca sobrescrever: se `to` já existir (mesmo que tenha
+/// aparecido um instante antes), falha com "já existe" e nada muda. O
+/// `std::fs::rename` comum troca o que estiver lá sem avisar.
+///
+/// Usa `renameat2(RENAME_NOREPLACE)`, que confere e renomeia de uma vez
+/// só. Em sistemas de arquivos que não o aceitam, confere antes e renomeia
+/// (com um instante de corrida, como antes).
+pub fn rename_noreplace(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    let f = CString::new(from.as_os_str().as_bytes())?;
+    let t = CString::new(to.as_os_str().as_bytes())?;
+    // SAFETY: os dois caminhos são CStrings válidas até o fim da chamada.
+    let r = unsafe {
+        libc::renameat2(libc::AT_FDCWD, f.as_ptr(), libc::AT_FDCWD, t.as_ptr(), libc::RENAME_NOREPLACE)
+    };
+    if r == 0 {
+        return Ok(());
+    }
+    let err = std::io::Error::last_os_error();
+    match err.raw_os_error() {
+        Some(libc::EINVAL) | Some(libc::ENOSYS) | Some(libc::EOPNOTSUPP) => {
+            if std::fs::symlink_metadata(to).is_ok() {
+                return Err(std::io::Error::from_raw_os_error(libc::EEXIST));
+            }
+            std::fs::rename(from, to)
+        }
+        _ => Err(err),
+    }
+}
+
+/// Grava no disco tudo o que ainda está só na memória no sistema de
+/// arquivos onde fica `path` (antes de apagar a origem de um "mover").
+pub fn sync_filesystem(path: &std::path::Path) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    let dir = std::fs::File::open(path)?;
+    // SAFETY: o descritor é válido enquanto `dir` existir.
+    if unsafe { libc::syncfs(dir.as_raw_fd()) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
 pub fn file_name(file: &gio::File) -> String {
     file.basename()
         .map(|b| b.to_string_lossy().to_string())
