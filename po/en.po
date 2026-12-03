@@ -3471,3 +3471,7 @@ msgstr "couldn’t confirm the data was written to the destination ({}); the ori
 #: src/jobs.rs
 msgid "A operação parou por um erro interno inesperado."
 msgstr "The operation stopped because of an unexpected internal error."
+
+#: src/admin.rs
+msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
+msgstr "The item couldn’t be put in place; it was kept at “{}”."
