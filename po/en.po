@@ -1935,6 +1935,14 @@ msgid "o item existente não pôde ir para a Lixeira ({}), então não foi subst
 msgstr "the existing item couldn’t be moved to the Trash ({}), so it wasn’t replaced"
 
 #: src/file_ops.rs
+msgid "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem"
+msgstr "“{}”: new items arrived in the folder during the operation; they were left at the source"
+
+#: src/file_ops.rs
+msgid "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada"
+msgstr "“{}” was modified while being copied; the original was kept at the source and the copy at the destination may be out of date"
+
+#: src/file_ops.rs
 msgid "Destino inválido"
 msgstr "Invalid destination"
 

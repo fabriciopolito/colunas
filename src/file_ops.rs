@@ -886,14 +886,82 @@ fn move_item(
             Err(e) => return Err(e),
         }
     }
-    // Copia tudo e só remove a origem se a cópia deu certo.
-    copy_item(src, dst, action, r, c, p)?;
-    remove_recursive(src, c)
+    move_across(src, dst, action, r, c, p)
 }
 
-/// Usado para concluir um "mover" entre discos (depois da cópia completa) e
-/// para o "Excluir permanentemente". Não segue atalhos: apaga o atalho, não
-/// o que ele aponta.
+/// Atributos que mudam quando o conteúdo de um arquivo muda.
+const CHANGE_ATTRS: &str = "standard::type,standard::size,time::modified,time::modified-usec,time::changed,time::changed-usec";
+
+/// O item mudou entre as duas consultas (tamanho ou datas)?
+fn changed_between(before: &gio::FileInfo, after: &gio::FileInfo) -> bool {
+    before.size() != after.size()
+        || ["time::modified", "time::modified-usec", "time::changed", "time::changed-usec"]
+            .iter()
+            .any(|a| before.attribute_as_string(a) != after.attribute_as_string(a))
+}
+
+fn failed(message: String) -> glib::Error {
+    glib::Error::new(gio::IOErrorEnum::Failed, &message)
+}
+
+/// Mover para outro disco (ou servidor), item por item: cada arquivo é
+/// copiado, conferido (a origem não pode ter mudado durante a cópia) e só
+/// então apagado da origem. Uma pasta só é removida se tiver ficado vazia.
+/// Assim, nada que apareça ou mude na origem durante a operação é apagado
+/// sem ter sido copiado: fica lá, e a operação avisa.
+fn move_across(
+    src: &gio::File,
+    dst: &gio::File,
+    action: Action,
+    r: &mut Resolver,
+    c: &gio::Cancellable,
+    p: &Progress,
+) -> Result<(), glib::Error> {
+    let before = src.query_info(CHANGE_ATTRS, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))?;
+    if before.file_type() == gio::FileType::Directory {
+        dst.make_directory(Some(c))?;
+        // A lista é lida antes de mover: o que chegar depois fica na origem.
+        let en = src.enumerate_children("standard::name", gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))?;
+        let mut names = Vec::new();
+        while let Some(child) = en.next_file(Some(c))? {
+            names.push(child.name());
+        }
+        drop(en);
+        for name in names {
+            move_across(&src.child(&name), &dst.child(&name), Action::Fresh, r, c, p)?;
+        }
+        // Permissões e datas da pasta (depois do conteúdo, senão a data
+        // de modificação mudaria de novo).
+        let _ = src.copy_attributes(
+            dst,
+            gio::FileCopyFlags::ALL_METADATA | gio::FileCopyFlags::NOFOLLOW_SYMLINKS,
+            Some(c),
+        );
+        return src.delete(Some(c)).map_err(|e| {
+            if e.matches(gio::IOErrorEnum::NotEmpty) {
+                failed(tr!(
+                    "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem",
+                    util::file_name(src)
+                ))
+            } else {
+                e
+            }
+        });
+    }
+
+    copy_item(src, dst, action, r, c, p)?;
+    let after = src.query_info(CHANGE_ATTRS, gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))?;
+    if changed_between(&before, &after) {
+        return Err(failed(tr!(
+            "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada",
+            util::file_name(src)
+        )));
+    }
+    src.delete(Some(c))
+}
+
+/// Usado para o "Excluir permanentemente". Não segue atalhos: apaga o
+/// atalho, não o que ele aponta.
 fn remove_recursive(file: &gio::File, c: &gio::Cancellable) -> Result<(), glib::Error> {
     if file.query_file_type(gio::FileQueryInfoFlags::NOFOLLOW_SYMLINKS, Some(c))
         == gio::FileType::Directory
@@ -1316,6 +1384,7 @@ pub fn set_hidden(parent: Option<gtk::Window>, files: &[gio::File], hide: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
     use std::os::unix::fs::PermissionsExt;
 
     fn temp_dir(tag: &str) -> PathBuf {
@@ -1395,6 +1464,108 @@ mod tests {
         move_item(&src, &dst, Action::Fresh, &mut r, &c, &p).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("nova/a.txt")).unwrap(), "oi");
         assert!(!dir.join("pasta").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Mover entre discos (o mesmo caminho do código, chamado direto): tudo
+    /// chega ao destino, com as permissões da pasta, e a origem some.
+    #[test]
+    fn move_across_moves_everything() {
+        let dir = temp_dir("mover-disco");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(src.join("sub")).unwrap();
+        std::fs::write(src.join("a.txt"), "a").unwrap();
+        std::fs::write(src.join("sub/b.txt"), "b").unwrap();
+        std::os::unix::fs::symlink("a.txt", src.join("atalho")).unwrap();
+        std::fs::set_permissions(&src, std::fs::Permissions::from_mode(0o750)).unwrap();
+        let dst = dir.join("destino");
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        let (s, d) = (gio::File::for_path(&src), gio::File::for_path(&dst));
+        move_across(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c, &p).unwrap();
+        assert_eq!(std::fs::read_to_string(dst.join("a.txt")).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(dst.join("sub/b.txt")).unwrap(), "b");
+        assert_eq!(std::fs::read_link(dst.join("atalho")).unwrap(), PathBuf::from("a.txt"));
+        assert_eq!(std::fs::metadata(&dst).unwrap().permissions().mode() & 0o777, 0o750);
+        assert!(!src.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// O bug: mover entre discos copiava tudo e depois apagava a origem
+    /// inteira, levando junto o que chegou ou mudou durante a cópia.
+    /// Aqui a operação fica pausada no meio do primeiro arquivo; enquanto
+    /// isso, o arquivo é alterado e um arquivo novo aparece na pasta.
+    #[test]
+    fn move_across_keeps_what_changed_during_the_copy() {
+        use std::sync::Arc;
+        let dir = temp_dir("mover-disco-mudou");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("grande.bin"), vec![1u8; COPY_CHUNK as usize * 2]).unwrap();
+        let dst = dir.join("destino");
+
+        let p = Arc::new(Progress::default());
+        p.paused.store(true, Ordering::Relaxed);
+        let c = gio::Cancellable::new();
+        let (p2, c2, s2, d2) = (p.clone(), c.clone(), src.clone(), dst.clone());
+        let worker = std::thread::spawn(move || {
+            let (s, d) = (gio::File::for_path(&s2), gio::File::for_path(&d2));
+            move_across(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c2, &p2)
+                .map_err(|e| e.message().to_string())
+        });
+        // Espera a cópia começar (o provisório aparece no destino).
+        let started = std::time::Instant::now();
+        while !std::fs::read_dir(&dst).map(|mut r| r.next().is_some()).unwrap_or(false) {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10), "a cópia não começou");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        // Durante a cópia: o arquivo muda e chega um arquivo novo.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        std::fs::OpenOptions::new().append(true).open(src.join("grande.bin")).unwrap().write_all(b"fim").unwrap();
+        std::fs::write(src.join("novo.txt"), "chegou agora").unwrap();
+        p.paused.store(false, Ordering::Relaxed);
+
+        let result = worker.join().unwrap();
+        assert!(result.unwrap_err().contains("grande.bin"));
+        // Nada foi perdido: o original (com a alteração) e o novo continuam lá.
+        assert_eq!(std::fs::metadata(src.join("grande.bin")).unwrap().len(), COPY_CHUNK * 2 + 3);
+        assert_eq!(std::fs::read_to_string(src.join("novo.txt")).unwrap(), "chegou agora");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Um arquivo novo na pasta (sem mexer nos que estão sendo movidos):
+    /// os outros são movidos, o novo e a pasta ficam na origem.
+    #[test]
+    fn move_across_leaves_new_items_in_the_source_folder() {
+        use std::sync::Arc;
+        let dir = temp_dir("mover-disco-novo");
+        let src = dir.join("Docs");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("grande.bin"), vec![1u8; COPY_CHUNK as usize * 2]).unwrap();
+        let dst = dir.join("destino");
+
+        let p = Arc::new(Progress::default());
+        p.paused.store(true, Ordering::Relaxed);
+        let c = gio::Cancellable::new();
+        let (p2, c2, s2, d2) = (p.clone(), c.clone(), src.clone(), dst.clone());
+        let worker = std::thread::spawn(move || {
+            let (s, d) = (gio::File::for_path(&s2), gio::File::for_path(&d2));
+            move_across(&s, &d, Action::Fresh, &mut Resolver::new(None, true), &c2, &p2)
+                .map_err(|e| e.message().to_string())
+        });
+        let started = std::time::Instant::now();
+        while !std::fs::read_dir(&dst).map(|mut r| r.next().is_some()).unwrap_or(false) {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10), "a cópia não começou");
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        std::fs::write(src.join("novo.txt"), "chegou agora").unwrap();
+        p.paused.store(false, Ordering::Relaxed);
+
+        let message = worker.join().unwrap().unwrap_err();
+        assert!(message.contains("Docs"), "{message}");
+        assert_eq!(std::fs::metadata(dst.join("grande.bin")).unwrap().len(), COPY_CHUNK * 2);
+        assert!(!src.join("grande.bin").exists());
+        assert_eq!(std::fs::read_to_string(src.join("novo.txt")).unwrap(), "chegou agora");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
