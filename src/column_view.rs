@@ -1534,12 +1534,11 @@ impl ColumnView {
 fn populate(col: &Column, entries: &[gio::FileInfo]) {
     col.view.set_model(None::<&gtk::ListStore>);
     col.store.clear();
-    let fallback: gio::Icon = gio::ThemedIcon::new("text-x-generic").upcast();
     let mut dots = 0;
     for info in entries {
         dots = dots.max(crate::tags::dots_width(info));
         let is_dir = info.file_type() == gio::FileType::Directory;
-        let icon = info.icon().unwrap_or_else(|| fallback.clone());
+        let icon = util::item_icon(info);
         let arrow: Option<&str> = if is_dir { Some("go-next-symbolic") } else { None };
         col.store.insert_with_values(
             None,

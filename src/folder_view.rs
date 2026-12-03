@@ -371,7 +371,7 @@ impl FolderView {
 
         // Primeiro o ícone (na hora); depois a imagem de verdade.
         let factor = g.area.scale_factor();
-        let icon = item.info.icon().unwrap_or_else(|| gio::ThemedIcon::new("text-x-generic").upcast());
+        let icon = util::item_icon(&item.info);
         let icon_pb = gtk::IconTheme::default()
             .and_then(|t| t.lookup_by_gicon_for_scale(&icon, 256, factor, gtk::IconLookupFlags::FORCE_SIZE))
             .and_then(|i| i.load_icon().ok());
@@ -676,7 +676,6 @@ impl FolderView {
         // o GTK percorrer a lista inteira a cada linha.)
         let n = self.store.iter_n_children(parent);
         let mut last: Option<gtk::TreeIter> = if n > 0 { self.store.iter_nth_child(parent, n - 1) } else { None };
-        let fallback: gio::Icon = gio::ThemedIcon::new("text-x-generic").upcast();
         let sizes = self.compute_sizes.get() && self.mode == Mode::List;
         // Itens novos com mais etiquetas alargam o espaço das bolinhas.
         let dots = items.iter().map(|(_, info)| crate::tags::dots_width(info)).max().unwrap_or(0);
@@ -685,7 +684,7 @@ impl FolderView {
         }
         for (file, info) in items {
             let is_dir = listing::is_dir(info);
-            let icon = info.icon().unwrap_or_else(|| fallback.clone());
+            let icon = util::item_icon(info);
             let mtime_dt = info.modification_date_time();
             let mtime = mtime_dt.as_ref().map(|d| d.to_unix()).unwrap_or(0);
             let mtime_text = mtime_dt

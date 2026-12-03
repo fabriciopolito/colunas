@@ -8,9 +8,24 @@ use gtk::{gio, glib};
 
 /// Atributos pedidos ao GIO ao listar uma pasta (leves, para ser rápido).
 pub const LIST_ATTRS: &str = "standard::name,standard::display-name,standard::type,\
-standard::icon,standard::is-hidden,standard::is-backup,standard::size,\
+standard::icon,standard::is-hidden,standard::is-backup,standard::is-symlink,standard::size,\
 standard::fast-content-type,standard::target-uri,time::modified,\
 xattr::xdg.origin.url,xattr::xdg.tags";
+
+/// Ícone de um item nas visualizações: o do tema e, se o item for um atalho
+/// que funciona, com a seta de atalho no canto (`emblem-symbolic-link`,
+/// como no Nemo). Mantém o ícone do destino (pasta, foto, PDF...): a seta
+/// só diz que é um atalho. O atalho quebrado já tem ícone próprio.
+pub fn item_icon(info: &gio::FileInfo) -> gio::Icon {
+    let icon = info.icon().unwrap_or_else(|| gio::ThemedIcon::new("text-x-generic").upcast());
+    // Sem o atributo (listas montadas de outro jeito), fica o ícone normal.
+    let is_link = info.has_attribute("standard::is-symlink") && info.is_symlink();
+    if is_link && info.file_type() != gio::FileType::SymbolicLink {
+        let emblem = gio::Emblem::new(&gio::ThemedIcon::new("emblem-symbolic-link"));
+        return gio::EmblemedIcon::new(&icon, Some(&emblem)).upcast();
+    }
+    icon
+}
 
 /// Atributos completos usados no painel de pré-visualização.
 pub const PREVIEW_ATTRS: &str = "standard::*,time::modified,time::created,\
@@ -440,6 +455,55 @@ pub fn stem_char_count(name: &str, is_dir: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A seta de atalho só nos atalhos que funcionam; o ícone de baixo
+    /// continua sendo o do destino.
+    #[test]
+    fn seta_de_atalho_no_icone() {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-icone-atalho-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("pasta")).unwrap();
+        std::fs::write(dir.join("nota.txt"), "oi").unwrap();
+        std::os::unix::fs::symlink(dir.join("pasta"), dir.join("atalho-pasta")).unwrap();
+        std::os::unix::fs::symlink(dir.join("nota.txt"), dir.join("atalho-nota")).unwrap();
+        std::os::unix::fs::symlink(dir.join("nao-existe"), dir.join("quebrado")).unwrap();
+        // Lido como a listagem lê: com LIST_ATTRS, seguindo atalhos.
+        let info = |n: &str| {
+            gio::File::for_path(dir.join(n))
+                .query_info(LIST_ATTRS, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+                .unwrap()
+        };
+        let emblems = |icon: &gio::Icon| -> Option<(gio::Icon, Vec<String>)> {
+            let e = icon.downcast_ref::<gio::EmblemedIcon>()?;
+            let names = e
+                .emblems()
+                .iter()
+                .filter_map(|em| em.icon().downcast::<gio::ThemedIcon>().ok())
+                .flat_map(|t| t.names().iter().map(|n| n.to_string()).collect::<Vec<_>>())
+                .collect();
+            Some((e.icon(), names))
+        };
+
+        for (link, real) in [("atalho-pasta", "pasta"), ("atalho-nota", "nota.txt")] {
+            let icon = item_icon(&info(link));
+            let (base, names) = emblems(&icon).unwrap_or_else(|| panic!("{link}: sem a seta"));
+            // (O GLib acrescenta sozinho a variante "-symbolic" como alternativa.)
+            assert_eq!(names.first().map(String::as_str), Some("emblem-symbolic-link"), "{link}: {names:?}");
+            // Por baixo, o mesmo ícone do item de verdade (pasta, texto).
+            assert!(base.equal(Some(&info(real).icon().unwrap())), "{link}: ícone de baixo trocado");
+        }
+        for plain in ["pasta", "nota.txt", "quebrado"] {
+            let icon = item_icon(&info(plain));
+            assert!(emblems(&icon).is_none(), "{plain}: não devia ter seta");
+            assert!(icon.equal(Some(&info(plain).icon().unwrap())), "{plain}: ícone mudou");
+        }
+        // Informação sem o atributo de atalho: ícone normal, sem reclamar.
+        let partial = gio::File::for_path(dir.join("atalho-pasta"))
+            .query_info("standard::icon,standard::type", gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
+            .unwrap();
+        assert!(emblems(&item_icon(&partial)).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn chave_natural_igual_a_comparacao() {
