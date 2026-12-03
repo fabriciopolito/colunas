@@ -20,6 +20,7 @@ mod file_diff;
 mod file_ops;
 mod item_view;
 mod jobs;
+mod permissions;
 mod properties;
 mod provenance;
 mod quicklook;

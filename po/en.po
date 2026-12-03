@@ -3349,3 +3349,75 @@ msgid "{} item com a etiqueta “{}”"
 msgid_plural "{} itens com a etiqueta “{}”"
 msgstr[0] "{} item tagged “{}”"
 msgstr[1] "{} items tagged “{}”"
+
+#: src/properties.rs
+msgid "Permissões"
+msgstr "Permissions"
+
+#: src/permissions.rs
+msgid "Você (dono)"
+msgstr "You (owner)"
+
+#: src/permissions.rs
+msgid "Dono ({})"
+msgstr "Owner ({})"
+
+#: src/permissions.rs
+msgid "Grupo"
+msgstr "Group"
+
+#: src/permissions.rs
+msgid "Grupo ({})"
+msgstr "Group ({})"
+
+#: src/permissions.rs
+msgid "Todos os outros"
+msgstr "Everyone else"
+
+#: src/permissions.rs
+msgid "Ver e alterar o conteúdo"
+msgstr "View and change contents"
+
+#: src/permissions.rs
+msgid "Somente ver o conteúdo"
+msgstr "View contents only"
+
+#: src/permissions.rs
+msgid "Nenhum acesso"
+msgstr "No access"
+
+#: src/permissions.rs
+msgid "Combinação especial"
+msgstr "Special combination"
+
+#: src/permissions.rs
+msgid "Permitir executar como programa"
+msgstr "Allow running as a program"
+
+#: src/permissions.rs
+msgid "Necessário para rodar scripts e programas baixados"
+msgstr "Needed to run scripts and downloaded programs"
+
+#: src/permissions.rs
+msgid "Comando equivalente no terminal"
+msgstr "Equivalent terminal command"
+
+#: src/permissions.rs
+msgid "Não foi possível mudar: {}"
+msgstr "Could not change: {}"
+
+#: src/permissions.rs
+msgid "Este local não permite mudar as permissões."
+msgstr "This location does not allow changing permissions."
+
+#: src/permissions.rs
+msgid "O disco está protegido contra alterações (somente leitura)."
+msgstr "The disk is protected against changes (read-only)."
+
+#: src/permissions.rs
+msgid "Só o dono ou um administrador pode mudar as permissões."
+msgstr "Only the owner or an administrator can change permissions."
+
+#: src/permissions.rs
+msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
+msgstr "Only {} (the owner) or an administrator can change permissions."

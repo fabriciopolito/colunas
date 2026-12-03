@@ -1,5 +1,5 @@
 //! Janela de propriedades (Ctrl+I): ícone, nome, tipo, tamanho (pastas são somadas em segundo plano),
-//! local, datas, permissões e o aplicativo padrão. Para arquivos, há ainda as somas de verificação
+//! local, datas, permissões (que o dono pode mudar, em permissions.rs) e o aplicativo padrão. Para arquivos, há ainda as somas de verificação
 //! (MD5, SHA-1, SHA-256), calculadas só quando a seção é aberta, e um campo para conferir um hash.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -92,6 +92,11 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
         crate::tags_dialog::attach_row(&grid, row - 1, &value, file);
     }
 
+    // Permissões: montada quando as informações chegam (oculta se o local não tiver).
+    let perms = gtk::Expander::new(Some(tr!("Permissões")));
+    perms.set_no_show_all(true);
+    vbox.pack_start(&perms, false, false, 0);
+
     checksums.set_no_show_all(true);
     vbox.pack_start(&checksums, false, false, 0);
 
@@ -153,14 +158,25 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
             .filter(|s| !s.is_empty())
             .or_else(|| info.attribute_string("owner::user"));
         owner.set_text(owner_name.as_deref().unwrap_or("—"));
-        let can_read = info.boolean("access::can-read");
-        let can_write = info.boolean("access::can-write");
-        permissions.set_text(match (can_read, can_write) {
-            (true, true) => tr!("Ler e alterar"),
-            (true, false) => tr!("Somente ler"),
-            (false, true) => tr!("Somente alterar"),
-            (false, false) => tr!("Nada (sem acesso)"),
-        });
+        permissions.set_text(crate::permissions::access_text(&info));
+        // Depois de mudar as permissões, a linha "Você pode" é relida.
+        let refresh = {
+            let (file, permissions) = (file.clone(), permissions.downgrade());
+            move || {
+                let (file, permissions) = (file.clone(), permissions.clone());
+                glib::MainContext::default().spawn_local(async move {
+                    let attrs = "access::can-read,access::can-write";
+                    let Ok(info) = file.query_info_future(attrs, gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT).await
+                    else {
+                        return;
+                    };
+                    if let Some(label) = permissions.upgrade() {
+                        label.set_text(crate::permissions::access_text(&info));
+                    }
+                });
+            }
+        };
+        crate::permissions::setup(&perms, file.clone(), &info, refresh);
 
         let is_dir = info.file_type() == gio::FileType::Directory;
         if is_dir {
