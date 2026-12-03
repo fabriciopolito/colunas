@@ -74,6 +74,20 @@ pub struct Progress {
 }
 
 impl Progress {
+    /// Depois de um panic na thread da operação: as travas que ela segurava
+    /// naquele instante ficam "envenenadas", e a interface cairia ao ler o
+    /// andamento (`lock().unwrap()`). O conteúdo delas continua válido (só
+    /// listas e textos), então basta limpar o aviso.
+    fn recover_after_panic(&self) {
+        self.current.clear_poison();
+        self.errors.clear_poison();
+        self.results.clear_poison();
+        self.merged.clear_poison();
+        self.denied.clear_poison();
+        self.pace.clear_poison();
+        self.paused.store(false, Ordering::Relaxed);
+    }
+
     /// Chamado pela thread de trabalho entre um pedaço e outro: espera
     /// enquanto a operação estiver pausada e segura a velocidade dentro
     /// do limite. Volta na hora se a operação for cancelada.
@@ -280,10 +294,26 @@ fn start(job: &Rc<Job>) {
     job.started_at.set(Some(glib::monotonic_time()));
     let progress = job.progress.clone();
     let cancellable = job.cancellable.clone();
-    std::thread::spawn(move || {
-        work(&progress, &cancellable);
-        progress.finished.store(true, Ordering::SeqCst);
-    });
+    std::thread::spawn(move || run_work(work, &progress, &cancellable));
+}
+
+/// Roda o trabalho de uma operação (na thread dela) e sempre a marca como
+/// terminada, mesmo que o trabalho pare no meio por um erro interno (um
+/// "panic": por exemplo, uma biblioteca de descompactação diante de um
+/// arquivo malformado). Sem isso, a operação ficaria para sempre na janela,
+/// a fila não andaria mais e fechar o Colunas esperaria por ela sem fim.
+/// O que já foi feito antes do erro continua registrado.
+fn run_work(work: Work, progress: &Progress, cancellable: &gio::Cancellable) {
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(progress, cancellable)));
+    if outcome.is_err() {
+        progress.recover_after_panic();
+        progress
+            .errors
+            .lock()
+            .unwrap()
+            .push(tr!("A operação parou por um erro interno inesperado.").to_string());
+    }
+    progress.finished.store(true, Ordering::SeqCst);
 }
 
 /// Começa o que pode começar: as operações rápidas na hora e, se nenhuma
@@ -1013,6 +1043,106 @@ mod tests {
         assert_eq!(remaining_text(59.0), "faltam 59 s");
         assert_eq!(remaining_text(61.0), "faltam 2 min");
         assert_eq!(remaining_text(4800.0), "faltam 1 h 20 min");
+    }
+
+    fn item(name: &str) -> (gio::File, gio::File) {
+        let f = gio::File::for_path(format!("/tmp/{name}"));
+        (f.clone(), f)
+    }
+
+    const PANIC_MESSAGE: &str = "A operação parou por um erro interno inesperado.";
+
+    /// Operação normal: termina, sem erro extra, com os resultados dela.
+    #[test]
+    fn normal_work_is_unchanged() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        run_work(Box::new(|p, _| p.results.lock().unwrap().push(item("a"))), &p, &c);
+        assert!(p.finished.load(Ordering::SeqCst));
+        assert!(p.errors.lock().unwrap().is_empty());
+        assert_eq!(p.results.lock().unwrap().len(), 1);
+    }
+
+    /// Operação cancelada: termina normalmente, sem mensagem de erro.
+    #[test]
+    fn cancelled_work_finishes_without_error() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        c.cancel();
+        run_work(
+            Box::new(|p, c| {
+                if !c.is_cancelled() {
+                    p.results.lock().unwrap().push(item("a"));
+                }
+            }),
+            &p,
+            &c,
+        );
+        assert!(p.finished.load(Ordering::SeqCst));
+        assert!(p.errors.lock().unwrap().is_empty());
+        assert!(p.results.lock().unwrap().is_empty());
+    }
+
+    /// O bug: um panic no meio deixava a operação para sempre "em
+    /// andamento". Agora ela termina, com o erro, e o que foi feito antes
+    /// continua registrado.
+    #[test]
+    fn panic_finishes_the_job_with_an_error() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        run_work(
+            Box::new(|p, _| {
+                p.results.lock().unwrap().push(item("feito-antes"));
+                p.errors.lock().unwrap().push("um erro comum, de antes".into());
+                panic!("falha simulada");
+            }),
+            &p,
+            &c,
+        );
+        assert!(p.finished.load(Ordering::SeqCst));
+        let errors = p.errors.lock().unwrap().clone();
+        assert_eq!(errors, vec!["um erro comum, de antes".to_string(), PANIC_MESSAGE.to_string()]);
+        assert_eq!(p.results.lock().unwrap().len(), 1);
+    }
+
+    /// Panic segurando as travas do andamento: depois, a interface consegue
+    /// ler tudo (`lock().unwrap()` não cai) e a pausa não fica presa.
+    #[test]
+    fn panic_while_holding_locks_does_not_poison_them() {
+        let p = Progress::default();
+        let c = gio::Cancellable::new();
+        run_work(
+            Box::new(|p, _| {
+                p.paused.store(true, Ordering::Relaxed);
+                let _current = p.current.lock().unwrap();
+                let _results = p.results.lock().unwrap();
+                let _merged = p.merged.lock().unwrap();
+                let _denied = p.denied.lock().unwrap();
+                let _pace = p.pace.lock().unwrap();
+                let mut errors = p.errors.lock().unwrap();
+                errors.push("antes".into());
+                panic!("falha simulada segurando as travas");
+            }),
+            &p,
+            &c,
+        );
+        assert!(p.finished.load(Ordering::SeqCst));
+        assert!(!p.paused.load(Ordering::Relaxed));
+        for poisoned in [
+            p.current.is_poisoned(),
+            p.errors.is_poisoned(),
+            p.results.is_poisoned(),
+            p.merged.is_poisoned(),
+            p.denied.is_poisoned(),
+            p.pace.is_poisoned(),
+        ] {
+            assert!(!poisoned);
+        }
+        // Do jeito que a interface lê (sem tratar envenenamento).
+        assert_eq!(*p.errors.lock().unwrap(), vec!["antes".to_string(), PANIC_MESSAGE.to_string()]);
+        let _ = p.current.lock().unwrap().clone();
+        let _ = p.results.lock().unwrap().len();
+        p.checkpoint(&c); // a pausa e o limite de velocidade seguem funcionando
     }
 
     #[test]
