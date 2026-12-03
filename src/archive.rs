@@ -24,13 +24,21 @@ fn io_err(path: &Path, e: impl std::fmt::Display) -> String {
     format!("“{}”: {e}", path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string()))
 }
 
+/// Erro de "tarefa cancelada". Não pode ser `ErrorKind::Interrupted`: para
+/// a biblioteca padrão (`io::copy`, usado também pelo `tar`), esse erro
+/// quer dizer "tente de novo", e a extração cancelada ficaria girando para
+/// sempre.
+fn cancelled() -> io::Error {
+    io::Error::other("cancelado")
+}
+
 /// Copia de `from` para `to` em pedaços, somando o andamento e parando se
 /// a tarefa for cancelada.
 fn copy_with_progress(from: &mut impl Read, to: &mut impl Write, t: &TaskProgress) -> io::Result<()> {
     let mut buf = vec![0u8; CHUNK];
     loop {
         if t.is_cancelled() {
-            return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelado"));
+            return Err(cancelled());
         }
         let n = from.read(&mut buf)?;
         if n == 0 {
@@ -234,7 +242,7 @@ struct Counting<'a, R> {
 impl<R: Read> Read for Counting<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if self.t.is_cancelled() {
-            return Err(io::Error::new(io::ErrorKind::Interrupted, "cancelado"));
+            return Err(cancelled());
         }
         let n = self.inner.read(buf)?;
         self.t.add_done(n as u64);
@@ -482,6 +490,104 @@ mod tests {
         let hidden = fs::read_dir(&base).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with('.')).count();
         assert_eq!(hidden, 0);
         let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Bytes que não se comprimem (o arquivo comprimido fica grande e é
+    /// lido em muitos pedaços).
+    fn noise(len: usize) -> Vec<u8> {
+        let mut x: u64 = 0x9E37_79B9_7F4A_7C15;
+        (0..len)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                x as u8
+            })
+            .collect()
+    }
+
+    /// Cria "dados.<ext>" com um arquivo de 2 MB dentro.
+    fn make_archive(base: &Path, ext: &str) -> PathBuf {
+        let archive = base.join(format!("dados.{ext}"));
+        let body = noise(2 * 1024 * 1024);
+        let file = File::create(&archive).unwrap();
+        let tar_into = |w: Box<dyn Write>| {
+            let mut b = tar::Builder::new(w);
+            let mut h = tar::Header::new_gnu();
+            h.set_size(body.len() as u64);
+            h.set_mode(0o644);
+            h.set_cksum();
+            b.append_data(&mut h, "x.bin", &body[..]).unwrap();
+            b.into_inner().unwrap().flush().unwrap();
+        };
+        match ext {
+            "tar" => tar_into(Box::new(file)),
+            "tar.gz" => tar_into(Box::new(flate2::write::GzEncoder::new(file, flate2::Compression::fast()))),
+            "tar.bz2" => tar_into(Box::new(bzip2::write::BzEncoder::new(file, bzip2::Compression::fast()))),
+            "tar.xz" => tar_into(Box::new(xz2::write::XzEncoder::new(file, 0))),
+            "gz" => flate2::write::GzEncoder::new(file, flate2::Compression::fast()).write_all(&body).unwrap(),
+            "bz2" => bzip2::write::BzEncoder::new(file, bzip2::Compression::fast()).write_all(&body).unwrap(),
+            "xz" => xz2::write::XzEncoder::new(file, 0).write_all(&body).unwrap(),
+            "zip" => {
+                let mut z = zip::ZipWriter::new(file);
+                z.start_file("x.bin", zip::write::SimpleFileOptions::default()).unwrap();
+                z.write_all(&body).unwrap();
+                z.finish().unwrap();
+            }
+            _ => unreachable!(),
+        }
+        archive
+    }
+
+    /// O bug: cancelar uma extração de tar, gz, bz2 ou xz podia deixar a
+    /// operação girando para sempre em "Cancelando…". Cada formato é
+    /// cancelado de dois jeitos: antes de ler o primeiro pedaço e no meio
+    /// (pausado logo no começo). Tem 10 s para terminar, sem deixar nada.
+    #[test]
+    fn cancelar_extracao_termina_e_nao_deixa_nada() {
+        use gtk::prelude::*;
+        use std::sync::{mpsc, Arc};
+        use std::sync::atomic::Ordering;
+        use std::time::{Duration, Instant};
+        for ext in ["tar", "tar.gz", "tar.bz2", "tar.xz", "gz", "bz2", "xz", "zip"] {
+            for no_meio in [false, true] {
+                let quando = if no_meio { "no meio" } else { "no começo" };
+                let base = temp_dir(&format!("cancelar-{ext}"));
+                let archive = make_archive(&base, ext);
+
+                let p = Arc::new(crate::jobs::Progress::default());
+                let c = gtk::gio::Cancellable::new();
+                if no_meio {
+                    p.paused.store(true, Ordering::Relaxed);
+                } else {
+                    c.cancel();
+                }
+                let (tx, rx) = mpsc::channel();
+                let (p2, c2, a2, b2) = (p.clone(), c.clone(), archive.clone(), base.clone());
+                std::thread::spawn(move || {
+                    let r = TaskProgress::for_test_with(&p2, &c2, |t| extract(&a2, &b2, t));
+                    let _ = tx.send(r);
+                });
+                if no_meio {
+                    // Espera a extração começar (ela para na pausa) e cancela.
+                    let start = Instant::now();
+                    while p.done.load(Ordering::Relaxed) == 0 {
+                        assert!(start.elapsed() < Duration::from_secs(10), "{ext}: a extração não começou");
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    c.cancel();
+                }
+
+                let result = rx
+                    .recv_timeout(Duration::from_secs(10))
+                    .unwrap_or_else(|_| panic!("{ext}, cancelado {quando}: a extração não terminou (travou)"));
+                assert!(result.is_err(), "{ext}, cancelado {quando}: devia ter sido interrompida");
+                // Só sobrou o próprio arquivo comprimido (nem pasta provisória, nem resultado).
+                let names: Vec<_> = fs::read_dir(&base).unwrap().map(|e| e.unwrap().file_name()).collect();
+                assert_eq!(names, vec![archive.file_name().unwrap().to_owned()], "{ext}, cancelado {quando}");
+                let _ = fs::remove_dir_all(&base);
+            }
+        }
     }
 
     #[test]

@@ -412,9 +412,13 @@ impl TaskProgress<'_> {
     /// Para os testes automáticos: roda `f` com um andamento de mentira.
     #[cfg(test)]
     pub fn for_test<R>(f: impl FnOnce(&TaskProgress) -> R) -> R {
-        let p = Progress::default();
-        let c = gio::Cancellable::new();
-        f(&TaskProgress { p: &p, c: &c })
+        Self::for_test_with(&Progress::default(), &gio::Cancellable::new(), f)
+    }
+    /// Para os testes: com andamento e cancelamento dados por quem testa
+    /// (para pausar e cancelar no meio).
+    #[cfg(test)]
+    pub fn for_test_with<R>(p: &Progress, c: &gio::Cancellable, f: impl FnOnce(&TaskProgress) -> R) -> R {
+        f(&TaskProgress { p, c })
     }
 
     /// Registra um problema sem parar a tarefa (mostrado no fim).
