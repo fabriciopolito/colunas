@@ -85,8 +85,12 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 ![Interface em inglês com o menu de contexto](prints/16_interface_ingles1.png)
 
 ### Colunas em outras distribuições
+Ubuntu 
 ![Ubuntu](prints/24_ubuntu.png)
 ![Ubuntu](prints/25_ubuntu.png)
+
+Manjaro Xfce
+![Manjaro XFCE](prints/26_manjaro.png)
 
 ## Como foi feito
 
