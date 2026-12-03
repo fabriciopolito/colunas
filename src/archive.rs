@@ -275,8 +275,9 @@ pub fn extract(archive: &Path, dest_dir: &Path, t: &TaskProgress) -> Result<Path
 
     let result = extract_into(archive, format, &temp, t).and_then(|()| place(archive, &temp, dest_dir));
     if result.is_err() {
-        // Só a pasta provisória que nós mesmos criamos (extração incompleta).
-        let _ = fs::remove_dir_all(&temp);
+        // Só a pasta provisória que nós mesmos criamos (extração incompleta),
+        // mesmo que já tenha pastas só de leitura dentro.
+        crate::util::remove_own_tree(&temp);
     }
     result
 }
@@ -324,6 +325,9 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
     let mut tar = tar::Archive::new(reader);
     tar.set_preserve_mtime(true);
     tar.set_preserve_permissions(true);
+    // Nunca recria setuid/setgid/sticky: um arquivo baixado não deve virar
+    // um programa que roda com os poderes de outro usuário.
+    tar.set_mask(0o7000);
     // Só substitui dentro da pasta provisória (um .tar pode repetir o mesmo
     // arquivo; vale o último, como no tar do sistema).
     tar.set_overwrite(true);
@@ -333,11 +337,19 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
         io_err(archive, tr!("o arquivo comprimido parece danificado ou incompleto ({})", detail))
     };
     let entries = tar.entries().map_err(damaged)?;
+    // As pastas ficam para o fim (como no unpack do próprio crate tar): uma
+    // pasta só de leitura criada logo no começo impediria de pôr os
+    // arquivos dentro dela. As que faltarem são criadas pelos arquivos.
+    let mut folders = Vec::new();
     for entry in entries {
         if t.is_cancelled() {
             return Err("cancelado".into());
         }
         let mut entry = entry.map_err(damaged)?;
+        if entry.header().entry_type() == tar::EntryType::Directory {
+            folders.push(entry);
+            continue;
+        }
         // Arquivo repetido no .tar: o tar do sistema grava a repetição como
         // "atalho rígido para si mesmo", que não tem o que extrair.
         if entry.header().entry_type() == tar::EntryType::Link {
@@ -349,6 +361,15 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
         }
         // unpack_in recusa caminhos que sairiam da pasta (".." ou absolutos).
         entry.unpack_in(temp).map_err(damaged)?;
+    }
+    // De dentro para fora ("a/b" antes de "a"), para que a permissão da
+    // pasta de fora não impeça de ajustar as de dentro.
+    folders.sort_by(|a, b| b.path_bytes().cmp(&a.path_bytes()));
+    for mut folder in folders {
+        if t.is_cancelled() {
+            return Err("cancelado".into());
+        }
+        folder.unpack_in(temp).map_err(damaged)?;
     }
     Ok(())
 }
@@ -386,8 +407,9 @@ fn extract_zip(archive: &Path, temp: &Path, t: &TaskProgress) -> Result<(), Stri
         let mut writer = File::create(&out).map_err(|e| io_err(&out, e))?;
         copy_with_progress(&mut entry, &mut writer, t).map_err(|e| io_err(&out, e))?;
         if let Some(mode) = entry.unix_mode() {
-            // Mantém as permissões, mas o dono sempre pode ler e escrever.
-            let _ = fs::set_permissions(&out, fs::Permissions::from_mode((mode & 0o7777) | 0o600));
+            // Mantém as permissões, mas o dono sempre pode ler e escrever,
+            // e nunca recria setuid/setgid/sticky.
+            let _ = fs::set_permissions(&out, fs::Permissions::from_mode((mode & 0o777) | 0o600));
         }
         if let Some(time) = entry.last_modified().and_then(zip_to_system_time) {
             let _ = writer.set_modified(time);
@@ -427,8 +449,23 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
         [] => Err(io_err(archive, tr!("o arquivo comprimido está vazio"))),
         [only] => {
             let name = only.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            let is_dir = fs::symlink_metadata(only).map(|m| m.is_dir()).unwrap_or(false);
-            let target = move_to_free_name(only, dest_dir, &name, is_dir)?;
+            let meta = fs::symlink_metadata(only).ok();
+            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+            // O Linux só deixa mover uma pasta para outro lugar se o dono
+            // puder escrever nela. Uma pasta só de leitura ganha a escrita só
+            // durante o movimento e volta à permissão original depois.
+            let locked = meta
+                .filter(|m| m.is_dir() && m.permissions().mode() & 0o200 == 0)
+                .map(|m| m.permissions().mode() & 0o7777);
+            if let Some(mode) = locked {
+                fs::set_permissions(only, fs::Permissions::from_mode(mode | 0o200)).map_err(|e| io_err(only, e))?;
+            }
+            let moved = move_to_free_name(only, dest_dir, &name, is_dir);
+            if let Some(mode) = locked {
+                let now = moved.as_ref().map(PathBuf::as_path).unwrap_or(only.as_path());
+                let _ = fs::set_permissions(now, fs::Permissions::from_mode(mode));
+            }
+            let target = moved?;
             fs::remove_dir(temp).map_err(|e| io_err(temp, e))?;
             Ok(target)
         }
@@ -573,6 +610,171 @@ mod tests {
             _ => unreachable!(),
         }
         archive
+    }
+
+    fn mode_of(p: &Path) -> u32 {
+        fs::symlink_metadata(p).unwrap().permissions().mode() & 0o7777
+    }
+
+    /// Monta um .tar com as entradas na ordem dada: (caminho, modo, conteúdo);
+    /// conteúdo `None` = pasta.
+    fn make_tar(path: &Path, entries: &[(&str, u32, Option<&[u8]>)]) {
+        let mut b = tar::Builder::new(File::create(path).unwrap());
+        for (name, mode, body) in entries {
+            let mut h = tar::Header::new_gnu();
+            h.set_mode(*mode);
+            h.set_mtime(1_000_000_000);
+            match body {
+                Some(data) => {
+                    h.set_entry_type(tar::EntryType::Regular);
+                    h.set_size(data.len() as u64);
+                    h.set_cksum();
+                    b.append_data(&mut h, name, *data).unwrap();
+                }
+                None => {
+                    h.set_entry_type(tar::EntryType::Directory);
+                    h.set_size(0);
+                    h.set_cksum();
+                    b.append_data(&mut h, name, io::empty()).unwrap();
+                }
+            }
+        }
+        b.into_inner().unwrap().flush().unwrap();
+    }
+
+    fn leftovers(dir: &Path) -> Vec<String> {
+        fs::read_dir(dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| n.starts_with(".colunas-extraindo"))
+            .collect()
+    }
+
+    /// O bug: um .tar com uma pasta só de leitura (0555) falhava com "parece
+    /// danificado", porque a pasta era criada trancada antes dos arquivos.
+    /// E setuid/setgid/sticky eram recriados. Agora extrai tudo, a pasta
+    /// fica 0555 no fim, as permissões normais ficam
+    /// como estão e os bits especiais somem.
+    #[test]
+    fn tar_com_pasta_so_de_leitura_e_sem_setuid() {
+        let base = temp_dir("tar-ro");
+        let out = base.join("saida");
+        fs::create_dir(&out).unwrap();
+        let archive = base.join("ro.tar");
+        make_tar(
+            &archive,
+            &[
+                ("ro/", 0o555, None),
+                ("ro/sub/", 0o555, None),
+                ("ro/a.txt", 0o644, Some(b"oi")),
+                ("ro/roda", 0o4755, Some(b"#!/bin/sh\n")),
+                ("ro/grupo", 0o2755, Some(b"g")),
+                ("ro/fixo", 0o1777, Some(b"t")),
+                ("ro/script", 0o755, Some(b"s")),
+                ("ro/sub/b.txt", 0o600, Some(b"dentro")),
+            ],
+        );
+        let result = TaskProgress::for_test(|t| extract(&archive, &out, t));
+        let root = out.join("ro");
+        assert_eq!(result, Ok(root.clone()));
+        assert_eq!(mode_of(&root), 0o555);
+        assert_eq!(mode_of(&root.join("sub")), 0o555);
+        assert_eq!(fs::read(root.join("a.txt")).unwrap(), b"oi");
+        assert_eq!(fs::read(root.join("sub/b.txt")).unwrap(), b"dentro");
+        assert_eq!(mode_of(&root.join("a.txt")), 0o644);
+        assert_eq!(mode_of(&root.join("sub/b.txt")), 0o600);
+        assert_eq!(mode_of(&root.join("script")), 0o755);
+        assert_eq!(mode_of(&root.join("roda")), 0o755);
+        assert_eq!(mode_of(&root.join("grupo")), 0o755);
+        assert_eq!(mode_of(&root.join("fixo")), 0o777);
+        assert!(leftovers(&out).is_empty());
+        crate::util::remove_own_tree(&base);
+        assert!(!base.exists());
+    }
+
+    /// Vários itens no topo, um deles pasta só de leitura: vão juntos
+    /// numa pasta com o nome do arquivo, sem erro.
+    #[test]
+    fn tar_com_varios_itens_e_pasta_so_de_leitura() {
+        let base = temp_dir("tar-ro-varios");
+        let archive = base.join("pacote.tar");
+        make_tar(&archive, &[("ro/", 0o555, None), ("ro/a", 0o644, Some(b"a")), ("solto.txt", 0o644, Some(b"s"))]);
+        let result = TaskProgress::for_test(|t| extract(&archive, &base, t));
+        let root = base.join("pacote");
+        assert_eq!(result, Ok(root.clone()));
+        assert_eq!(mode_of(&root.join("ro")), 0o555);
+        assert_eq!(fs::read(root.join("ro/a")).unwrap(), b"a");
+        assert_eq!(fs::read(root.join("solto.txt")).unwrap(), b"s");
+        assert!(leftovers(&base).is_empty());
+        crate::util::remove_own_tree(&base);
+    }
+
+    /// Uma extração que falha depois de já ter criado uma pasta só de
+    /// leitura com arquivos dentro não deixa a pasta provisória para trás.
+    #[test]
+    fn extracao_que_falha_com_pasta_so_de_leitura_nao_deixa_nada() {
+        let base = temp_dir("tar-ro-falha");
+        let out = base.join("saida");
+        fs::create_dir(&out).unwrap();
+        let archive = base.join("ruim.tar");
+        // "a" é arquivo e depois pasta: a pasta "a" falha no fim, quando
+        // "z" (0555, com um arquivo dentro) já foi trancada.
+        make_tar(
+            &archive,
+            &[("a", 0o644, Some(b"a")), ("z/", 0o555, None), ("z/f", 0o644, Some(b"f")), ("a/", 0o755, None)],
+        );
+        let result = TaskProgress::for_test(|t| extract(&archive, &out, t));
+        assert!(result.is_err(), "{result:?}");
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 0, "sobrou algo: {:?}", leftovers(&out));
+        crate::util::remove_own_tree(&base);
+    }
+
+    /// Um .zip com setuid no índice não recria o setuid; as permissões
+    /// normais continuam como estão.
+    #[test]
+    fn zip_nao_recria_setuid() {
+        let base = temp_dir("zip-suid");
+        let archive = base.join("p.zip");
+        {
+            let mut z = zip::ZipWriter::new(File::create(&archive).unwrap());
+            let o = zip::write::SimpleFileOptions::default();
+            z.add_directory("p/", o.unix_permissions(0o755)).unwrap();
+            z.start_file("p/roda", o.unix_permissions(0o755)).unwrap();
+            z.write_all(b"r").unwrap();
+            z.start_file("p/texto", o.unix_permissions(0o640)).unwrap();
+            z.write_all(b"t").unwrap();
+            z.finish().unwrap();
+        }
+        // Forja o setuid em "p/roda" direto no índice central (atributos
+        // externos, bytes 38..42 de cada entrada; o modo fica nos 16 de cima).
+        let mut bytes = fs::read(&archive).unwrap();
+        let mut i = 0;
+        let mut forged = 0;
+        while i + 46 <= bytes.len() {
+            if bytes[i..i + 4] == [0x50, 0x4b, 0x01, 0x02] {
+                let name_len = u16::from_le_bytes([bytes[i + 28], bytes[i + 29]]) as usize;
+                if &bytes[i + 46..i + 46 + name_len] == b"p/roda" {
+                    let mut attr = u32::from_le_bytes(bytes[i + 38..i + 42].try_into().unwrap());
+                    attr |= 0o6000 << 16;
+                    bytes[i + 38..i + 42].copy_from_slice(&attr.to_le_bytes());
+                    forged += 1;
+                }
+            }
+            i += 1;
+        }
+        assert_eq!(forged, 1);
+        fs::write(&archive, &bytes).unwrap();
+        let mut z = zip::ZipArchive::new(File::open(&archive).unwrap()).unwrap();
+        assert_eq!(z.by_name("p/roda").unwrap().unix_mode().unwrap() & 0o7777, 0o6755, "forja não pegou");
+        drop(z);
+
+        let result = TaskProgress::for_test(|t| extract(&archive, &base, t));
+        let root = base.join("p");
+        assert_eq!(result, Ok(root.clone()));
+        assert_eq!(mode_of(&root.join("roda")), 0o755);
+        assert_eq!(mode_of(&root.join("texto")), 0o640);
+        crate::util::remove_own_tree(&base);
     }
 
     /// O bug: cancelar uma extração de tar, gz, bz2 ou xz podia deixar a

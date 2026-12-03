@@ -405,6 +405,29 @@ pub fn sync_filesystem(path: &std::path::Path) -> std::io::Result<()> {
     }
 }
 
+/// Apaga uma árvore provisória que nós mesmos criamos, mesmo que ela tenha
+/// pastas só de leitura (vindas da cópia ou de um arquivo comprimido).
+pub fn remove_own_tree(path: &std::path::Path) {
+    fn unlock(dir: &std::path::Path) {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700));
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for e in entries.flatten() {
+                // file_type() não segue atalhos.
+                if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                    unlock(&e.path());
+                }
+            }
+        }
+    }
+    // Só desbloqueia se for mesmo uma pasta (não um atalho).
+    if std::fs::symlink_metadata(path).map(|m| m.is_dir()).unwrap_or(false) {
+        unlock(path);
+    }
+    // remove_dir_all não segue atalhos (nem troca de pasta por atalho no meio).
+    let _ = std::fs::remove_dir_all(path);
+}
+
 pub fn file_name(file: &gio::File) -> String {
     file.basename()
         .map(|b| b.to_string_lossy().to_string())
