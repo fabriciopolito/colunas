@@ -529,6 +529,14 @@ impl ColumnView {
         self.set_root_selecting(dir, None);
     }
 
+    /// Começa a navegação em `dir` e, quando a pasta carregar, seleciona
+    /// `name` (ex.: "Mostrar na pasta" de um arquivo).
+    pub fn set_root_select_name(&self, dir: gio::File, name: String) {
+        self.pending_path.borrow_mut().clear();
+        self.focus_after_path.set(false);
+        self.set_root_selecting(dir, Some(PendingSelect::Name(name)));
+    }
+
     fn set_root_selecting(&self, dir: gio::File, select: Option<PendingSelect>) {
         self.truncate_after(None);
         self.set_active_depth(0);

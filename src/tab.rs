@@ -495,6 +495,8 @@ impl Tab {
                     && self.columns.current_dir().map(|d| d.equal(dir)).unwrap_or(false);
                 if already_there {
                     self.columns.emit_location_changed();
+                } else if let (true, Some(name)) = (new_root, select) {
+                    self.columns.set_root_select_name(dir.clone(), name);
                 } else {
                     self.columns.show_location(dir, new_root);
                 }

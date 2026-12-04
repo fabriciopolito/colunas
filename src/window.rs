@@ -193,14 +193,41 @@ pub fn rebuild_all(app: &gtk::Application) {
 }
 
 pub fn build(app: &gtk::Application, initial: Option<gio::File>) -> gtk::ApplicationWindow {
-    let start = initial.unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
-    build_with_tabs(app, vec![(start, None)], 0)
+    let (start, select) = match initial {
+        Some(file) => start_location(file),
+        None => (gio::File::for_path(glib::home_dir()), None),
+    };
+    build_window(app, vec![(start, None)], 0, select)
+}
+
+/// Onde abrir um caminho vindo de fora (ex.: "Mostrar na pasta" do
+/// navegador, `colunas ~/Downloads/x.pdf`): um arquivo abre a pasta dele
+/// com ele selecionado; pasta, caminho que não existe ou tipos especiais
+/// do GIO (ex.: compartilhamentos em network://) ficam como estão.
+fn start_location(file: gio::File) -> (gio::File, Option<String>) {
+    let kind = file.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE);
+    if matches!(kind, gio::FileType::Regular | gio::FileType::SymbolicLink | gio::FileType::Special) {
+        if let Some(parent) = file.parent() {
+            return (parent, Some(util::file_name(&file)));
+        }
+    }
+    (file, None)
 }
 
 pub fn build_with_tabs(
     app: &gtk::Application,
     tabs: Vec<(gio::File, Option<ViewMode>)>,
     active: usize,
+) -> gtk::ApplicationWindow {
+    build_window(app, tabs, active, None)
+}
+
+/// `select`: item a selecionar ao abrir a primeira aba.
+fn build_window(
+    app: &gtk::Application,
+    tabs: Vec<(gio::File, Option<ViewMode>)>,
+    active: usize,
+    mut select: Option<String>,
 ) -> gtk::ApplicationWindow {
     let prefs = settings::load();
     let window = gtk::ApplicationWindow::new(app);
@@ -327,7 +354,7 @@ pub fn build_with_tabs(
     crate::item_view::set_menu_icons(prefs.menu_icons);
     let default_mode = ViewMode::from_id(&prefs.view_mode).unwrap_or(ViewMode::Columns);
     for (location, mode) in tabs {
-        this.new_tab(location, mode.unwrap_or(default_mode));
+        this.new_tab(location, mode.unwrap_or(default_mode), select.take());
     }
     this.notebook.set_current_page(Some(active as u32));
     if let Some(tab) = this.current_tab() {
@@ -662,7 +689,8 @@ impl ColunasWindow {
     // Abas
     // ------------------------------------------------------------------
 
-    fn new_tab(&self, location: gio::File, mode: ViewMode) -> Rc<Tab> {
+    /// `select`: item a selecionar ao abrir a aba.
+    fn new_tab(&self, location: gio::File, mode: ViewMode, select: Option<String>) -> Rc<Tab> {
         let tab = Tab::new(mode, self.show_hidden.get(), self.column_width.get());
         {
             let prefs = self.settings.borrow();
@@ -746,7 +774,7 @@ impl ColunasWindow {
         self.notebook.set_tab_reorderable(&tab.widget, true);
         self.tabs.borrow_mut().push(tab.clone());
         self.notebook.set_show_tabs(self.tabs.borrow().len() > 1);
-        tab.navigate_to(location, None, false, true);
+        tab.navigate_to(location, select, false, true);
         self.notebook.set_current_page(Some(index));
         tab.focus();
         tab
@@ -1449,7 +1477,7 @@ impl ColunasWindow {
             let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
             if let Some(this) = weak.upgrade() {
                 let mode = this.current_tab().map(|t| t.mode()).unwrap_or(ViewMode::Columns);
-                this.new_tab(gio::File::for_uri(&uri), mode);
+                this.new_tab(gio::File::for_uri(&uri), mode, None);
             }
         });
         self.window.add_action(&open_tab);
@@ -1563,7 +1591,7 @@ impl ColunasWindow {
                 None => (None, ViewMode::Columns),
             };
             let location = location.unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
-            w.new_tab(location, mode);
+            w.new_tab(location, mode, None);
         });
         self.add_action("close-tab", |w| {
             if let Some(tab) = w.current_tab() {
@@ -1700,5 +1728,35 @@ impl ColunasWindow {
                 }
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn start_location_selects_files_in_their_folder() {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-inicio-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("pasta")).unwrap();
+        std::fs::write(dir.join("pacote(1).deb"), b"x").unwrap();
+
+        // Arquivo: abre a pasta dele, com ele selecionado.
+        let (at, select) = start_location(gio::File::for_path(dir.join("pacote(1).deb")));
+        assert_eq!(at.path().unwrap(), dir);
+        assert_eq!(select.as_deref(), Some("pacote(1).deb"));
+
+        // Pasta: abre ela mesma.
+        let (at, select) = start_location(gio::File::for_path(dir.join("pasta")));
+        assert_eq!(at.path().unwrap(), dir.join("pasta"));
+        assert_eq!(select, None);
+
+        // Não existe: fica como está (a aba mostra o erro).
+        let (at, select) = start_location(gio::File::for_path(dir.join("sumiu")));
+        assert_eq!(at.path().unwrap(), dir.join("sumiu"));
+        assert_eq!(select, None);
+
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
