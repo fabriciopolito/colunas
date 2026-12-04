@@ -3475,3 +3475,19 @@ msgstr "The operation stopped because of an unexpected internal error."
 #: src/admin.rs
 msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
 msgstr "The item couldn’t be put in place; it was kept at “{}”."
+
+#: src/audio.rs
+msgid "Volume"
+msgstr "Volume"
+
+#: src/audio.rs
+msgid "Silenciar"
+msgstr "Mute"
+
+#: src/audio.rs
+msgid "Ativar o som"
+msgstr "Unmute"
+
+#: src/audio.rs
+msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+msgstr "Volume starts low to protect your ears. Adjust it with the volume button next to Stop."

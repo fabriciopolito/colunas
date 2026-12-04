@@ -8,6 +8,10 @@
 //! - Com "Tocar músicas ao selecionar" ligado, começa a tocar sozinho.
 //! - Só uma música toca por vez; trocar de arquivo para a anterior.
 //! - O GStreamer trabalha nas threads dele: a interface nunca espera.
+//! - Volume: botão ao lado de Parar que abre um balão com mudo e barra.
+//!   Começa baixo na primeira vez (com um aviso até o usuário abrir o
+//!   balão), vale para todas as músicas e fica lembrado em colunas.ini.
+//!   Nunca passa de 100% (o playbin aceitaria amplificar até 10×).
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -25,10 +29,209 @@ thread_local! {
     static GST_OK: Cell<Option<bool>> = const { Cell::new(None) };
     /// Player tocando agora (só um por vez).
     static PLAYING: RefCell<Option<Weak<Player>>> = const { RefCell::new(None) };
+    /// Volume (posição da barra, 0..1) e mudo. None = ainda não lido do disco.
+    static VOLUME: Cell<Option<(f64, bool)>> = const { Cell::new(None) };
+    /// Gravação do volume agendada (espera o usuário parar de arrastar).
+    static SAVE_PENDING: RefCell<Option<glib::SourceId>> = const { RefCell::new(None) };
+    /// Aviso "o volume começa baixo" já cumpriu o papel? None = não lido.
+    static VOLUME_HINT_SEEN: Cell<Option<bool>> = const { Cell::new(None) };
 }
 
 pub fn set_autoplay(on: bool) {
     AUTOPLAY.with(|a| a.set(on));
+}
+
+fn volume_state() -> (f64, bool) {
+    VOLUME.with(|v| match v.get() {
+        Some(state) => state,
+        None => {
+            let state = crate::settings::load_music_volume();
+            v.set(Some(state));
+            state
+        }
+    })
+}
+
+/// Muda o volume/mudo de todas as músicas e agenda a gravação.
+fn set_volume_state(volume: f64, muted: bool) {
+    let state = (volume.clamp(0.0, 1.0), muted);
+    if volume_state() == state {
+        return;
+    }
+    VOLUME.with(|v| v.set(Some(state)));
+    SAVE_PENDING.with(|s| {
+        if let Some(id) = s.borrow_mut().take() {
+            id.remove();
+        }
+        let id = glib::timeout_add_local_once(Duration::from_millis(500), || {
+            // Já disparou: só esquece o id (não pode remover de novo).
+            SAVE_PENDING.with(|s| s.borrow_mut().take());
+            let (volume, muted) = volume_state();
+            crate::settings::save_music_volume(volume, muted);
+        });
+        *s.borrow_mut() = Some(id);
+    });
+}
+
+/// Grava agora o volume que estava esperando (o player vai sumir).
+fn flush_volume_save() {
+    if let Some(id) = SAVE_PENDING.with(|s| s.borrow_mut().take()) {
+        id.remove();
+        let (volume, muted) = volume_state();
+        crate::settings::save_music_volume(volume, muted);
+    }
+}
+
+/// Posição da barra (0..1) → volume do GStreamer (amplitude, 0..1).
+/// Escala cúbica, como a do sistema: a barra acompanha o que o ouvido
+/// percebe. Limitada a 1.0: nunca amplifica além do original.
+fn slider_to_amplitude(position: f64) -> f64 {
+    let p = if position.is_finite() { position.clamp(0.0, 1.0) } else { 0.0 };
+    p * p * p
+}
+
+fn volume_icon(volume: f64, muted: bool) -> &'static str {
+    if muted || volume <= 0.0 {
+        "audio-volume-muted-symbolic"
+    } else if volume < 0.34 {
+        "audio-volume-low-symbolic"
+    } else if volume < 0.67 {
+        "audio-volume-medium-symbolic"
+    } else {
+        "audio-volume-high-symbolic"
+    }
+}
+
+fn apply_volume(playbin: &gst::Element) {
+    let (volume, muted) = volume_state();
+    playbin.set_property("volume", slider_to_amplitude(volume));
+    playbin.set_property("mute", muted);
+}
+
+/// O usuário já abriu o controle de volume alguma vez? (None = não lido.)
+fn volume_hint_seen() -> bool {
+    VOLUME_HINT_SEEN.with(|s| match s.get() {
+        Some(seen) => seen,
+        None => {
+            let seen = crate::settings::load_music_volume_hint_seen();
+            s.set(Some(seen));
+            seen
+        }
+    })
+}
+
+fn mark_volume_hint_seen() {
+    if !volume_hint_seen() {
+        VOLUME_HINT_SEEN.with(|s| s.set(Some(true)));
+        crate::settings::save_music_volume_hint_seen();
+    }
+}
+
+/// Controle de volume: um botão ao lado de Parar que abre um balão com o
+/// botão de mudo e a barra.
+#[derive(Clone)]
+struct VolumeControls {
+    /// Botão ao lado de Parar (o ícone mostra o nível).
+    button: gtk::MenuButton,
+    icon: gtk::Image,
+    popover: gtk::Popover,
+    mute_button: gtk::ToggleButton,
+    scale: gtk::Scale,
+    /// O programa está atualizando os controles (não foi o usuário).
+    syncing: Rc<Cell<bool>>,
+}
+
+impl VolumeControls {
+    fn new() -> Self {
+        let icon = gtk::Image::new();
+        let button = gtk::MenuButton::new();
+        // Troca a seta padrão do MenuButton pelo ícone do volume.
+        button.add(&icon);
+        button.set_tooltip_text(Some(tr!("Volume")));
+
+        let mute_button = gtk::ToggleButton::new();
+        mute_button.set_image(Some(&gtk::Image::from_icon_name(
+            Some("audio-volume-muted-symbolic"),
+            gtk::IconSize::Button,
+        )));
+        let scale = gtk::Scale::with_range(gtk::Orientation::Horizontal, 0.0, 1.0, 0.05);
+        scale.set_size_request(160, -1);
+        scale.set_value_pos(gtk::PositionType::Right);
+        scale.adjustment().set_page_increment(0.1);
+        scale.connect_format_value(|_, v| format!("{}%", (v * 100.0).round() as i32));
+
+        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+        inner.set_border_width(6);
+        inner.pack_start(&mute_button, false, false, 0);
+        inner.pack_start(&scale, true, true, 0);
+        inner.show_all();
+        let popover = gtk::Popover::new(Some(&button));
+        popover.add(&inner);
+        button.set_popover(Some(&popover));
+
+        let controls = Self {
+            button,
+            icon,
+            popover,
+            mute_button,
+            scale,
+            syncing: Rc::new(Cell::new(false)),
+        };
+        controls.sync();
+        controls
+    }
+
+    /// Mostra o estado atual (pode ter mudado em outra janela).
+    fn sync(&self) {
+        let (volume, muted) = volume_state();
+        self.syncing.set(true);
+        self.scale.set_value(volume);
+        self.mute_button.set_active(muted);
+        self.syncing.set(false);
+        self.icon
+            .set_from_icon_name(Some(volume_icon(volume, muted)), gtk::IconSize::Button);
+        self.mute_button
+            .set_tooltip_text(Some(if muted { tr!("Ativar o som") } else { tr!("Silenciar") }));
+    }
+
+    /// Liga os controles ao player (`playbin` aparece depois, quando abre).
+    /// `hint` é o aviso da primeira vez: some quando o balão abre.
+    fn connect(&self, playbin: Rc<glib::WeakRef<gst::Element>>, hint: &gtk::Label) {
+        let scale = self.scale.clone();
+        let hint = hint.downgrade();
+        self.popover.connect_show(move |_| {
+            // Já pelo teclado: setas mudam o volume na hora.
+            scale.grab_focus();
+            mark_volume_hint_seen();
+            if let Some(hint) = hint.upgrade() {
+                hint.hide();
+            }
+        });
+        let controls = self.clone();
+        let pb = playbin.clone();
+        self.scale.connect_value_changed(move |scale| {
+            if controls.syncing.get() {
+                return;
+            }
+            // Mexer no volume tira o mudo (senão arrastaria sem ouvir nada).
+            set_volume_state(scale.value(), false);
+            if let Some(p) = pb.upgrade() {
+                apply_volume(&p);
+            }
+            controls.sync();
+        });
+        let controls = self.clone();
+        self.mute_button.connect_toggled(move |button| {
+            if controls.syncing.get() {
+                return;
+            }
+            set_volume_state(volume_state().0, button.is_active());
+            if let Some(p) = playbin.upgrade() {
+                apply_volume(&p);
+            }
+            controls.sync();
+        });
+    }
 }
 
 fn gst_ready() -> bool {
@@ -47,6 +250,7 @@ pub fn is_audio(content_type: &str) -> bool {
 
 struct Player {
     playbin: gst::Element,
+    volume: VolumeControls,
     play_button: gtk::Button,
     play_icon: gtk::Image,
     scale: gtk::Scale,
@@ -95,11 +299,28 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
     buttons.style_context().add_class("linked");
     buttons.pack_start(&play_button, false, false, 0);
     buttons.pack_start(&stop_button, false, false, 0);
+    // Volume: logo à direita de Parar.
+    let volume = VolumeControls::new();
+    buttons.pack_start(&volume.button, false, false, 0);
 
     let row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     row.pack_start(&position, false, false, 0);
     row.set_center_widget(Some(&buttons));
     row.pack_end(&duration, false, false, 0);
+
+    // Primeira vez: explica o volume baixo e onde ajustar.
+    let hint = gtk::Label::new(Some(tr!(
+        "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+    )));
+    hint.style_context().add_class("dim-label");
+    hint.set_line_wrap(true);
+    hint.set_justify(gtk::Justification::Center);
+    hint.set_no_show_all(true);
+    hint.set_visible(!volume_hint_seen());
+
+    // O playbin só existe depois; até lá o controle só guarda a escolha.
+    let playbin_ref = Rc::new(glib::WeakRef::<gst::Element>::new());
+    volume.connect(playbin_ref.clone(), &hint);
 
     let message = gtk::Label::new(None);
     message.style_context().add_class("dim-label");
@@ -110,7 +331,10 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
     player_box.set_margin_top(6);
     player_box.pack_start(&scale, false, false, 0);
     player_box.pack_start(&row, false, false, 0);
+    player_box.pack_start(&hint, false, false, 0);
     player_box.pack_start(&message, false, false, 0);
+    // Um ajuste feito logo antes de trocar de arquivo ou fechar não se perde.
+    player_box.connect_destroy(|_| flush_volume_save());
     content.pack_start(&player_box, false, false, 0);
     // Logo depois da capa/ícone.
     content.reorder_child(&player_box, 1);
@@ -140,8 +364,12 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
         if let Ok(fake) = gst::ElementFactory::make("fakesink").build() {
             playbin.set_property("video-sink", &fake);
         }
+        // Volume antes de qualquer som sair.
+        apply_volume(&playbin);
+        playbin_ref.set(Some(&playbin));
         let player = Rc::new(Player {
             playbin,
+            volume,
             play_button: play_button.clone(),
             play_icon,
             scale: scale.clone(),
@@ -274,6 +502,9 @@ impl Player {
                 other.pause();
             }
         }
+        // O volume pode ter mudado no player de outra janela.
+        apply_volume(&self.playbin);
+        self.volume.sync();
         if self.playbin.set_state(gst::State::Playing).is_ok() {
             self.set_playing_ui(true);
         }
@@ -432,4 +663,35 @@ fn cover_pixbuf(sample: &gst::Sample, size: i32) -> Option<gdk_pixbuf::Pixbuf> {
         ((h as f64 * scale).round() as i32).max(1),
         gdk_pixbuf::InterpType::Bilinear,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn volume_nunca_amplifica() {
+        assert_eq!(slider_to_amplitude(0.0), 0.0);
+        assert_eq!(slider_to_amplitude(1.0), 1.0);
+        assert_eq!(slider_to_amplitude(5.0), 1.0);
+        assert_eq!(slider_to_amplitude(-1.0), 0.0);
+        assert_eq!(slider_to_amplitude(f64::NAN), 0.0);
+        assert_eq!(slider_to_amplitude(f64::INFINITY), 0.0);
+    }
+
+    #[test]
+    fn volume_inicial_e_baixo() {
+        // 30% na barra ≈ 2,7% da amplitude (cerca de -31 dB).
+        let a = slider_to_amplitude(crate::settings::DEFAULT_MUSIC_VOLUME);
+        assert!(a > 0.0 && a < 0.05, "{a}");
+    }
+
+    #[test]
+    fn icone_do_volume() {
+        assert_eq!(volume_icon(0.8, true), "audio-volume-muted-symbolic");
+        assert_eq!(volume_icon(0.0, false), "audio-volume-muted-symbolic");
+        assert_eq!(volume_icon(0.3, false), "audio-volume-low-symbolic");
+        assert_eq!(volume_icon(0.5, false), "audio-volume-medium-symbolic");
+        assert_eq!(volume_icon(1.0, false), "audio-volume-high-symbolic");
+    }
 }

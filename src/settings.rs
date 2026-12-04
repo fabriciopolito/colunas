@@ -148,6 +148,46 @@ pub fn save_speed_limit(limit: u64) {
 }
 
 // ----------------------------------------------------------------------
+// Volume do player de música
+// ----------------------------------------------------------------------
+
+/// Volume da primeira vez (posição da barra, 0..1): baixo, para não assustar.
+pub const DEFAULT_MUSIC_VOLUME: f64 = 0.3;
+
+/// Volume (posição da barra, 0..1) e mudo, como estão no arquivo.
+/// Valor ausente, inválido ou fora da faixa nunca vira volume alto.
+fn music_volume_from(file: &glib::KeyFile) -> (f64, bool) {
+    let volume = match file.double("musica", "volume") {
+        Ok(v) if v.is_finite() => v.clamp(0.0, 1.0),
+        _ => DEFAULT_MUSIC_VOLUME,
+    };
+    let muted = file.boolean("musica", "mudo").unwrap_or(false);
+    (volume, muted)
+}
+
+pub fn load_music_volume() -> (f64, bool) {
+    music_volume_from(&open_existing())
+}
+
+pub fn save_music_volume(volume: f64, muted: bool) {
+    let file = open_existing();
+    file.set_double("musica", "volume", volume.clamp(0.0, 1.0));
+    file.set_boolean("musica", "mudo", muted);
+    write(&file);
+}
+
+/// O usuário já abriu o controle de volume (o aviso da primeira vez some).
+pub fn load_music_volume_hint_seen() -> bool {
+    open_existing().boolean("musica", "aviso-volume-visto").unwrap_or(false)
+}
+
+pub fn save_music_volume_hint_seen() {
+    let file = open_existing();
+    file.set_boolean("musica", "aviso-volume-visto", true);
+    write(&file);
+}
+
+// ----------------------------------------------------------------------
 // Visualização lembrada por pasta (~/.config/colunas/pastas.ini)
 // ----------------------------------------------------------------------
 
@@ -272,4 +312,37 @@ pub fn save_language(code: &str) {
     let file = open_existing();
     file.set_string("interface", "idioma", code);
     write(&file);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keyfile(text: &str) -> glib::KeyFile {
+        let file = glib::KeyFile::new();
+        file.load_from_data(text, glib::KeyFileFlags::NONE).unwrap();
+        file
+    }
+
+    #[test]
+    fn volume_da_musica_comeca_baixo() {
+        assert_eq!(music_volume_from(&keyfile("")), (DEFAULT_MUSIC_VOLUME, false));
+        assert!(DEFAULT_MUSIC_VOLUME <= 0.3);
+    }
+
+    #[test]
+    fn volume_da_musica_lembrado() {
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=0.75\nmudo=true\n")), (0.75, true));
+    }
+
+    #[test]
+    fn volume_da_musica_invalido_nao_fica_alto() {
+        // Fora da faixa: limitado; lixo ou NaN: volta ao padrão baixo.
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=8\n")).0, 1.0);
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=-2\n")).0, 0.0);
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=alto\n")).0, DEFAULT_MUSIC_VOLUME);
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=nan\n")).0, DEFAULT_MUSIC_VOLUME);
+        assert_eq!(music_volume_from(&keyfile("[musica]\nvolume=inf\n")).0, DEFAULT_MUSIC_VOLUME);
+        assert!(!music_volume_from(&keyfile("[musica]\nmudo=talvez\n")).1);
+    }
 }
