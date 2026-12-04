@@ -1,3 +1,5 @@
+![Colunas](logo.png)
+
 # Colunas - gerenciador de arquivos para Linux com navegação em colunas
 
 **Quick Look** na barra de espaço · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
@@ -15,86 +17,86 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 ## Capturas de tela
 
 ### Navegação em colunas
-![Navegação em colunas](prints/0_navegacao.png)
+![Navegação em colunas](screenshots/0_navegacao.png)
 
 ### Menu de contexto
-![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](prints/0_navegacao_menu_contexto.png)
+![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](screenshots/0_navegacao_menu_contexto.png)
 
 ### Etiquetas
-![Etiquetas](prints/20_etiquetas.png)
+![Etiquetas](screenshots/20_etiquetas.png)
 
-![Etiquetas](prints/21_etiquetas.png)
+![Etiquetas](screenshots/21_etiquetas.png)
 
-![Etiquetas](prints/22_etiquetas.png)
+![Etiquetas](screenshots/22_etiquetas.png)
 
-![Etiquetas](prints/23_etiquetas.png)
+![Etiquetas](screenshots/23_etiquetas.png)
 
 ### Pré-visualização de código
-![Pré-visualização de código com cores de sintaxe](prints/1_preview_code.png)
+![Pré-visualização de código com cores de sintaxe](screenshots/1_preview_code.png)
 
 ### Pré-visualização de textos
-![Pré-visualização de textos](prints/2_preview_textos.png)
+![Pré-visualização de textos](screenshots/2_preview_textos.png)
 
 ### Pré-visualização de imagens
-![Pré-visualização de imagens com dados da foto](prints/3_preview_imagens.png)
+![Pré-visualização de imagens com dados da foto](screenshots/3_preview_imagens.png)
 
 ### Player de música
-![Player de música no painel de pré-visualização](prints/4_preview_musica.png)
+![Player de música no painel de pré-visualização](screenshots/4_preview_musica.png)
 
 ### Comparar pastas
-![Comparar e sincronizar pastas](prints/5_comparar_pastas.png)
+![Comparar e sincronizar pastas](screenshots/5_comparar_pastas.png)
 
 ### Comparar arquivos (diff)
-![Duplo clique num arquivo diferente na comparação de pastas abre o diff](prints/17_diff_1.png)
+![Duplo clique num arquivo diferente na comparação de pastas abre o diff](screenshots/17_diff_1.png)
 
-![Diff lado a lado com as diferenças destacadas](prints/17_diff_2.png)
+![Diff lado a lado com as diferenças destacadas](screenshots/17_diff_2.png)
 
 ### Renomear em lote
-![Renomear vários arquivos a partir de um exemplo](prints/6_renomear_em_lote.png)
+![Renomear vários arquivos a partir de um exemplo](screenshots/6_renomear_em_lote.png)
 
 ### Paleta de comandos
-![Paleta de comandos (Ctrl+P)](prints/7_paleta_comandos.png)
+![Paleta de comandos (Ctrl+P)](screenshots/7_paleta_comandos.png)
 
 ### Prateleira (área temporária)
-![Prateleira para juntar arquivos de pastas diferentes](prints/8_prateleira_area_temporaria.png)
+![Prateleira para juntar arquivos de pastas diferentes](screenshots/8_prateleira_area_temporaria.png)
 
 ### Conectar a servidor remoto
-![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/9_conectar_servidor_remoto.png)
+![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](screenshots/9_conectar_servidor_remoto.png)
 
-![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](prints/14_sftp.png)
+![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](screenshots/14_sftp.png)
 
 ### Busca com filtros avançados
-![Busca na pasta atual e subpastas](prints/10_busca.png)
+![Busca na pasta atual e subpastas](screenshots/10_busca.png)
 
 ### Arquivos duplicados
-![Achar arquivos duplicados nas pastas escolhidas](prints/15_duplicados.png)
+![Achar arquivos duplicados nas pastas escolhidas](screenshots/15_duplicados.png)
 
 ### Operações de arquivo
-![Fila de operações com pausa, reordenação e limite de velocidade](prints/11_operacoes_de_arquivos.png)
+![Fila de operações com pausa, reordenação e limite de velocidade](screenshots/11_operacoes_de_arquivos.png)
 
 ### Histórico de operações
-![Histórico de operações concluídas, canceladas e com erro](prints/12_historico_de_operacoes.png)
+![Histórico de operações concluídas, canceladas e com erro](screenshots/12_historico_de_operacoes.png)
 
 ### Janela de conflitos
-![Escolher entre mesclar, substituir, manter ambos ou pular quando o item já existe](prints/13_janela_de_conflitos.png)
+![Escolher entre mesclar, substituir, manter ambos ou pular quando o item já existe](screenshots/13_janela_de_conflitos.png)
 
 ### Somas de verificação
-![MD5, SHA-1 e SHA-256 na janela de propriedades, com campo para conferir o hash publicado](prints/19_somas_de_verificacao.png)
+![MD5, SHA-1 e SHA-256 na janela de propriedades, com campo para conferir o hash publicado](screenshots/19_somas_de_verificacao.png)
 
 ### Interface em inglês
-![Interface em inglês com o menu de contexto](prints/16_interface_ingles1.png)
+![Interface em inglês com o menu de contexto](screenshots/16_interface_ingles1.png)
 
 ### Colunas em outras distribuições
 Ubuntu 
-![Ubuntu](prints/24_ubuntu.png)
-![Ubuntu](prints/25_ubuntu.png)
+![Ubuntu](screenshots/24_ubuntu.png)
+![Ubuntu](screenshots/25_ubuntu.png)
 
 Manjaro Xfce
-![Manjaro XFCE](prints/26_manjaro.png)
+![Manjaro XFCE](screenshots/26_manjaro.png)
 
 Kubuntu KDE
-![Kubuntu KDE](prints/27_kubuntu.png)
-![Kubuntu KDE](prints/28_kubuntu.png)
+![Kubuntu KDE](screenshots/27_kubuntu.png)
+![Kubuntu KDE](screenshots/28_kubuntu.png)
 
 ## Como foi feito
 
