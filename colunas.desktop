@@ -10,5 +10,6 @@ Icon=system-file-manager
 Terminal=false
 StartupNotify=true
 Categories=GTK;Utility;Core;System;FileTools;FileManager;
+MimeType=inode/directory;
 Keywords=pastas;arquivos;colunas;gerenciador;navegador;
 Keywords[en]=folders;files;columns;manager;browser;

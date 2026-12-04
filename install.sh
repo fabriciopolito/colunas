@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila o Colunas em modo release, instala em ~/.local/bin e cria o atalho
-# no menu do Cinnamon. Não precisa de sudo.
+# no menu. Não precisa de sudo.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -39,7 +39,11 @@ install -Dm755 target/release/colunas "$HOME/.local/bin/colunas"
 
 echo "==> Criando o atalho no menu"
 mkdir -p "$HOME/.local/share/applications"
-sed "s|^Exec=.*|Exec=\"$HOME/.local/bin/colunas\" %U|" colunas.desktop \
+# Aspas só se o caminho tiver espaço: o xdg-mime não acha o programa
+# com aspas e ignora o Colunas como gerenciador padrão de pastas se assim escolhido pelo usuário.
+bin="$HOME/.local/bin/colunas"
+case "$bin" in *" "*) bin="\"$bin\"" ;; esac
+sed "s|^Exec=.*|Exec=$bin %U|" colunas.desktop \
     > "$HOME/.local/share/applications/colunas.desktop"
 chmod 644 "$HOME/.local/share/applications/colunas.desktop"
 if command -v update-desktop-database >/dev/null 2>&1; then
@@ -47,5 +51,5 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 
 echo
-echo "Pronto! Procure por “Colunas” no menu do Cinnamon"
+echo "Pronto! Procure por “Colunas” no menu"
 echo "ou rode no terminal:  ~/.local/bin/colunas"
