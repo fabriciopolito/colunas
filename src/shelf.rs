@@ -417,7 +417,13 @@ impl ShelfPanel {
                 return glib::Propagation::Proceed;
             }
             let Some(p) = weak.upgrade() else { return glib::Propagation::Proceed };
-            let Some(row) = list.row_at_y(event.position().1 as i32) else {
+            // A posição do clique vem relativa à caixa de eventos da linha,
+            // não à lista: acha a linha pelo widget clicado.
+            let mut ev: gdk::Event = (**event).clone();
+            let row = gtk::event_widget(&mut ev)
+                .and_then(|w| w.ancestor(gtk::ListBoxRow::static_type()))
+                .and_then(|w| w.downcast::<gtk::ListBoxRow>().ok());
+            let Some(row) = row else {
                 return glib::Propagation::Proceed;
             };
             if !row.is_selected() {
