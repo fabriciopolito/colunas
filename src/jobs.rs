@@ -802,7 +802,9 @@ impl OpsWindow {
         window.set_title(tr!("Operações de arquivo"));
         window.set_transient_for(parent);
         window.set_type_hint(gdk::WindowTypeHint::Dialog);
-        window.set_default_size(480, -1);
+        // Altura confortável já na abertura: a janela aparece antes das
+        // operações entrarem e, sem isto, abria na altura mínima.
+        window.set_default_size(480, 230);
         window.set_icon_name(Some("system-file-manager"));
         // Fechar não cancela nada: só esconde.
         window.connect_delete_event(|w, _| {
