@@ -1,4 +1,4 @@
-![Colunas](logo.png)
+![Colunas](colunas.png)
 
 # Colunas - gerenciador de arquivos para Linux com navegação em colunas
 
