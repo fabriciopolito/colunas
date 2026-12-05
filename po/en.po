@@ -3029,16 +3029,16 @@ msgid "Ideia, arquitetura e direção"
 msgstr "Idea, architecture and direction"
 
 #: src/about.rs
-msgid "Escrito a quatro mãos com"
-msgstr "Written four-handed with"
+msgid "Desenvolvimento com IA"
+msgstr "AI-assisted development"
 
 #: src/about.rs
 msgid "Claude, da Anthropic https://www.anthropic.com/claude"
 msgstr "Claude, by Anthropic https://www.anthropic.com/claude"
 
 #: src/about.rs
-msgid "parceiro de código paciente e caçador de bugs"
-msgstr "patient coding partner and bug hunter"
+msgid "Testes e compilação"
+msgstr "Testing and builds"
 
 #: src/about.rs
 msgid "Construído sobre"

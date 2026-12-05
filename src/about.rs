@@ -34,11 +34,12 @@ pub fn show(parent: &gtk::Window) {
         &["Fabricio Polito <fabriciopolito@gmail.com>"],
     );
     dialog.add_credit_section(
-        tr!("Escrito a quatro mãos com"),
-        &[
-            tr!("Claude, da Anthropic https://www.anthropic.com/claude"),
-            tr!("parceiro de código paciente e caçador de bugs"),
-        ],
+        tr!("Desenvolvimento com IA"),
+        &[tr!("Claude, da Anthropic https://www.anthropic.com/claude")],
+    );
+    dialog.add_credit_section(
+        tr!("Testes e compilação"),
+        &["Leonardo Kiyota <leokiyota@gmail.com>"],
     );
     dialog.add_credit_section(
         tr!("Construído sobre"),
