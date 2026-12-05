@@ -2,14 +2,15 @@
 
 # Colunas - gerenciador de arquivos para Linux com navegação em colunas
 
-**Quick Look** na barra de espaço · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
+**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
 
 **Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
 Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
 coluna à direita) e respeita a aparência do sistema: tema, ícones e cores do Linux.
 
 Além das colunas, ele tem visualizações em Ícones, Lista e Galeria, abas,
-painel de pré-visualização (fotos, código com cores de sintaxe, músicas),
+painel de pré-visualização (fotos, código com cores de sintaxe, músicas,
+edição de arquivos de texto),
 pré-visualização rápida com a barra de espaço, paleta de comandos,
 renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
 arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
@@ -217,6 +218,14 @@ mostrando).
 | Todas as etiquetas, criar uma nova | Menu de contexto › Etiquetas… |
 | Arrastar e soltar | Move no mesmo disco, copia para outro disco. Segure Ctrl para copiar, Shift para mover, Ctrl+Shift para criar atalho |
 
+### Janela de edição
+| Ação | Como |
+|---|---|
+| Editar um arquivo de texto | Botão **Editar arquivo**, no canto de cima do texto no painel de pré-visualização |
+| Salvar | Ctrl+S |
+| Buscar no arquivo | Ctrl+F (Enter / Shift+Enter ou Ctrl+G / Ctrl+Shift+G: próximo / anterior; Esc fecha a busca) |
+| Desfazer / Refazer no texto | Ctrl+Z / Ctrl+Shift+Z (só o texto: não desfaz operações de arquivo) |
+
 ### Janela
 | Ação | Como |
 |---|---|
@@ -286,6 +295,33 @@ claro/escuro conforme o tema). O trecho ocupa o espaço livre do painel, e as
 informações do arquivo ficam logo abaixo dele. Passando o mouse sobre o
 texto, o painel se alarga suavemente até o texto ter 900 px de largura (se
 a janela tiver espaço), e volta ao tamanho de antes quando o mouse sai.
+
+**Editar arquivos de texto.** Arquivos de texto ganham o botão **Editar
+arquivo** no canto de cima do texto, no painel de pré-visualização. Ele abre
+o arquivo numa janela de edição própria; o painel e a pré-visualização
+rápida continuam só para leitura. A janela tem **Salvar** (Ctrl+S),
+**Salvar e manter cópia** (guarda o arquivo anterior como
+“nome (original).txt”, depois “nome (original 2).txt”…, sem nunca
+sobrescrever uma cópia), **Cancelar alteração** (volta ao conteúdo do
+arquivo; Ctrl+Z desfaz) e **Buscar** (Ctrl+F, inclusive no que ainda não foi
+salvo). Enquanto houver alteração, uma faixa avisa “Alterado, aguardando
+salvamento” e o título ganha um “•”; os dois somem se o texto voltar a ser
+igual ao arquivo. Fechar com alterações pergunta **Salvar / Descartar /
+Voltar** (Esc também é Voltar), e o encerramento da sessão é adiado.
+
+Na dúvida, o editor não abre. Ele só edita arquivos que pode salvar sem
+estragar: formatos de texto conhecidos (txt, md, json, csv, xml, yaml,
+código, scripts, configuração, legendas…), em UTF-8 (com ou sem BOM), sem
+bytes nulos, com um tipo só de quebra de linha (LF ou CRLF), até 1 MiB, num
+disco local (não em pastas de rede ou FUSE), com um nome só (sem link
+simbólico nem hardlink), seus e de um grupo seu. Quando algo não bate, um
+balão diz o motivo. Ao salvar, BOM, quebras de linha e a quebra no fim do
+arquivo continuam como eram; JSON só é salvo se for válido (o erro mostra
+linha e coluna); e se o arquivo mudou no disco depois de aberto, nada é
+gravado (dá para copiar o seu texto ou recarregar o do disco). O texto é
+gravado num arquivo temporário com as mesmas permissões, grupo, ACL e
+etiquetas do original e trocado de uma vez: se algo falhar no meio, o
+original fica intacto.
 
 **Músicas.** Arquivos MP3 (e outros formatos de áudio que o sistema toca)
 ganham um player no painel: tocar/pausar, parar (volta ao início), linha do
@@ -454,7 +490,8 @@ textos do próprio GTK (seletor de arquivos, menus dos campos de texto).
 
 As traduções ficam em `po/en.po` (formato gettext, embutido no programa na
 compilação). No código, os textos passam por `tr!("…")` (ou `trn!` para
-singular/plural); o teste `cargo test todos_os_textos_tem_traducao` acusa
+singular/plural, e `trc!("contexto", "…")` quando o mesmo texto precisa de
+traduções diferentes, como “Voltar” = “Back” ou “Keep Editing”); o teste `cargo test todos_os_textos_tem_traducao` acusa
 qualquer texto marcado que ainda não tenha tradução.
 
 ## Configurações
@@ -494,6 +531,8 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/preview.rs` — painel de pré-visualização
 - `src/audio.rs` — player de música do painel de pré-visualização
 - `src/quicklook.rs` — pré-visualização rápida (barra de espaço)
+- `src/editor.rs` — editar textos: o que pode ser editado e o salvamento seguro
+- `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
 - `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas
