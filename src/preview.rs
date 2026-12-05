@@ -22,6 +22,15 @@ const CONTENT_MARGIN: i32 = 18;
 /// Cria o painel. Os dados mais lentos (tipo exato, miniatura, texto) são
 /// carregados de forma assíncrona e preenchidos quando chegam.
 pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
+    build_panel(file, fast_info, true)
+}
+
+/// O mesmo painel, sem o botão "Editar arquivo" (Quick Look).
+pub fn build_readonly(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
+    build_panel(file, fast_info, false)
+}
+
+fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> gtk::Widget {
     let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
     scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     scrolled.set_shadow_type(gtk::ShadowType::None);
@@ -80,7 +89,15 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     text_scroll.set_propagate_natural_height(true);
     text_scroll.set_max_content_height(TEXT_START_HEIGHT);
     text_scroll.add(&text_view);
-    text_frame.add(&text_scroll);
+    // Botão "Editar arquivo" por cima do texto, no canto de cima à direita.
+    let text_overlay = gtk::Overlay::new();
+    text_overlay.add(&text_scroll);
+    if editable {
+        if let Some(button) = edit_button(file) {
+            text_overlay.add_overlay(&button);
+        }
+    }
+    text_frame.add(&text_overlay);
     text_frame.set_no_show_all(true);
     content.pack_start(&text_frame, false, false, 0);
     // Passando o mouse sobre o texto, o painel se alarga para o texto ficar
@@ -283,6 +300,81 @@ pub fn build(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widget {
     });
 
     scrolled.upcast()
+}
+
+/// Botão discreto "Editar arquivo" (só para arquivos locais com nome de
+/// um formato editável). Ao clicar, o arquivo é conferido; se não puder
+/// ser editado, um balão diz por quê e nada abre.
+fn edit_button(file: &gio::File) -> Option<gtk::Button> {
+    // Remotos (sftp, smb...) também têm caminho, pelo FUSE do gvfs: só os
+    // nativos ganham o botão. (editor::open confere de novo.)
+    if !file.is_native() {
+        return None;
+    }
+    let path = file.path()?;
+    if !crate::editor::allowed_name(&path) {
+        return None;
+    }
+    install_edit_button_css();
+    let button = gtk::Button::with_label(tr!("Editar arquivo"));
+    button.style_context().add_class("osd");
+    button.style_context().add_class("colunas-edit-button");
+    button.set_tooltip_text(Some(tr!("Abrir o arquivo numa janela de edição")));
+    button.set_focus_on_click(false);
+    button.set_halign(gtk::Align::End);
+    button.set_valign(gtk::Align::Start);
+    button.set_margin_top(6);
+    button.set_margin_end(6);
+    // Um balão só por botão, reaproveitado a cada clique.
+    let balloon: std::rc::Rc<std::cell::RefCell<Option<gtk::Label>>> = Default::default();
+    button.connect_clicked(move |button| {
+        let app = button
+            .toplevel()
+            .and_then(|w| w.downcast::<gtk::Window>().ok())
+            .and_then(|w| w.application());
+        let weak = button.downgrade();
+        let balloon = balloon.clone();
+        crate::editor_window::open(path.clone(), app, move |reason| {
+            let Some(button) = weak.upgrade() else { return };
+            let mut slot = balloon.borrow_mut();
+            let label = slot.get_or_insert_with(|| {
+                let label = gtk::Label::new(None);
+                label.set_line_wrap(true);
+                label.set_max_width_chars(40);
+                label.set_margin_top(8);
+                label.set_margin_bottom(8);
+                label.set_margin_start(10);
+                label.set_margin_end(10);
+                let popover = gtk::Popover::new(Some(&button));
+                popover.add(&label);
+                label.show();
+                label
+            });
+            label.set_text(&tr!("Não é possível editar: {}", reason));
+            if let Some(popover) = label.parent().and_then(|p| p.downcast::<gtk::Popover>().ok()) {
+                popover.popup();
+            }
+        });
+    });
+    Some(button)
+}
+
+/// Meio apagado sobre o texto; aceso com o mouse em cima.
+fn install_edit_button_css() {
+    thread_local! {
+        static READY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    if READY.with(|r| r.replace(true)) {
+        return;
+    }
+    let provider = gtk::CssProvider::new();
+    let _ = provider.load_from_data(
+        b"button.colunas-edit-button { opacity: 0.6; }\n\
+          button.colunas-edit-button:hover { opacity: 1; }",
+    );
+    if let Some(screen) = gdk::Screen::default() {
+        gtk::StyleContext::add_provider_for_screen(&screen, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
 }
 
 thread_local! {

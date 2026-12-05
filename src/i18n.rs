@@ -58,6 +58,15 @@ macro_rules! trn {
     };
 }
 
+/// Texto traduzido conforme o contexto (`msgctxt` no .po), para o mesmo
+/// texto em português ter traduções diferentes ("Voltar" no aviso de
+/// alterações não salvas é "Keep Editing", não "Back").
+macro_rules! trc {
+    ($ctx:literal, $s:literal $(,)?) => {
+        $crate::i18n::trc($ctx, $s)
+    };
+}
+
 /// Marca um texto para tradução sem traduzir ainda (para constantes).
 macro_rules! n_ {
     ($s:literal) => {
@@ -366,6 +375,14 @@ pub fn tr<'a>(msgid: &'a str) -> &'a str {
     english().get(msgid).map(|t| t.one).unwrap_or(msgid)
 }
 
+/// Tradução de um texto num contexto (`msgctxt`).
+pub fn trc<'a>(ctx: &str, msgid: &'a str) -> &'a str {
+    if current() == Lang::PtBr {
+        return msgid;
+    }
+    english().get(&format!("{ctx}{CTX_SEP}{msgid}")).map(|t| t.one).unwrap_or(msgid)
+}
+
 /// Singular (`n == 1`) ou plural, traduzido.
 pub fn trn<'a>(one: &'a str, other: &'a str, n: u64) -> &'a str {
     if current() == Lang::PtBr {
@@ -639,7 +656,7 @@ mod tests {
                 .map(|l| format!("{l}\n"))
                 .collect();
             let code = code.as_str();
-            for macro_name in ["tr!(", "trn!(", "n_!("] {
+            for macro_name in ["tr!(", "trn!(", "n_!(", "trc!("] {
                 let mut rest = code;
                 while let Some(i) = rest.find(macro_name) {
                     let before = rest[..i].chars().last();
@@ -659,6 +676,13 @@ mod tests {
                         r = r[1..].trim_start();
                     }
                     if lits.is_empty() {
+                        continue;
+                    }
+                    if macro_name == "trc!(" {
+                        // trc!("contexto", "texto")
+                        if let [ctx, msgid] = &lits[..] {
+                            out.push((msgid.clone(), Some(ctx.clone()), file.clone()));
+                        }
                         continue;
                     }
                     out.push((lits[0].clone(), None, file.clone()));

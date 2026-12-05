@@ -3491,3 +3491,216 @@ msgstr "Unmute"
 #: src/audio.rs
 msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
 msgstr "Volume starts low to protect your ears. Adjust it with the volume button next to Stop."
+
+#: src/editor.rs
+msgid "Não é um arquivo comum"
+msgstr "Not a regular file"
+
+#: src/editor.rs
+msgid "É um link simbólico; edite o arquivo original"
+msgstr "It is a symbolic link; edit the original file"
+
+#: src/editor.rs
+msgid "O arquivo tem outros nomes (hardlinks); salvar separaria as cópias"
+msgstr "The file has other names (hard links); saving would split them apart"
+
+#: src/editor.rs
+msgid "Arquivo grande demais para editar (limite: {})"
+msgstr "File too large to edit (limit: {})"
+
+#: src/editor.rs
+msgid "Este tipo de arquivo não pode ser editado aqui"
+msgstr "This type of file can't be edited here"
+
+#: src/editor.rs
+msgid "O arquivo pertence a outro usuário"
+msgstr "The file belongs to another user"
+
+#: src/editor.rs
+msgid "Sem permissão para alterar o arquivo"
+msgstr "No permission to change the file"
+
+#: src/editor.rs
+msgid "Sem permissão para gravar na pasta do arquivo"
+msgstr "No permission to write to the file's folder"
+
+#: src/editor.rs
+msgid "O arquivo tem conteúdo binário"
+msgstr "The file has binary content"
+
+#: src/editor.rs
+msgid "A codificação não é UTF-8"
+msgstr "The encoding is not UTF-8"
+
+#: src/editor.rs
+msgid "Quebras de linha no formato antigo (CR)"
+msgstr "Old-style line endings (CR)"
+
+#: src/editor.rs
+msgid "Quebras de linha misturadas (LF e CRLF)"
+msgstr "Mixed line endings (LF and CRLF)"
+
+#: src/editor.rs
+msgid "JSON com comentários ou fora do padrão"
+msgstr "JSON with comments or non-standard syntax"
+
+#: src/editor.rs
+msgid "O arquivo mudou enquanto era lido; tente de novo"
+msgstr "The file changed while being read; try again"
+
+#: src/editor.rs
+msgid "Não foi possível ler o arquivo: {}"
+msgstr "Couldn't read the file: {}"
+
+#: src/editor.rs
+msgid "O arquivo mudou no disco depois de aberto"
+msgstr "The file changed on disk after it was opened"
+
+#: src/editor.rs
+msgid "O arquivo não existe mais no disco"
+msgstr "The file no longer exists on disk"
+
+#: src/editor.rs
+msgid "O texto tem caracteres nulos"
+msgstr "The text contains null characters"
+
+#: src/editor.rs
+msgid "O texto passou do limite de {}"
+msgstr "The text exceeds the {} limit"
+
+#: src/editor.rs
+msgid "JSON inválido na linha {}, coluna {}"
+msgstr "Invalid JSON at line {}, column {}"
+
+#: src/editor.rs
+msgid "Não foi possível salvar: {}"
+msgstr "Couldn't save: {}"
+
+#: src/preview.rs
+msgid "Editar arquivo"
+msgstr "Edit file"
+
+#: src/preview.rs
+msgid "Abrir o arquivo numa janela de edição"
+msgstr "Open the file in an editing window"
+
+#: src/preview.rs src/editor_window.rs
+msgid "Não é possível editar: {}"
+msgstr "Can't edit: {}"
+
+#: src/editor_window.rs
+msgid "Salvar"
+msgstr "Save"
+
+#: src/editor_window.rs
+msgid "Salvar (Ctrl+S)"
+msgstr "Save (Ctrl+S)"
+
+#: src/editor_window.rs
+msgid "Cancelar alteração"
+msgstr "Revert changes"
+
+#: src/editor_window.rs
+msgid "Volta ao conteúdo original (Ctrl+Z desfaz)"
+msgstr "Go back to the original content (Ctrl+Z undoes it)"
+
+#: src/editor_window.rs
+msgid "Alterado, aguardando salvamento"
+msgstr "Changed, not saved yet"
+
+#: src/editor_window.rs
+msgid "Copiar meu texto"
+msgstr "Copy my text"
+
+#: src/editor_window.rs
+msgid "Recarregar do disco"
+msgstr "Reload from disk"
+
+#: src/editor_window.rs
+msgid "Troca o texto pelo que está no disco (Ctrl+Z desfaz)"
+msgstr "Replaces the text with the one on disk (Ctrl+Z undoes it)"
+
+#: src/editor_window.rs
+msgid "UTF-8 com BOM"
+msgstr "UTF-8 with BOM"
+
+#: src/editor_window.rs
+msgid "Linha {}, coluna {}"
+msgstr "Line {}, column {}"
+
+#: src/editor_window.rs
+msgid "Não foi salvo: {}"
+msgstr "Not saved: {}"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao abrir"
+msgstr "Unexpected error while opening"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao salvar"
+msgstr "Unexpected error while saving"
+
+#: src/editor_window.rs
+msgid "Você tem alterações não salvas"
+msgstr "You have unsaved changes"
+
+#: src/editor_window.rs
+msgid "As alterações em “{}” ainda não foram gravadas."
+msgstr "The changes to “{}” have not been saved yet."
+
+#: src/editor_window.rs
+msgid "Descartar"
+msgstr "Discard"
+
+#: src/editor_window.rs
+msgid "Há alterações não salvas em “{}”"
+msgstr "There are unsaved changes in “{}”"
+
+#: src/editor_window.rs
+msgid "Buscar no arquivo (Ctrl+F)"
+msgstr "Search in file (Ctrl+F)"
+
+#: src/editor_window.rs
+msgid "Anterior (Shift+Enter)"
+msgstr "Previous (Shift+Enter)"
+
+#: src/editor_window.rs
+msgid "Próximo (Enter)"
+msgstr "Next (Enter)"
+
+#: src/editor_window.rs
+msgid "Salvar e manter cópia"
+msgstr "Save and keep a copy"
+
+#: src/editor_window.rs
+msgid "Salva e guarda o arquivo anterior como “{}”"
+msgstr "Saves and keeps the previous file as “{}”"
+
+#: src/editor_window.rs
+msgid "Cópia do original guardada como “{}”"
+msgstr "Copy of the original kept as “{}”"
+
+#: src/editor.rs
+msgid "O arquivo é de um grupo do qual você não faz parte"
+msgstr "The file belongs to a group you are not a member of"
+
+#: src/editor.rs
+msgid "O arquivo está numa pasta de rede ou montada por FUSE"
+msgstr "The file is in a network or FUSE-mounted folder"
+
+#: src/editor.rs
+msgid "O nome do arquivo é longo demais para salvar com segurança"
+msgstr "The file name is too long to save safely"
+
+#: src/editor.rs
+msgid "O arquivo ganhou outro nome (hardlink) depois de aberto"
+msgstr "The file got another name (hard link) after it was opened"
+
+#: src/file_ops.rs
+msgid "O arquivo passou do tamanho máximo permitido pelo sistema"
+msgstr "The file exceeds the maximum size allowed by the system"
+
+#: src/editor_window.rs
+msgctxt "alteracoes-nao-salvas"
+msgid "Voltar"
+msgstr "Keep Editing"

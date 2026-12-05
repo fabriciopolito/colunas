@@ -103,7 +103,7 @@ impl QuickLook {
         {
             self.load_thumbnail(item.clone(), generation);
         } else {
-            self.set_content(&preview::build(&item.file, &item.info));
+            self.set_content(&preview::build_readonly(&item.file, &item.info));
         }
     }
 
@@ -177,7 +177,7 @@ impl QuickLook {
                     };
                     this.show_pixbuf(&pb);
                 }
-                None => this.set_content(&preview::build(&item.file, &item.info)),
+                None => this.set_content(&preview::build_readonly(&item.file, &item.info)),
             }
         });
     }
@@ -204,7 +204,7 @@ impl QuickLook {
                 return;
             }
             let Some(text) = text else {
-                this.set_content(&preview::build(&item.file, &item.info));
+                this.set_content(&preview::build_readonly(&item.file, &item.info));
                 return;
             };
             let view = gtk::TextView::new();
@@ -237,7 +237,7 @@ impl QuickLook {
             }
             match pb {
                 Some(pb) => this.show_pixbuf(&pb),
-                None => this.set_content(&preview::build(&item.file, &item.info)),
+                None => this.set_content(&preview::build_readonly(&item.file, &item.info)),
             }
         });
     }

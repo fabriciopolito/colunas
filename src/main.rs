@@ -16,6 +16,8 @@ mod conflict;
 mod connect_server;
 mod dnd;
 mod duplicates;
+mod editor;
+mod editor_window;
 mod file_diff;
 mod file_ops;
 mod item_view;

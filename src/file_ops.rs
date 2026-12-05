@@ -957,7 +957,7 @@ fn create_partial(dir: &Path, name: &str) -> std::io::Result<(PathBuf, std::fs::
 }
 
 /// Erro do sistema → erro do GIO, com a mensagem no idioma escolhido.
-fn io_error(e: std::io::Error) -> glib::Error {
+pub(crate) fn io_error(e: std::io::Error) -> glib::Error {
     use gio::IOErrorEnum as E;
     let (code, msg) = match e.raw_os_error() {
         Some(28) | Some(122) => (E::NoSpace, tr!("Não há espaço suficiente no destino").to_string()),
@@ -969,6 +969,7 @@ fn io_error(e: std::io::Error) -> glib::Error {
         Some(20) => (E::NotDirectory, tr!("O destino não é uma pasta").to_string()),
         Some(36) => (E::FilenameTooLong, tr!("O nome é longo demais para o destino").to_string()),
         Some(5) => (E::Failed, tr!("Erro de leitura ou gravação no disco").to_string()),
+        Some(27) => (E::Failed, tr!("O arquivo passou do tamanho máximo permitido pelo sistema").to_string()),
         _ => (E::Failed, e.to_string()),
     };
     glib::Error::new(code, &msg)

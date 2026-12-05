@@ -924,7 +924,11 @@ impl ColunasWindow {
         self.window.connect_delete_event(move |win, _| {
             // Última janela com operações em andamento: fechar o app as
             // interromperia no meio. Pergunta antes.
-            let last = win.application().map(|a| a.windows().len() <= 1).unwrap_or(true);
+            // Conta só as janelas do gerenciador (não as de edição).
+            let last = win
+                .application()
+                .map(|a| a.windows().iter().filter(|w| w.is::<gtk::ApplicationWindow>()).count() <= 1)
+                .unwrap_or(true);
             if last && !crate::jobs::closing_in_background() {
                 let pending = crate::jobs::pending_titles();
                 if !pending.is_empty() {
