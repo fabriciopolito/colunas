@@ -89,11 +89,11 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     text_scroll.set_propagate_natural_height(true);
     text_scroll.set_max_content_height(TEXT_START_HEIGHT);
     text_scroll.add(&text_view);
-    // Botão "Editar arquivo" por cima do texto, no canto de cima à direita.
+    // Lápis "Editar arquivo" por cima do texto, no canto de cima à direita.
     let text_overlay = gtk::Overlay::new();
     text_overlay.add(&text_scroll);
     if editable {
-        if let Some(button) = edit_button(file) {
+        if let Some(button) = edit_button(file, &text_view) {
             text_overlay.add_overlay(&button);
         }
     }
@@ -302,10 +302,11 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     scrolled.upcast()
 }
 
-/// Botão discreto "Editar arquivo" (só para arquivos locais com nome de
-/// um formato editável). Ao clicar, o arquivo é conferido; se não puder
-/// ser editado, um balão diz por quê e nada abre.
-fn edit_button(file: &gio::File) -> Option<gtk::Button> {
+/// Lápis "Editar arquivo" no canto do texto (só para arquivos locais com
+/// nome de um formato editável), no mesmo estilo do botão "Copiar
+/// informações": só o ícone, sem borda. Ao clicar, o arquivo é conferido;
+/// se não puder ser editado, um balão diz por quê e nada abre.
+fn edit_button(file: &gio::File, text_view: &sourceview4::View) -> Option<gtk::Widget> {
     // Remotos (sftp, smb...) também têm caminho, pelo FUSE do gvfs: só os
     // nativos ganham o botão. (editor::open confere de novo.)
     if !file.is_native() {
@@ -315,16 +316,19 @@ fn edit_button(file: &gio::File) -> Option<gtk::Button> {
     if !crate::editor::allowed_name(&path) {
         return None;
     }
-    install_edit_button_css();
-    let button = gtk::Button::with_label(tr!("Editar arquivo"));
-    button.style_context().add_class("osd");
-    button.style_context().add_class("colunas-edit-button");
-    button.set_tooltip_text(Some(tr!("Abrir o arquivo numa janela de edição")));
+    let button = gtk::Button::from_icon_name(Some("document-edit-symbolic"), gtk::IconSize::Menu);
+    button.set_relief(gtk::ReliefStyle::None);
     button.set_focus_on_click(false);
-    button.set_halign(gtk::Align::End);
-    button.set_valign(gtk::Align::Start);
-    button.set_margin_top(6);
-    button.set_margin_end(6);
+    button.set_tooltip_text(Some(tr!("Editar arquivo")));
+    // Um quadradinho com a cor de fundo do texto atrás do lápis: se a
+    // primeira linha for longa, as letras não aparecem por baixo do ícone.
+    let chip = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    chip.add(&button);
+    paint_like_text(&chip, text_view);
+    chip.set_halign(gtk::Align::End);
+    chip.set_valign(gtk::Align::Start);
+    chip.set_margin_top(4);
+    chip.set_margin_end(4);
     // Um balão só por botão, reaproveitado a cada clique.
     let balloon: std::rc::Rc<std::cell::RefCell<Option<gtk::Label>>> = Default::default();
     button.connect_clicked(move |button| {
@@ -356,25 +360,23 @@ fn edit_button(file: &gio::File) -> Option<gtk::Button> {
             }
         });
     });
-    Some(button)
+    Some(chip.upcast())
 }
 
-/// Meio apagado sobre o texto; aceso com o mouse em cima.
-fn install_edit_button_css() {
-    thread_local! {
-        static READY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+/// Pinta `chip` com a cor de fundo do texto: a do esquema de cores do
+/// texto (o mesmo do Xed) ou, se o esquema não definir, a das listas do tema.
+fn paint_like_text(chip: &gtk::Box, view: &sourceview4::View) {
+    use sourceview4::prelude::*;
+    let color = style_scheme(view).and_then(|s| s.style("text")).and_then(|s| s.background());
+    if let Some(color) = color {
+        let provider = gtk::CssProvider::new();
+        let css = format!("box {{ background-color: {color}; border-radius: 4px; }}");
+        if provider.load_from_data(css.as_bytes()).is_ok() {
+            chip.style_context().add_provider(&provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
+            return;
+        }
     }
-    if READY.with(|r| r.replace(true)) {
-        return;
-    }
-    let provider = gtk::CssProvider::new();
-    let _ = provider.load_from_data(
-        b"button.colunas-edit-button { opacity: 0.6; }\n\
-          button.colunas-edit-button:hover { opacity: 1; }",
-    );
-    if let Some(screen) = gdk::Screen::default() {
-        gtk::StyleContext::add_provider_for_screen(&screen, &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
-    }
+    chip.style_context().add_class("view");
 }
 
 thread_local! {

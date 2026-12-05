@@ -3580,10 +3580,6 @@ msgstr "Couldn't save: {}"
 msgid "Editar arquivo"
 msgstr "Edit file"
 
-#: src/preview.rs
-msgid "Abrir o arquivo numa janela de edição"
-msgstr "Open the file in an editing window"
-
 #: src/preview.rs src/editor_window.rs
 msgid "Não é possível editar: {}"
 msgstr "Can't edit: {}"

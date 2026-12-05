@@ -221,7 +221,7 @@ mostrando).
 ### Janela de edição
 | Ação | Como |
 |---|---|
-| Editar um arquivo de texto | Botão **Editar arquivo**, no canto de cima do texto no painel de pré-visualização |
+| Editar um arquivo de texto | Lápis (**Editar arquivo**) no canto de cima do texto, no painel de pré-visualização |
 | Salvar | Ctrl+S |
 | Buscar no arquivo | Ctrl+F (Enter / Shift+Enter ou Ctrl+G / Ctrl+Shift+G: próximo / anterior; Esc fecha a busca) |
 | Desfazer / Refazer no texto | Ctrl+Z / Ctrl+Shift+Z (só o texto: não desfaz operações de arquivo) |
@@ -296,8 +296,9 @@ informações do arquivo ficam logo abaixo dele. Passando o mouse sobre o
 texto, o painel se alarga suavemente até o texto ter 900 px de largura (se
 a janela tiver espaço), e volta ao tamanho de antes quando o mouse sai.
 
-**Editar arquivos de texto.** Arquivos de texto ganham o botão **Editar
-arquivo** no canto de cima do texto, no painel de pré-visualização. Ele abre
+**Editar arquivos de texto.** Arquivos de texto ganham um lápis
+(**Editar arquivo**) no canto de cima do texto, no painel de
+pré-visualização. Ele abre
 o arquivo numa janela de edição própria; o painel e a pré-visualização
 rápida continuam só para leitura. A janela tem **Salvar** (Ctrl+S),
 **Salvar e manter cópia** (guarda o arquivo anterior como
