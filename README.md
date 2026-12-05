@@ -1,94 +1,96 @@
 ![Colunas](colunas.png)
 
-# Colunas - gerenciador de arquivos para Linux com navegação em colunas
+# Colunas - a column-view file manager for Linux
 
-**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
+> 🇧🇷 **Leia em português (Brasil): [README.pt-BR.md](README.pt-BR.md)**
 
-**Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
-Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
-coluna à direita) e respeita a aparência do sistema: tema, ícones e cores do Linux.
+**Quick Look** with the space bar · **edit text files** right from the preview, safely · **Shelf** · **compare and sync folders** · **file diff** · **batch rename** by example · **find duplicates** · **color tags** (the same ones Dolphin uses) · **copy queue** with pause and speed limit · **command palette** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · undo everything with Ctrl+Z
 
-Além das colunas, ele tem visualizações em Ícones, Lista e Galeria, abas,
-painel de pré-visualização (fotos, código com cores de sintaxe, músicas,
-edição de arquivos de texto),
-pré-visualização rápida com a barra de espaço, paleta de comandos,
-renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
-arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
+**Colunas** is a file manager for Linux, written in Rust with GTK3.
+It uses column (Miller column) navigation, where every folder you open
+appears in a new column to the right, and it follows your desktop's look:
+the Linux theme, icons and colors.
 
-## Capturas de tela
+Besides columns, it has Icons, List and Gallery views, tabs, a preview
+pane (photos, syntax-highlighted code, music, text file editing), Quick
+Look with the space bar, a command palette, batch rename, folder
+comparison and sync, a Shelf for gathering files, color tags,
+compress/extract and undo/redo.
 
-### Navegação em colunas
-![Navegação em colunas](screenshots/0_navegacao.png)
+## Screenshots
 
-### Menu de contexto
-![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](screenshots/0_navegacao_menu_contexto.png)
+### Column navigation
+![Column navigation](screenshots/0_navegacao.png)
 
-### Etiquetas
-![Etiquetas](screenshots/20_etiquetas.png)
+### Context menu
+![Context menu with open, rename, compare, copy, shelf and properties](screenshots/0_navegacao_menu_contexto.png)
 
-![Etiquetas](screenshots/21_etiquetas.png)
+### Tags
+![Tags](screenshots/20_etiquetas.png)
 
-![Etiquetas](screenshots/22_etiquetas.png)
+![Tags](screenshots/21_etiquetas.png)
 
-![Etiquetas](screenshots/23_etiquetas.png)
+![Tags](screenshots/22_etiquetas.png)
 
-### Pré-visualização de código
-![Pré-visualização de código com cores de sintaxe](screenshots/1_preview_code.png)
+![Tags](screenshots/23_etiquetas.png)
 
-### Pré-visualização de textos
-![Pré-visualização de textos](screenshots/2_preview_textos.png)
+### Code preview
+![Code preview with syntax highlighting](screenshots/1_preview_code.png)
 
-### Pré-visualização de imagens
-![Pré-visualização de imagens com dados da foto](screenshots/3_preview_imagens.png)
+### Text preview
+![Text preview](screenshots/2_preview_textos.png)
 
-### Player de música
-![Player de música no painel de pré-visualização](screenshots/4_preview_musica.png)
+### Image preview
+![Image preview with photo metadata](screenshots/3_preview_imagens.png)
 
-### Comparar pastas
-![Comparar e sincronizar pastas](screenshots/5_comparar_pastas.png)
+### Music player
+![Music player in the preview pane](screenshots/4_preview_musica.png)
 
-### Comparar arquivos (diff)
-![Duplo clique num arquivo diferente na comparação de pastas abre o diff](screenshots/17_diff_1.png)
+### Compare folders
+![Compare and sync folders](screenshots/5_comparar_pastas.png)
 
-![Diff lado a lado com as diferenças destacadas](screenshots/17_diff_2.png)
+### Compare files (diff)
+![Double-clicking a differing file in the folder comparison opens the diff](screenshots/17_diff_1.png)
 
-### Renomear em lote
-![Renomear vários arquivos a partir de um exemplo](screenshots/6_renomear_em_lote.png)
+![Side-by-side diff with the differences highlighted](screenshots/17_diff_2.png)
 
-### Paleta de comandos
-![Paleta de comandos (Ctrl+P)](screenshots/7_paleta_comandos.png)
+### Batch rename
+![Rename several files from an example](screenshots/6_renomear_em_lote.png)
 
-### Prateleira (área temporária)
-![Prateleira para juntar arquivos de pastas diferentes](screenshots/8_prateleira_area_temporaria.png)
+### Command palette
+![Command palette (Ctrl+P)](screenshots/7_paleta_comandos.png)
 
-### Conectar a servidor remoto
-![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](screenshots/9_conectar_servidor_remoto.png)
+### Shelf (temporary holding area)
+![Shelf for gathering files from different folders](screenshots/8_prateleira_area_temporaria.png)
 
-![Conectar a servidor (SMB, SFTP, FTP, WebDAV)](screenshots/14_sftp.png)
+### Connect to a remote server
+![Connect to Server (SMB, SFTP, FTP, WebDAV)](screenshots/9_conectar_servidor_remoto.png)
 
-### Busca com filtros avançados
-![Busca na pasta atual e subpastas](screenshots/10_busca.png)
+![Connect to Server (SMB, SFTP, FTP, WebDAV)](screenshots/14_sftp.png)
 
-### Arquivos duplicados
-![Achar arquivos duplicados nas pastas escolhidas](screenshots/15_duplicados.png)
+### Search with advanced filters
+![Search in the current folder and subfolders](screenshots/10_busca.png)
 
-### Operações de arquivo
-![Fila de operações com pausa, reordenação e limite de velocidade](screenshots/11_operacoes_de_arquivos.png)
+### Duplicate files
+![Find duplicate files in the chosen folders](screenshots/15_duplicados.png)
 
-### Histórico de operações
-![Histórico de operações concluídas, canceladas e com erro](screenshots/12_historico_de_operacoes.png)
+### File operations
+![Operation queue with pause, reordering and speed limit](screenshots/11_operacoes_de_arquivos.png)
 
-### Janela de conflitos
-![Escolher entre mesclar, substituir, manter ambos ou pular quando o item já existe](screenshots/13_janela_de_conflitos.png)
+### Operation history
+![History of completed, cancelled and failed operations](screenshots/12_historico_de_operacoes.png)
 
-### Somas de verificação
-![MD5, SHA-1 e SHA-256 na janela de propriedades, com campo para conferir o hash publicado](screenshots/19_somas_de_verificacao.png)
+### Conflict dialog
+![Choose between merge, replace, keep both or skip when the item already exists](screenshots/13_janela_de_conflitos.png)
 
-### Interface em inglês
-![Interface em inglês com o menu de contexto](screenshots/16_interface_ingles1.png)
+### Checksums
+![MD5, SHA-1 and SHA-256 in the Properties window, with a field to verify the published hash](screenshots/19_somas_de_verificacao.png)
 
-### Colunas em outras distribuições
-Ubuntu 
+### English interface
+![English interface with the context menu](screenshots/16_interface_ingles1.png)
+
+### Colunas on other distributions
+Ubuntu
 ![Ubuntu](screenshots/24_ubuntu.png)
 ![Ubuntu](screenshots/25_ubuntu.png)
 
@@ -99,471 +101,483 @@ Kubuntu KDE
 ![Kubuntu KDE](screenshots/27_kubuntu.png)
 ![Kubuntu KDE](screenshots/28_kubuntu.png)
 
-## Como foi feito
+## How it was made
 
-Eu fiz o Colunas com *vibe coding*, com o
-[Claude](https://claude.ai). A ideia, as
-decisões e o jeito de usar são meus: eu escolhi o que entra no programa,
-como cada coisa deve se comportar, os atalhos e os detalhes de aparência, e
-testei tudo no meu dia a dia. O Claude me ajudou a transformar essas ideias
-em código Rust. O resultado é o gerenciador de arquivos que eu sempre quis
-usar no Linux.
+I built Colunas through *vibe coding*, with
+[Claude](https://claude.ai). The idea, the decisions and the way it works
+are mine: I chose what goes into the program, how each thing should behave,
+the shortcuts and the visual details, and I tested everything in my daily
+use. Claude helped me turn those ideas into Rust code. The result is the
+file manager I always wanted to use on Linux.
 
-## Requisitos
+## Requirements
 
-- Linux com GTK3. Feito e testado no **Linux Mint (Cinnamon)**; deve
-  funcionar em outras distribuições baseadas em Debian/Ubuntu.
-- Rust (instalado pelo rustup).
-- Bibliotecas de desenvolvimento do GTK3, GtkSourceView 4 e GStreamer.
+- Linux with GTK3. Built and tested on **Linux Mint (Cinnamon)**; it should
+  work on other Debian/Ubuntu-based distributions.
+- Rust (installed with rustup).
+- GTK3, GtkSourceView 4 and GStreamer development libraries.
 
-## Instalação
+## Installation
 
-### 1. Instalar as dependências (uma vez só)
+### 1. Install the dependencies (only once)
 
 ```bash
 sudo apt update
 sudo apt install build-essential pkg-config libgtk-3-dev libgtksourceview-4-dev libgstreamer1.0-dev curl
 ```
 
-Instale o Rust pelo rustup (aceite a opção padrão, “1”):
+Install Rust with rustup (accept the default option, “1”):
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"
 ```
 
-Opcional, para extrair 7z, rar e outros formatos:
+Optional, to extract 7z, rar and other formats:
 
 ```bash
 sudo apt install file-roller p7zip-full
 ```
 
-### 2. Baixar o código
+### 2. Get the source code
 
 ```bash
 git clone https://github.com/fabriciopolito/colunas.git
 cd colunas
 ```
 
-### 3. Compilar e testar
+### 3. Build and try it
 
 ```bash
 cargo run
 ```
 
-### 4. Instalar no menu
+### 4. Install it in the menu
 
 ```bash
 ./install.sh
 ```
 
-O script compila em modo release, instala o programa em `~/.local/bin/colunas`
-e cria o atalho no menu do Cinnamon (não precisa de `sudo`). Depois, procure
-por **Colunas** no menu ou rode `~/.local/bin/colunas`.
+The script builds in release mode, installs the program to
+`~/.local/bin/colunas` and creates the Cinnamon menu entry (no `sudo`
+needed). Then look for **Colunas** in the menu or run `~/.local/bin/colunas`.
 
-Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo.
+To update, get the new version (`git pull`) and run `./install.sh` again.
 
-### Desinstalar
+### Uninstall
 
 ```bash
 rm ~/.local/bin/colunas ~/.local/share/applications/colunas.desktop
-rm -r ~/.config/colunas        # opcional: apaga as preferências (e as cores das etiquetas)
-rm -r ~/.local/share/colunas   # opcional: apaga o índice de etiquetas
+rm -r ~/.config/colunas        # optional: deletes the preferences (and the tag colors)
+rm -r ~/.local/share/colunas   # optional: deletes the tag index
 ```
 
-As etiquetas continuam gravadas nos próprios arquivos (e o Dolphin continua
-mostrando).
+Tags remain stored in the files themselves (and Dolphin keeps showing
+them).
 
-## Atalhos e comportamentos
+## Shortcuts and behavior
 
-### Navegação
-| Ação | Como |
+### Navigation
+| Action | How |
 |---|---|
-| Entrar numa pasta (Colunas) | Clique nela, ou seta → |
-| Voltar para a coluna anterior | Seta ← |
-| Abrir arquivo / entrar na pasta | Duplo clique, Ctrl+↓ ou Ctrl+O |
-| Ir para a pasta pai | Ctrl+↑ |
-| Voltar / Avançar | Alt+← / Alt+→ (ou Ctrl+[ / Ctrl+]) |
-| Digitar um caminho | Ctrl+L (aceita `~/Documentos`) |
-| Selecionar pelo nome | Digite as primeiras letras |
-| Ícones / Lista / Colunas / Galeria | Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4 (cada pasta lembra a sua) |
-| Abrir/fechar pasta dentro da Lista | Clique no triângulo, ou setas → / ← |
-| Abrir pasta numa aba nova | Clique do meio (nas listas, barra lateral e barra de caminho) ou menu de contexto |
-| Conectar a servidor (Windows/SMB, SSH/SFTP, FTP, WebDAV) | Ctrl+K |
-| Mostrar/ocultar arquivos ocultos | Ctrl+Shift+. ou Ctrl+H (os ocultos aparecem esmaecidos) |
-| Ocultar / deixar de ocultar um item | Menu de contexto (usa o arquivo `.hidden`, igual ao Nemo) |
-| Pasta pessoal / Documentos / Downloads / Área de trabalho | Ctrl+Shift+H / Ctrl+Shift+O / Ctrl+Alt+L / Ctrl+Shift+D |
-| Ir para pasta | Ctrl+Shift+G (ou Ctrl+L) |
-| Paleta de comandos: ir para qualquer pasta ou rodar um comando | Ctrl+P (Enter abre aqui, Ctrl+Enter numa aba nova) |
+| Enter a folder (Columns) | Click it, or → arrow |
+| Go back to the previous column | ← arrow |
+| Open file / enter folder | Double-click, Ctrl+↓ or Ctrl+O |
+| Go to the parent folder | Ctrl+↑ |
+| Back / Forward | Alt+← / Alt+→ (or Ctrl+[ / Ctrl+]) |
+| Type a path | Ctrl+L (accepts `~/Documents`) |
+| Select by name | Type the first letters |
+| Icons / List / Columns / Gallery | Ctrl+1 / Ctrl+2 / Ctrl+3 / Ctrl+4 (each folder remembers its own) |
+| Expand/collapse a folder in List view | Click the triangle, or → / ← arrows |
+| Open a folder in a new tab | Middle-click (in the views, sidebar and path bar) or context menu |
+| Connect to a server (Windows/SMB, SSH/SFTP, FTP, WebDAV) | Ctrl+K |
+| Show/hide hidden files | Ctrl+Shift+. or Ctrl+H (hidden items appear dimmed) |
+| Hide / unhide an item | Context menu (uses the `.hidden` file, just like Nemo) |
+| Home / Documents / Downloads / Desktop | Ctrl+Shift+H / Ctrl+Shift+O / Ctrl+Alt+L / Ctrl+Shift+D |
+| Go to folder | Ctrl+Shift+G (or Ctrl+L) |
+| Command palette: go to any folder or run a command | Ctrl+P (Enter opens it here, Ctrl+Enter in a new tab) |
 
-### Arquivos
-| Ação | Como |
+### Files
+| Action | How |
 |---|---|
-| Renomear | Enter (o nome fica selecionado sem a extensão) |
-| Renomear vários de uma vez | Selecione os itens e aperte Enter |
-| Comparar pastas | Selecione duas pastas › menu de contexto › Comparar pastas (ou “Comparar com…” numa só) |
-| Mover para a lixeira | Delete ou Ctrl+Backspace (nunca apaga direto) |
-| Copiar / Recortar / Colar | Ctrl+C / Ctrl+X / Ctrl+V (compatível com o Nemo) |
-| Nova pasta | Ctrl+Shift+N |
-| Nova pasta com os itens selecionados | Ctrl+Alt+N |
-| Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z (copiar, mover, renomear, lixeira, nova pasta, etiquetas) |
-| Esvaziar a Lixeira | Ctrl+Shift+Delete (pede confirmação) |
-| Colocar de volta (na Lixeira) | Botão na faixa da Lixeira ou menu de contexto |
-| Duplicar | Ctrl+D (“nome cópia.txt”) |
-| Propriedades | Ctrl+I |
-| Menu de contexto | Botão direito (Abrir, Abrir com…, Renomear, Duplicar, Comprimir, Copiar, Recortar, Colar, Lixeira, Nova pasta, Abrir no terminal, Propriedades) |
-| Pôr na Prateleira | Ctrl+Shift+B, menu de contexto, ou arraste para a Prateleira |
-| Pôr/tirar etiqueta | Ctrl+Alt+1 a Ctrl+Alt+7 (as 7 primeiras etiquetas), bolinhas no menu de contexto, ou arraste para a etiqueta na barra lateral |
-| Tirar todas as etiquetas | Ctrl+Alt+0 |
-| Todas as etiquetas, criar uma nova | Menu de contexto › Etiquetas… |
-| Arrastar e soltar | Move no mesmo disco, copia para outro disco. Segure Ctrl para copiar, Shift para mover, Ctrl+Shift para criar atalho |
+| Rename | Enter (the name is selected without the extension) |
+| Rename several at once | Select the items and press Enter |
+| Compare folders | Select two folders › context menu › Compare Folders (or “Compare With…” on a single one) |
+| Move to Trash | Delete or Ctrl+Backspace (never deletes directly) |
+| Copy / Cut / Paste | Ctrl+C / Ctrl+X / Ctrl+V (compatible with Nemo) |
+| New folder | Ctrl+Shift+N |
+| New folder with the selected items | Ctrl+Alt+N |
+| Undo / Redo | Ctrl+Z / Ctrl+Shift+Z (copy, move, rename, trash, new folder, tags) |
+| Empty Trash | Ctrl+Shift+Delete (asks for confirmation) |
+| Restore (from the Trash) | Button in the Trash bar or context menu |
+| Duplicate | Ctrl+D (“name copy.txt”) |
+| Properties | Ctrl+I |
+| Context menu | Right-click (Open, Open With…, Rename, Duplicate, Compress, Copy, Cut, Paste, Trash, New Folder, Open in Terminal, Properties) |
+| Add to the Shelf | Ctrl+Shift+B, context menu, or drag onto the Shelf |
+| Add/remove a tag | Ctrl+Alt+1 to Ctrl+Alt+7 (the first 7 tags), the dots in the context menu, or drag onto the tag in the sidebar |
+| Remove all tags | Ctrl+Alt+0 |
+| All tags, create a new one | Context menu › Tags… |
+| Drag and drop | Moves on the same disk, copies to another disk. Hold Ctrl to copy, Shift to move, Ctrl+Shift to create a link |
 
-### Janela de edição
-| Ação | Como |
+### Editor window
+| Action | How |
 |---|---|
-| Editar um arquivo de texto | Lápis (**Editar arquivo**) no canto de cima do texto, no painel de pré-visualização |
-| Salvar | Ctrl+S |
-| Buscar no arquivo | Ctrl+F (Enter / Shift+Enter ou Ctrl+G / Ctrl+Shift+G: próximo / anterior; Esc fecha a busca) |
-| Desfazer / Refazer no texto | Ctrl+Z / Ctrl+Shift+Z (só o texto: não desfaz operações de arquivo) |
+| Edit a text file | Pencil (**Edit file**) at the top corner of the text, in the preview pane |
+| Save | Ctrl+S |
+| Find in the file | Ctrl+F (Enter / Shift+Enter or Ctrl+G / Ctrl+Shift+G: next / previous; Esc closes the search) |
+| Undo / Redo in the text | Ctrl+Z / Ctrl+Shift+Z (text only: does not undo file operations) |
 
-### Janela
-| Ação | Como |
+### Window
+| Action | How |
 |---|---|
-| Pré-visualização rápida | Espaço (as setas trocam o arquivo; Espaço ou Esc fecham) |
-| Buscar na pasta atual e subpastas | Ctrl+F (Esc limpa) |
-| Nova aba / fechar aba | Ctrl+T / Ctrl+W (clique do meio na aba também fecha) |
-| Próxima / anterior aba | Ctrl+PageDown / Ctrl+PageUp |
-| Nova janela | Ctrl+N |
-| Painel de pré-visualização | Ctrl+Shift+P |
-| Barra lateral / de caminho / de status | Ctrl+Alt+S / Ctrl+Alt+P / Ctrl+/ |
-| Mostrar/esconder a Prateleira | Ctrl+Alt+B |
+| Quick Look | Space (the arrows switch files; Space or Esc close it) |
+| Search in the current folder and subfolders | Ctrl+F (Esc clears) |
+| New tab / close tab | Ctrl+T / Ctrl+W (middle-clicking the tab also closes it) |
+| Next / previous tab | Ctrl+PageDown / Ctrl+PageUp |
+| New window | Ctrl+N |
+| Preview pane | Ctrl+Shift+P |
+| Sidebar / path bar / status bar | Ctrl+Alt+S / Ctrl+Alt+P / Ctrl+/ |
+| Show/hide the Shelf | Ctrl+Alt+B |
 
-## Recursos
+## Features
 
-**Recentes** (barra lateral) mostra os arquivos usados ultimamente, os mais
-novos primeiro. O painel de pré-visualização mostra os **dados das fotos**
-(dimensões, câmera, lente, data, exposição, abertura, ISO, local) e o
-**tamanho das pastas**; na Lista, o tamanho das pastas também é calculado
-(desligue em ≡ › Exibir › Calcular tamanho das pastas).
+**Recent** (sidebar) shows the files you used lately, newest first. The
+preview pane shows **photo metadata** (dimensions, camera, lens, date,
+exposure, aperture, ISO, location) and **folder sizes**; in List view,
+folder sizes are calculated too (turn it off in ≡ › View › Calculate Folder
+Sizes).
 
-Ao entrar numa pasta (Ícones, Lista e Galeria), o conteúdo novo **desliza**
-da direita; ao voltar, da esquerda. O efeito segue a opção
-“Ativar animações” das Preferências do Cinnamon.
+When you enter a folder (Icons, List and Gallery), the new content
+**slides in** from the right; when you go back, from the left. The effect
+follows the “Enable animations” option in Cinnamon's System Settings.
 
-**Paleta de comandos (Ctrl+P).** Digite parte do nome de uma pasta (“notas
-fisc” acha `~/Documentos/Financeiro/2026/Notas fiscais`) ou de um comando
-(“ocultos”, “nova aba”, “galeria”). As pastas que você mais usa e usou por
-último aparecem primeiro; as outras pastas da pasta pessoal também são
-encontradas, mesmo que você nunca as tenha aberto. Termos separados
-precisam aparecer na ordem do caminho, e o último precisa estar no nome da
-pasta. Começando com `/` ou `~`, oferece ir direto para o caminho digitado.
+**Command palette (Ctrl+P).** Type part of a folder name (“tax inv” finds
+`~/Documents/Finance/2026/Tax invoices`) or of a command (“hidden”, “new
+tab”, “gallery”). The folders you use most and most recently come first;
+the other folders in your home directory are found too, even if you have
+never opened them. Separate terms must appear in the order of the path,
+and the last one must be in the folder name. Starting with `/` or `~`, it
+offers to go straight to the typed path.
 
-**Prateleira (Ctrl+Alt+B).** Uma bandeja à direita para juntar arquivos de
-pastas diferentes enquanto navega. Arraste arquivos para ela (ou use
-Ctrl+Shift+B); depois arraste-os para o destino, ou abra a pasta de destino e
-clique em **Copiar aqui** ou **Mover aqui** (com itens selecionados na
-Prateleira, só eles vão). Pôr ou tirar algo da Prateleira nunca mexe no
-arquivo. Ela é a mesma em todas as janelas, continua lá depois de fechar o
-Colunas e tira sozinha os itens que foram movidos ou apagados. Duplo clique
-num item mostra ele na pasta; Delete tira da Prateleira.
+**Shelf (Ctrl+Alt+B).** A tray on the right for gathering files from
+different folders while you browse. Drag files onto it (or use
+Ctrl+Shift+B); then drag them to the destination, or open the destination
+folder and click **Copy Here** or **Move Here** (with items selected on the
+Shelf, only those go). Adding something to or removing it from the Shelf
+never touches the file. The Shelf is shared by all windows, stays there
+after you close Colunas, and removes on its own the items that were moved
+or deleted. Double-clicking an item shows it in its folder; Delete removes
+it from the Shelf.
 
-**Renomear em lote.** Com vários itens selecionados, Enter abre a janela de
-renomear: você renomeia o primeiro como exemplo e o Colunas deduz a regra
-para os outros, mostrando todos os novos nomes antes de aplicar. Exemplos:
-“IMG_4821” → “Praia_4821” troca “IMG” por “Praia” em todos; “IMG_4821” →
-“Praia 01” numera 01, 02, 03…; “relatorio” → “2023 relatorio” põe “2023 ”
-antes de cada nome. Em **Avançado** dá para escrever a regra com as marcas
-`{nome}`, `{n}` (ou `{n:3}` para 001), `{num}` (o número que já está no
-nome), `{data}` e `{hora}` (da foto, ou da modificação), `{camera}` e
-`{pasta}`, e ordenar por nome ou por data. A extensão de cada arquivo é
-mantida, conflitos aparecem com um aviso antes de aplicar, e um único
-Ctrl+Z desfaz tudo.
+**Batch rename.** With several items selected, Enter opens the rename
+dialog: you rename the first one as an example and Colunas infers the rule
+for the others, showing all the new names before applying them. Examples:
+“IMG_4821” → “Beach_4821” replaces “IMG” with “Beach” in all of them;
+“IMG_4821” → “Beach 01” numbers them 01, 02, 03…; “report” → “2023 report”
+puts “2023 ” before each name. Under **Advanced** you can write the rule
+with the placeholders `{nome}` (name), `{n}` (or `{n:3}` for 001), `{num}`
+(the number already in the name), `{data}` (date) and `{hora}` (time) (from
+the photo, or from the modification date), `{camera}` and `{pasta}`
+(folder), and sort by name or by date. Each file's extension is kept,
+conflicts are shown with a warning before applying, and a single Ctrl+Z
+undoes everything.
 
-**De onde veio o arquivo.** O painel de pré-visualização mostra a seção
-**Origem**: o site de onde o arquivo foi baixado, o endereço e a página, e
-com quais programas ele já foi aberto (quantas vezes e quando). O site é
-gravado no arquivo pelo Chrome, Chromium, Brave e Edge (e pelo `wget --xattr`
-e `curl --xattr`); o Firefox nem sempre grava. Em **Downloads**, a Lista
-ganha a coluna **Origem**: clique no título dela para agrupar os downloads
-por site.
+**Where the file came from.** The preview pane shows an **Origin**
+section: the site the file was downloaded from, the URL and the page, and
+which programs it has been opened with (how many times and when). The site
+is written to the file by Chrome, Chromium, Brave and Edge (and by
+`wget --xattr` and `curl --xattr`); Firefox does not always write it. In
+**Downloads**, List view gets an **Origin** column: click its header to
+group the downloads by site.
 
-**Pré-visualização de código.** Arquivos de texto aparecem no painel com
-as cores de sintaxe do Editor de textos do Mint (Xed) — PHP, shell, Python,
-Rust, JavaScript, HTML, CSS, JSON, SQL, Markdown e muitas outras — e com
-números de linha. O esquema de cores é o mesmo escolhido no Xed (ou um
-claro/escuro conforme o tema). O trecho ocupa o espaço livre do painel, e as
-informações do arquivo ficam logo abaixo dele. Passando o mouse sobre o
-texto, o painel se alarga suavemente até o texto ter 900 px de largura (se
-a janela tiver espaço), e volta ao tamanho de antes quando o mouse sai.
+**Code preview.** Text files appear in the pane with the syntax
+highlighting of Mint's Text Editor (Xed) (PHP, shell, Python, Rust,
+JavaScript, HTML, CSS, JSON, SQL, Markdown and many others) and with line
+numbers. The color scheme is the same one chosen in Xed (or a light/dark
+one matching the theme). The excerpt fills the free space in the pane, and
+the file information sits right below it. When you hover over the text,
+the pane smoothly widens until the text is 900 px wide (if the window has
+room), and goes back to its previous size when the mouse leaves.
 
-**Editar arquivos de texto.** Arquivos de texto ganham um lápis
-(**Editar arquivo**) no canto de cima do texto, no painel de
-pré-visualização. Ele abre
-o arquivo numa janela de edição própria; o painel e a pré-visualização
-rápida continuam só para leitura. A janela tem **Salvar** (Ctrl+S),
-**Salvar e manter cópia** (guarda o arquivo anterior como
-“nome (original).txt”, depois “nome (original 2).txt”…, sem nunca
-sobrescrever uma cópia), **Cancelar alteração** (volta ao conteúdo do
-arquivo; Ctrl+Z desfaz) e **Buscar** (Ctrl+F, inclusive no que ainda não foi
-salvo). Enquanto houver alteração, uma faixa avisa “Alterado, aguardando
-salvamento” e o título ganha um “•”; os dois somem se o texto voltar a ser
-igual ao arquivo. Fechar com alterações pergunta **Salvar / Descartar /
-Voltar** (Esc também é Voltar), e o encerramento da sessão é adiado.
+**Editing text files.** Text files get a pencil (**Edit file**) at the top
+corner of the text, in the preview pane. It opens the file in its own
+editor window; the preview pane and Quick Look stay read-only. The window
+has **Save** (Ctrl+S), **Save and keep a copy** (keeps the previous file as
+“name (original).txt”, then “name (original 2).txt”…, never overwriting a
+copy), **Revert changes** (goes back to the file's content; Ctrl+Z undoes
+it) and **Search** (Ctrl+F, including in unsaved text). While there are
+changes, a bar says “Changed, not saved yet” and the title gets a “•”; both
+go away if the text becomes identical to the file again. Closing with
+changes asks **Save / Discard / Keep Editing** (Esc also means Keep
+Editing), and session logout is postponed.
 
-Na dúvida, o editor não abre. Ele só edita arquivos que pode salvar sem
-estragar: formatos de texto conhecidos (txt, md, json, csv, xml, yaml,
-código, scripts, configuração, legendas…), em UTF-8 (com ou sem BOM), sem
-bytes nulos, com um tipo só de quebra de linha (LF ou CRLF), até 1 MiB, num
-disco local (não em pastas de rede ou FUSE), com um nome só (sem link
-simbólico nem hardlink), seus e de um grupo seu. Quando algo não bate, um
-balão diz o motivo. Ao salvar, BOM, quebras de linha e a quebra no fim do
-arquivo continuam como eram; JSON só é salvo se for válido (o erro mostra
-linha e coluna); e se o arquivo mudou no disco depois de aberto, nada é
-gravado (dá para copiar o seu texto ou recarregar o do disco). O texto é
-gravado num arquivo temporário com as mesmas permissões, grupo, ACL e
-etiquetas do original e trocado de uma vez: se algo falhar no meio, o
-original fica intacto.
+When in doubt, the editor does not open. It only edits files it can save
+without damaging them: known text formats (txt, md, json, csv, xml, yaml,
+code, scripts, configuration, subtitles…), in UTF-8 (with or without BOM),
+without null bytes, with a single kind of line ending (LF or CRLF), up to
+1 MiB, on a local disk (not on network or FUSE folders), with a single name
+(no symbolic link or hard link), owned by you and by one of your groups.
+When something doesn't match, a tooltip tells you why. On save, the BOM,
+the line endings and the newline at the end of the file stay as they
+were; JSON is only saved if it is valid (the error shows line and column);
+and if the file changed on disk after it was opened, nothing is written
+(you can copy your text or reload the one on disk). The text is written to
+a temporary file with the same permissions, group, ACL and tags as the
+original and swapped in atomically: if something fails midway, the
+original stays intact.
 
-**Músicas.** Arquivos MP3 (e outros formatos de áudio que o sistema toca)
-ganham um player no painel: tocar/pausar, parar (volta ao início), linha do
-tempo para avançar ou voltar e o tempo atual e total. A capa do álbum
-aparece no lugar do ícone e a seção **Música** mostra título, artista,
-álbum, ano e gênero. Com **Exibir › Tocar músicas ao selecionar** ligado,
-a música começa sozinha ao selecionar o arquivo. Só uma toca por vez, e ela
-para ao trocar de arquivo.
+**Music.** MP3 files (and other audio formats the system can play) get a
+player in the pane: play/pause, stop (back to the start), a timeline to
+seek forward or back, and the current and total time. The album cover
+appears in place of the icon, and the **Music** section shows title,
+artist, album, year and genre. With **View › Play Music When Selected**
+turned on, the music starts on its own when you select the file. Only one
+plays at a time, and it stops when you switch files.
 
-**Comprimir e extrair.** “Comprimir em .zip” (menu de contexto ou paleta)
-cria um .zip padrão, com os nomes em UTF-8: acentos aparecem certos em
-qualquer sistema e descompactador. “Extrair aqui” aparece
-quando os itens selecionados são arquivos comprimidos: zip, tar, tar.gz
-(tgz), tar.bz2, tar.xz, .gz, .bz2 e .xz são extraídos pelo próprio Colunas;
-se o conteúdo for um item só, ele vai direto para a pasta, senão vai para
-uma pasta com o nome do arquivo (nada é substituído: se o nome já existir,
-ganha um número). Para 7z, rar e outros, o Colunas usa o Gerenciador de
-compactação do Mint (`sudo apt install file-roller p7zip-full`). As duas
-operações rodam em segundo plano, com barra de progresso e Cancelar, e
-Ctrl+Z manda o resultado para a Lixeira.
+**Compress and extract.** “Compress to .zip” (context menu or palette)
+creates a standard .zip with UTF-8 file names: accented characters show up
+correctly on any system and in any archiver. “Extract Here” appears when
+the selected items are archives: zip, tar, tar.gz (tgz), tar.bz2, tar.xz,
+.gz, .bz2 and .xz are extracted by Colunas itself; if the content is a
+single item, it goes straight into the folder, otherwise it goes into a
+folder named after the archive (nothing is replaced: if the name already
+exists, a number is added). For 7z, rar and others, Colunas uses Mint's
+Archive Manager (`sudo apt install file-roller p7zip-full`). Both
+operations run in the background, with a progress bar and Cancel, and
+Ctrl+Z sends the result to the Trash.
 
-**Operações de arquivo.** Cópias, movimentos, compressões e extrações
-aparecem juntas numa janela só (ela abre sozinha quando algo demora mais de
-meio segundo, ou pela paleta: “Operações de arquivo”). Copiar, mover para
-outro disco, comprimir e extrair entram numa **fila** e rodam uma de cada
-vez, para não disputarem o disco; as que esperam podem subir ou descer na
-fila. Ir para a Lixeira e mover dentro do mesmo disco não esperam. Cada
-operação mostra a velocidade e quanto tempo falta, e pode ser **pausada**
-(ela para no meio do arquivo e continua do mesmo ponto) ou cancelada. Embaixo
-fica o **limite de velocidade** (1 a 100 MB/s), que é lembrado. Fechar a
-janela não cancela nada: enquanto houver operações, um **círculo de
-andamento** aparece na barra de ferramentas (ao lado dos botões de
-visualização) e se enche conforme o progresso; um clique nele reabre a
-janela, que também está no menu ≡ e na paleta. Na cópia entre pastas locais, o arquivo só ganha o
-nome final quando está completo: cancelar nunca deixa um arquivo pela
-metade, e as permissões, as datas e a origem do download são mantidas.
+**File operations.** Copies, moves, compressions and extractions appear
+together in a single window (it opens on its own when something takes
+longer than half a second, or from the palette: “File Operations”). Copy,
+move to another disk, compress and extract go into a **queue** and run one
+at a time, so they don't compete for the disk; the waiting ones can be
+moved up or down in the queue. Moving to the Trash and moving within the
+same disk don't wait. Each operation shows its speed and time remaining,
+and can be **paused** (it stops in the middle of the file and resumes from
+the same point) or cancelled. At the bottom is the **speed limit** (1 to
+100 MB/s), which is remembered. Closing the window cancels nothing: while
+there are operations, a **progress circle** appears in the toolbar (next to
+the view buttons) and fills up as they progress; clicking it reopens the
+window, which is also in the ≡ menu and in the palette. When copying
+between local folders, a file only gets its final name once it is
+complete: cancelling never leaves a half-written file, and permissions,
+timestamps and download origin are preserved.
 
-**Busca com filtros (Ctrl+F).** Ao entrar no campo Buscar, ele se alarga
-e aparece uma barra no alto da pasta: à esquerda, onde a busca acontece; ao
-lado, os botões **Tipo** (pasta, imagem, vídeo, música, documento, texto e
-código, compactado), **Tamanho** (maior ou menor que um valor em KB, MB ou
-GB; vale só para arquivos), **Modificado** (hoje, últimos 7 ou 30 dias,
-este ano, há mais de 1 ano, ou entre duas datas) e **.\*** (nome como
-expressão regular, ex.: `^IMG_\d+\.jpe?g$`; maiúsculas não fazem
-diferença). Cada botão mostra o filtro escolhido em negrito. Com algum
-filtro ligado, a busca funciona mesmo sem digitar nada: por exemplo, todos
-os vídeos maiores que 1 GB. **Limpar** volta os filtros ao padrão; **✕**
-(ou Esc) fecha a busca.
+**Search with filters (Ctrl+F).** When you enter the Search field, it
+widens and a bar appears at the top of the folder: on the left, where the
+search runs; next to it, the buttons **Type** (folder, image, video, music,
+document, text and code, archive), **Size** (larger or smaller than a value
+in KB, MB or GB; applies to files only), **Modified** (today, last 7 or 30
+days, this year, more than 1 year ago, or between two dates) and **.\***
+(name as a regular expression, e.g. `^IMG_\d+\.jpe?g$`; case-insensitive).
+Each button shows the chosen filter in bold. With any filter on, the search
+works even without typing anything: for example, all videos larger than
+1 GB. **Clear** resets the filters to their defaults; **✕** (or Esc) closes
+the search.
 
-**Etiquetas coloridas.** Arquivos e pastas podem ter etiquetas, como
-“Urgente” ou “Projeto X”, cada uma com uma cor. Elas aparecem como bolinhas
-ao lado do nome, em todas as visualizações e nos resultados da busca.
-Começam 7 etiquetas com nomes de cores (Vermelho, Laranja…), que você pode
-renomear à vontade.
+**Color tags.** Files and folders can have tags, such as “Urgent” or
+“Project X”, each with a color. They appear as dots next to the name, in
+every view and in the search results. There are 7 tags to start with,
+named after colors (Red, Orange…), which you can rename as you like.
 
-- **Pôr e tirar:** clique numa bolinha no fim do menu de contexto (passando
-  o mouse aparece o nome e o atalho), use Ctrl+Alt+1 a 7, ou arraste os
-  arquivos para a etiqueta na barra lateral. Com vários itens selecionados,
-  a bolinha mostra ✓ se todos têm a etiqueta e – se só alguns têm.
-- **Etiquetas…** (menu de contexto ou paleta) mostra todas as etiquetas com
-  caixas de marcar; digite um nome novo e aperte Enter para criar uma
-  etiqueta. O painel de pré-visualização e as Propriedades mostram as
-  etiquetas do item, com o link **Editar…**.
-- **Gerenciar etiquetas** (botão **Gerenciar…** na janela Etiquetas, “Todas
-  as etiquetas…” na barra lateral ou paleta): criar, renomear, trocar a cor,
-  mudar a ordem (ela define os atalhos Ctrl+Alt+1…7) e excluir. Renomear ou
-  excluir muda também os arquivos que têm a etiqueta.
-- **Barra lateral:** a seção **Etiquetas** lista todas; um clique mostra os
-  arquivos com aquela etiqueta, de todas as pastas.
-- Pôr e tirar etiquetas entra no Ctrl+Z.
+- **Adding and removing:** click a dot at the end of the context menu
+  (hovering shows the name and shortcut), use Ctrl+Alt+1 to 7, or drag the
+  files onto the tag in the sidebar. With several items selected, the dot
+  shows ✓ if all of them have the tag and – if only some do.
+- **Tags…** (context menu or palette) shows all tags with checkboxes; type
+  a new name and press Enter to create a tag. The preview pane and
+  Properties show the item's tags, with an **Edit…** link.
+- **Manage Tags** (the **Manage…** button in the Tags dialog, “All Tags…”
+  in the sidebar or the palette): create, rename, change the color, change
+  the order (it defines the Ctrl+Alt+1…7 shortcuts) and delete. Renaming or
+  deleting also updates the files that have the tag.
+- **Sidebar:** the **Tags** section lists them all; one click shows the
+  files with that tag, from every folder.
+- Adding and removing tags can be undone with Ctrl+Z.
 
-As etiquetas ficam gravadas **no próprio arquivo**, no atributo estendido
-`user.xdg.tags` (o padrão do freedesktop.org, o mesmo do Dolphin do KDE). Por
-isso funcionam em qualquer distribuição, aparecem no Dolphin e vice-versa, e
-acompanham o arquivo ao mover ou copiar pelo Colunas, com `cp -a` ou com
-`rsync -X`. A cor e a ordem ficam em `~/.config/colunas/etiquetas.ini`.
-Limites: pendrives FAT/exFAT, discos NTFS, servidores de rede e atalhos não
-guardam etiquetas (a opção aparece desativada), e zip, Git e serviços de
-nuvem não as levam junto. A lista da barra lateral vem de um índice que o
-Colunas monta com as pastas que você abre e as buscas: um arquivo
-etiquetado em outro programa numa pasta que você nunca abriu no Colunas só
-aparece lá depois de abrir a pasta.
+Tags are stored **in the file itself**, in the `user.xdg.tags` extended
+attribute (the freedesktop.org standard, the same one used by KDE's
+Dolphin). That's why they work on any distribution, show up in Dolphin and
+vice versa, and travel with the file when you move or copy it through
+Colunas, with `cp -a` or with `rsync -X`. Colors and order are stored in
+`~/.config/colunas/etiquetas.ini`. Limitations: FAT/exFAT USB drives, NTFS
+disks, network servers and links can't store tags (the option appears
+disabled), and zip, Git and cloud services don't carry them along. The
+sidebar list comes from an index that Colunas builds from the folders you
+open and your searches: a file tagged in another program, in a folder you
+have never opened in Colunas, only appears there after you open that
+folder.
 
-**Item já existe.** Ao copiar, mover ou criar atalho num lugar que já tem
-um item com o mesmo nome, o Colunas pergunta item por item, mostrando o
-existente e o novo lado a lado (tamanho, data e qual é o mais novo).
-Arquivos: **Substituir**, **Substituir se mais antigo** (só troca se o
-existente for mais antigo; senão, pula), **Manter ambos** (o novo ganha um
-número no nome), **Pular** ou **Cancelar**. Pastas: **Mesclar** (junta o
-conteúdo; itens repetidos lá dentro são perguntados de novo),
-**Substituir** (a pasta existente vai para a Lixeira), Manter ambos, Pular
-ou Cancelar. Marcando **Fazer o mesmo…**, a escolha vale para os próximos
-arquivos (ou pastas) repetidos da mesma operação. Ao mover mesclando, o que
-foi pulado continua na origem. Uma pasta mesclada não entra no Ctrl+Z
-(desfazer levaria junto o que já estava lá).
+**Item already exists.** When copying, moving or creating a link in a
+place that already has an item with the same name, Colunas asks item by
+item, showing the existing one and the new one side by side (size, date
+and which one is newer). Files: **Replace**, **Replace If Older** (only
+replaces if the existing one is older; otherwise skips), **Keep Both** (the
+new one gets a number in its name), **Skip** or **Cancel**. Folders:
+**Merge** (combines the contents; duplicate items inside are asked about
+again), **Replace** (the existing folder goes to the Trash), Keep Both,
+Skip or Cancel. Checking **Do the same…** applies the choice to the next
+duplicate files (or folders) in the same operation. When moving with merge,
+whatever was skipped stays at the source. A merged folder is not included
+in Ctrl+Z (undoing would also take away what was already there).
 
-**Modo administrador.** Quando copiar, mover, criar atalho, renomear,
-criar pasta ou excluir falha por falta de permissão (pastas do sistema,
-arquivos de outro usuário), o Colunas oferece **Fazer como
-administrador…**: o sistema pede a senha uma vez (a mesma janela do “Abrir
-como administrador” do Nemo) e todos os itens negados são feitos de uma
-vez. Mandar para a Lixeira não existe como administrador: nesse caso a
-oferta é **excluir permanentemente**, e a janela avisa. O que é feito como
-administrador aparece no histórico, mas não pode ser desfeito com Ctrl+Z.
-Só vale para pastas locais.
+**Administrator mode.** When copying, moving, creating a link, renaming,
+creating a folder or deleting fails for lack of permission (system
+folders, another user's files), Colunas offers **Do It as
+Administrator…**: the system asks for the password once (the same dialog
+as Nemo's “Open as Root”) and all the denied items are processed at once.
+Moving to the Trash does not exist as administrator: in that case the offer
+is **delete permanently**, and the dialog warns you. What is done as
+administrator shows up in the history, but cannot be undone with Ctrl+Z.
+This only applies to local folders.
 
-**Histórico de operações.** No menu ≡ (ou na paleta: “Histórico de
-operações”) fica a lista do que já foi feito: copiar, mover, criar atalho,
-Lixeira, colocar de volta, excluir, esvaziar a Lixeira, comprimir, extrair,
-renomear (o renomear em lote vira uma linha só) e nova pasta. Cada linha
-diz o que aconteceu (“foto.jpg” copiado para “Downloads”), quando, o
-tamanho, quanto tempo levou e se foi cancelada ou teve erros. O botão de
-pasta mostra o item onde ele está; o de aviso lista os erros. “Limpar
-histórico” apaga só a lista, nunca os arquivos. São guardadas as 500
-operações mais recentes.
+**Operation history.** In the ≡ menu (or in the palette: “Operation
+History”) is the list of what has already been done: copy, move, create
+link, Trash, restore, delete, empty Trash, compress, extract, rename (a
+batch rename becomes a single line) and new folder. Each line says what
+happened (“photo.jpg” copied to “Downloads”), when, the size, how long it
+took and whether it was cancelled or had errors. The folder button shows
+the item where it is; the warning button lists the errors. “Clear History”
+only erases the list, never the files. The 500 most recent operations are
+kept.
 
-**Comparar arquivos.** Com dois arquivos selecionados, menu de contexto ›
-**Comparar arquivos** (com um só, **Comparar com…** pergunta qual é o
-outro; também pela paleta). Os dois aparecem lado a lado, com as linhas
-alinhadas e rolando juntas: removidas em vermelho, adicionadas em verde,
-alteradas em azul, e dentro de uma linha alterada as palavras que mudaram
-ficam mais fortes. Tem cores de sintaxe (as do Xed), números de linha,
-próxima/anterior diferença (Alt+↓ / Alt+↑ ou F7 / Shift+F7) e **Ignorar
-espaços em branco**. Na comparação de pastas, duplo clique num arquivo
-diferente abre essa comparação. Arquivos binários (imagens, PDF…) ou
-maiores que 20 MB não são mostrados: o Colunas só diz se são idênticos.
-Para editar e juntar as mudanças, se o Meld estiver instalado
-(`sudo apt install meld`), aparece o botão **Abrir no Meld**.
+**Compare files.** With two files selected, context menu › **Compare
+Files** (with just one, **Compare With…** asks for the other; also from the
+palette). Both appear side by side, with lines aligned and scrolling
+together: removed in red, added in green, changed in blue, and within a
+changed line the words that changed are emphasized. It has syntax
+highlighting (Xed's), line numbers, next/previous difference (Alt+↓ / Alt+↑
+or F7 / Shift+F7) and **Ignore whitespace**. In the folder comparison,
+double-clicking a differing file opens this comparison. Binary files
+(images, PDF…) or files larger than 20 MB are not shown: Colunas only says
+whether they are identical. To edit and merge the changes, if Meld is
+installed (`sudo apt install meld`), an **Open in Meld** button appears.
 
-**Achar duplicados.** Menu de contexto numa ou mais pastas › **Achar
-duplicados…** (no fundo da pasta: “Achar duplicados nesta pasta…”; também
-pela paleta). A procura compara só os arquivos que estão nas pastas de
-**Procurar em**, no alto da janela: para achar a cópia de uma pasta que
-está em outro lugar, use **+ Adicionar pasta…** (ou selecione as duas
-pastas antes de abrir). Acha arquivos com conteúdo idêntico, byte a byte: primeiro
-pelo tamanho, depois pelo começo e pelo fim de cada arquivo e, por último,
-pelo conteúdo inteiro (SHA-256), com andamento e Cancelar. Links físicos
-(o mesmo arquivo com dois nomes) não contam, porque apagar um não libera
-espaço. Os grupos vêm ordenados pelo espaço que liberam. **Nada vem
-marcado**: marque à mão as cópias que quer apagar ou escolha uma regra
-(manter o mais antigo, o mais novo ou os que estão numa pasta) e clique em
-**Aplicar**. Nunca dá para marcar todas as cópias de um grupo. Os marcados
-vão para a **Lixeira**, depois de confirmar (e Ctrl+Z desfaz). Duplo clique
-mostra a cópia na pasta; Espaço abre a pré-visualização rápida. Fotos
-apenas parecidas (redimensionadas, salvas de novo) não são achadas.
+**Find duplicates.** Context menu on one or more folders › **Find
+Duplicates…** (on the folder background: “Find Duplicates in This
+Folder…”; also from the palette). The search only compares files inside the
+folders listed under **Search in**, at the top of the window: to find the
+copy of a folder that lives somewhere else, use **+ Add Folder…** (or
+select both folders before opening it). It finds files with identical
+content, byte for byte: first by size, then by the beginning and end of
+each file and, finally, by the whole content (SHA-256), with progress and
+Cancel. Hard links (the same file under two names) don't count, because
+deleting one frees no space. Groups are sorted by the space they free up.
+**Nothing comes pre-selected**: mark the copies you want to delete by hand
+or pick a rule (keep the oldest, the newest, or those in a given folder)
+and click **Apply**. You can never mark every copy in a group. The marked
+files go to the **Trash** after confirmation (and Ctrl+Z undoes it).
+Double-clicking shows the copy in its folder; Space opens Quick Look.
+Photos that are merely similar (resized, re-saved) are not found.
 
-**Comparar pastas.** Mostra lado a lado o que existe só numa pasta, o que é
-diferente (e qual lado é mais novo) e, se quiser, o que é igual. Cada linha
-sugere copiar para a direita (→) ou para a esquerda (←); clique na seta para
-trocar ou para não fazer nada. **Sincronizar…** faz as cópias. Nada é
-apagado: um arquivo que vai ser substituído vai antes para a Lixeira (se não
-der, ele não é substituído).
+**Compare folders.** Shows side by side what exists in only one folder,
+what is different (and which side is newer) and, if you want, what is
+identical. Each line suggests copying to the right (→) or to the left (←);
+click the arrow to switch direction or to do nothing. **Synchronize…**
+performs the copies. Nothing is deleted: a file that will be replaced goes
+to the Trash first (if that isn't possible, it is not replaced).
 
-As pastas se atualizam sozinhas quando algo muda. Nas Colunas, o caminho
-selecionado fica em cinza e só a coluna ativa usa a cor de destaque. Na
-barra lateral, passe o mouse num título para ocultar/mostrar a seção.
+Folders refresh on their own when something changes. In Columns view, the
+selected path is shown in gray and only the active column uses the accent
+color. In the sidebar, hover over a heading to hide/show the section.
 
-## Idioma
+## Language
 
-O Colunas está em **Português (Brasil)** (padrão) e **English**. Para trocar,
-use o menu ≡ → **Idioma** / **Language**. A troca vale na hora: as janelas
-são refeitas no idioma novo, com as mesmas abas, e a escolha fica guardada.
-Datas, horas, números e tamanhos também seguem o idioma ("21/11/2026 às
-14:05" e "2,3 MB" / "Nov 21, 2026 at 2:05 PM" e "2.3 MB"), assim como os
-textos do próprio GTK (seletor de arquivos, menus dos campos de texto).
+Colunas is available in **Português (Brasil)** and **English**. On first
+run it follows the operating system's language: if the system is set to
+Portuguese (Brazil, Portugal or any other variant), it starts in
+Portuguese; any other language, or a language that can't be determined,
+starts in English. The language is read from the `LANGUAGE`, `LC_ALL`,
+`LC_MESSAGES` and `LANG` environment variables (in that order, as gettext
+does) and, if none of them names a language, from the system locale files
+(`~/.config/locale.conf`, `/etc/locale.conf`, `/etc/default/locale`,
+`/etc/sysconfig/i18n`, `/etc/env.d/02locale`, `/etc/locale`).
 
-As traduções ficam em `po/en.po` (formato gettext, embutido no programa na
-compilação). No código, os textos passam por `tr!("…")` (ou `trn!` para
-singular/plural, e `trc!("contexto", "…")` quando o mesmo texto precisa de
-traduções diferentes, como “Voltar” = “Back” ou “Keep Editing”); o teste `cargo test todos_os_textos_tem_traducao` acusa
-qualquer texto marcado que ainda não tenha tradução.
+To switch, use the ≡ menu → **Idioma** / **Language**. The change takes
+effect immediately: the windows are rebuilt in the new language, with the
+same tabs, and the choice is saved. Dates, times, numbers and sizes also
+follow the language ("21/11/2026 às 14:05" and "2,3 MB" / "Nov 21, 2026 at
+2:05 PM" and "2.3 MB"), as do GTK's own strings (file chooser, text field
+menus).
 
-## Configurações
+Translations live in `po/en.po` (gettext format, embedded in the program at
+build time). In the code, strings go through `tr!("…")` (or `trn!` for
+singular/plural, and `trc!("context", "…")` when the same string needs
+different translations, such as “Voltar” = “Back” or “Keep Editing”); the
+test `cargo test todos_os_textos_tem_traducao` flags any marked string that
+doesn't have a translation yet.
 
-O Colunas guarda em `~/.config/colunas/`:
+## Configuration
 
-- `colunas.ini` — tamanho da janela, barra lateral, visualização padrão,
-  largura das colunas, painéis visíveis, arquivos ocultos, idioma;
-- `pastas.ini` — a visualização escolhida em cada pasta;
-- `sessao.ini` — janelas e abas abertas (reabertas ao iniciar);
-- `frequentes.tsv` — pastas que você abriu, quantas vezes e quando (paleta);
-- `prateleira.txt` — itens da Prateleira;
-- `historico.tsv` — histórico de operações (as 500 mais recentes).
+Colunas stores in `~/.config/colunas/`:
 
-Pode apagar qualquer um desses arquivos para voltar ao padrão.
+- `colunas.ini` — window size, sidebar, default view, column widths,
+  visible panes, hidden files, language;
+- `pastas.ini` — the view chosen for each folder;
+- `sessao.ini` — open windows and tabs (reopened at startup);
+- `frequentes.tsv` — folders you opened, how many times and when (palette);
+- `prateleira.txt` — Shelf items;
+- `historico.tsv` — operation history (the 500 most recent).
 
-## Desempenho
+You can delete any of these files to go back to the defaults.
 
-- Os resultados da busca entram em lotes (300 a cada 60 ms) e a ordenação fica
-  suspensa até a busca terminar, então a janela continua respondendo enquanto você digita.
-- A ordenação usa uma chave natural pré-calculada ("foto2" vem antes de "foto10").
-- Miniaturas e tamanhos de pastas são aplicados em lotes, não um por um.
-- Limite conhecido: nas visualizações Ícones e Galeria, pastas com cerca de
-  10 mil itens ainda levam uns 3 segundos para montar a grade.
+## Performance
 
-## Estrutura do projeto
+- Search results come in batches (300 every 60 ms) and sorting is
+  suspended until the search finishes, so the window stays responsive
+  while you type.
+- Sorting uses a precomputed natural sort key ("photo2" comes before
+  "photo10").
+- Thumbnails and folder sizes are applied in batches, not one by one.
+- Known limitation: in Icons and Gallery views, folders with around 10,000
+  items still take about 3 seconds to build the grid.
 
-- `src/main.rs` — inicia o aplicativo
-- `src/i18n.rs` e `po/en.po` — idiomas: tradução, datas, números e tamanhos
-- `src/window.rs` — janela, barra de ferramentas, abas, ações e atalhos
-- `src/tab.rs` — uma aba: visualizações, histórico, busca, Ctrl+L, status
-- `src/sidebar.rs` — Locais, Marcadores, Dispositivos, Lixeira, Etiquetas
-- `src/column_view.rs` — visualização em colunas
-- `src/folder_view.rs` — visualizações Lista (com triângulos), Ícones e Galeria (e resultados da busca)
-- `src/item_view.rs` — teclas, menu de contexto e renomear (comum às visualizações)
-- `src/pathbar.rs` — barra de caminho clicável
-- `src/preview.rs` — painel de pré-visualização
-- `src/audio.rs` — player de música do painel de pré-visualização
-- `src/quicklook.rs` — pré-visualização rápida (barra de espaço)
-- `src/editor.rs` — editar textos: o que pode ser editado e o salvamento seguro
-- `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
-- `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
-- `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
-- `src/compare.rs` — comparar e sincronizar pastas
-- `src/file_diff.rs` — comparar dois arquivos de texto, lado a lado
-- `src/duplicates.rs` — achar arquivos duplicados e escolher o que vai para a Lixeira
-- `src/provenance.rs` — de onde veio o arquivo e com o que foi aberto
-- `src/palette.rs` — paleta de comandos (Ctrl+P)
-- `src/frecency.rs` — memória de pastas e índice da pasta pessoal (para a paleta)
-- `src/shelf.rs` — Prateleira
-- `src/search.rs` — busca por nome, expressão regular, tipo, tamanho e data
-- `src/search_filters.rs` — barra de filtros da busca
-- `src/file_ops.rs` — copiar, mover, lixeira, renomear, comprimir, área de transferência
-- `src/jobs.rs` — fila de operações: janela de andamento, pausar, cancelar, limite de velocidade
-- `src/conflict.rs` — janela “Item já existe” (substituir, mesclar, manter ambos, pular)
-- `src/admin.rs` — fazer como administrador (pkexec) o que falhou por falta de permissão
-- `src/oplog.rs` — histórico de operações (gravar e ler)
-- `src/history.rs` — janela do histórico de operações
-- `src/dnd.rs` — arrastar e soltar
-- `src/properties.rs` — janela de propriedades
-- `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf)
-- `src/render.rs` — cores do tema para a seleção cinza, a seta ">" e as miniaturas
-- `src/undo.rs` — desfazer/refazer
-- `src/trash.rs` — Lixeira: colocar de volta e esvaziar
-- `src/transition.rs` — efeito de deslizar ao entrar/voltar de pastas
-- `src/settings.rs` — preferências, visualização por pasta, sessão e servidores recentes
-- `src/photo_info.rs` — dados das fotos (EXIF)
-- `src/connect_server.rs` — Conectar a Servidor
-- `src/listing.rs`, `src/util.rs` — leitura de pastas e funções auxiliares
-- `colunas.desktop` e `install.sh` — atalho no menu e instalação
+## Project structure
 
-## Licença
+- `src/main.rs` — starts the application
+- `src/i18n.rs` and `po/en.po` — languages: translation, system language detection, dates, numbers and sizes
+- `src/window.rs` — window, toolbar, tabs, actions and shortcuts
+- `src/tab.rs` — a tab: views, history, search, Ctrl+L, status
+- `src/sidebar.rs` — Places, Bookmarks, Devices, Trash, Tags
+- `src/column_view.rs` — column view
+- `src/folder_view.rs` — List (with triangles), Icons and Gallery views (and search results)
+- `src/item_view.rs` — keys, context menu and renaming (shared by the views)
+- `src/pathbar.rs` — clickable path bar
+- `src/preview.rs` — preview pane
+- `src/audio.rs` — music player in the preview pane
+- `src/quicklook.rs` — Quick Look (space bar)
+- `src/editor.rs` — text editing: what can be edited and safe saving
+- `src/editor_window.rs` — editor window (save, keep a copy, search, warning on close)
+- `src/archive.rs` — compress (zip) and extract (zip, tar, gz, bz2, xz)
+- `src/batch_rename.rs` — rename several items from an example
+- `src/compare.rs` — compare and sync folders
+- `src/file_diff.rs` — compare two text files side by side
+- `src/duplicates.rs` — find duplicate files and choose what goes to the Trash
+- `src/provenance.rs` — where the file came from and what it was opened with
+- `src/palette.rs` — command palette (Ctrl+P)
+- `src/frecency.rs` — folder memory and home folder index (for the palette)
+- `src/shelf.rs` — Shelf
+- `src/search.rs` — search by name, regular expression, type, size and date
+- `src/search_filters.rs` — search filter bar
+- `src/file_ops.rs` — copy, move, trash, rename, compress, clipboard
+- `src/jobs.rs` — operation queue: progress window, pause, cancel, speed limit
+- `src/conflict.rs` — “Item already exists” dialog (replace, merge, keep both, skip)
+- `src/admin.rs` — do as administrator (pkexec) what failed for lack of permission
+- `src/oplog.rs` — operation history (writing and reading)
+- `src/history.rs` — operation history window
+- `src/dnd.rs` — drag and drop
+- `src/properties.rs` — Properties window
+- `src/thumbnails.rs` — thumbnails (freedesktop cache + generation with gdk-pixbuf)
+- `src/render.rs` — theme colors for the gray selection, the ">" arrow and thumbnails
+- `src/undo.rs` — undo/redo
+- `src/trash.rs` — Trash: restore and empty
+- `src/transition.rs` — slide effect when entering/leaving folders
+- `src/settings.rs` — preferences, per-folder view, session and recent servers
+- `src/photo_info.rs` — photo metadata (EXIF)
+- `src/connect_server.rs` — Connect to Server
+- `src/listing.rs`, `src/util.rs` — folder listing and helper functions
+- `colunas.desktop` and `install.sh` — menu entry and installation
 
-Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
+## License
+
+Distributed under the MIT License. See the [LICENSE](LICENSE) file.

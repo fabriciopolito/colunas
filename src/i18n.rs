@@ -1,4 +1,6 @@
-//! Idiomas da interface: Português (Brasil), o padrão, e English.
+//! Idiomas da interface: Português (Brasil) e English. Na primeira execução
+//! vale o idioma do sistema (português em qualquer variante → Português;
+//! outro idioma ou desconhecido → English); depois, a escolha guardada.
 //!
 //! Os textos ficam no código em português e passam pelas macros abaixo, no
 //! estilo do gettext (o texto em português é a chave da tradução):
@@ -137,13 +139,100 @@ thread_local! {
 }
 
 /// Lê o idioma guardado. Chamado no começo do `main`, antes do GTK.
+/// Na primeira execução (nada guardado), usa o idioma do sistema e guarda.
 pub fn init() {
     let _ = ORIGINAL_LANGUAGE.set(std::env::var_os("LANGUAGE"));
-    let lang = crate::settings::load_language()
-        .and_then(|c| Lang::from_code(&c))
-        .unwrap_or(Lang::PtBr);
+    let lang = match crate::settings::load_language().and_then(|c| Lang::from_code(&c)) {
+        Some(lang) => lang,
+        None => {
+            let lang = detect_system_language();
+            crate::settings::save_language(lang.code());
+            lang
+        }
+    };
     store(lang);
     apply_to_toolkit(lang, false);
+}
+
+// ----------------------------------------------------------------------
+// Idioma do sistema (primeira execução)
+// ----------------------------------------------------------------------
+
+/// Variáveis de locale, na ordem de prioridade do gettext/glibc.
+const LOCALE_VARS: [&str; 4] = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"];
+
+/// Arquivos onde as distribuições guardam o locale do sistema:
+/// systemd (Arch, Fedora, openSUSE, Debian/Ubuntu novos), Debian/Ubuntu,
+/// RHEL/CentOS antigos, Gentoo e Void.
+const LOCALE_FILES: [&str; 5] = [
+    "/etc/locale.conf",
+    "/etc/default/locale",
+    "/etc/sysconfig/i18n",
+    "/etc/env.d/02locale",
+    "/etc/locale",
+];
+
+/// Português (qualquer variante) se o sistema pede português; senão, ou se
+/// não der para saber, inglês.
+fn detect_system_language() -> Lang {
+    let env = |name: &str| std::env::var(name).ok();
+    let mut files: Vec<String> = Vec::new();
+    // Locale do usuário (systemd) antes do locale do sistema.
+    if let Some(dir) = env("XDG_CONFIG_HOME")
+        .filter(|d| !d.is_empty())
+        .or_else(|| env("HOME").map(|h| format!("{h}/.config")))
+    {
+        files.push(format!("{dir}/locale.conf"));
+    }
+    files.extend(LOCALE_FILES.iter().map(|f| f.to_string()));
+    language_from_sources(env, files.iter().filter_map(|f| std::fs::read_to_string(f).ok()))
+}
+
+/// Decide o idioma pelas variáveis de ambiente (`env`) e, se nenhuma
+/// disser o idioma, pelo conteúdo dos arquivos de locale, em ordem.
+fn language_from_sources(env: impl Fn(&str) -> Option<String>, files: impl IntoIterator<Item = String>) -> Lang {
+    let from_env = LOCALE_VARS.iter().find_map(|v| env(v).and_then(|value| locale_language(&value)));
+    let found = from_env.or_else(|| {
+        files.into_iter().find_map(|text| {
+            let vars = parse_locale_file(&text);
+            LOCALE_VARS.iter().find_map(|v| {
+                vars.iter().find(|(k, _)| k == v).and_then(|(_, value)| locale_language(value))
+            })
+        })
+    });
+    match found.as_deref() {
+        Some("pt") => Lang::PtBr,
+        _ => Lang::En,
+    }
+}
+
+/// Código do idioma de um valor de locale: "pt_BR.UTF-8" → "pt",
+/// "pt_PT:en" (lista do LANGUAGE) → "pt". `None` para vazio, "C" e "POSIX",
+/// que não dizem idioma nenhum.
+fn locale_language(value: &str) -> Option<String> {
+    value.split(':').find_map(|entry| {
+        let code = entry.trim().split(['_', '-', '.', '@']).next()?.to_ascii_lowercase();
+        let known = !code.is_empty() && code != "c" && code != "posix" && code.chars().all(|c| c.is_ascii_alphabetic());
+        known.then_some(code)
+    })
+}
+
+/// Pares NOME=valor de um arquivo de locale (aceita `export`, aspas e
+/// comentários).
+fn parse_locale_file(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.starts_with('#') {
+                return None;
+            }
+            let line = line.strip_prefix("export ").unwrap_or(line).trim_start();
+            let (key, value) = line.split_once('=')?;
+            let value = value.split('#').next().unwrap_or("").trim();
+            let value = value.trim_matches(|c| c == '"' || c == '\'');
+            Some((key.trim().to_string(), value.to_string()))
+        })
+        .collect()
 }
 
 /// Troca o idioma da interface, guarda a escolha e avisa as janelas.
@@ -625,6 +714,46 @@ mod tests {
         assert_eq!(e[2].msgstr, vec!["{} item".to_string(), "{} items".to_string()]);
         assert_eq!(e[3].msgid, "Linha 1\nLinha \"2\"");
         assert_eq!(e[3].msgstr[0], "Line 1\nLine \"2\"");
+    }
+
+    fn detect(vars: &[(&str, &str)], files: &[&str]) -> Lang {
+        let env = |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| v.to_string());
+        language_from_sources(env, files.iter().map(|f| f.to_string()))
+    }
+
+    #[test]
+    fn idioma_do_sistema_pelas_variaveis() {
+        assert_eq!(detect(&[("LANG", "pt_BR.UTF-8")], &[]), Lang::PtBr);
+        assert_eq!(detect(&[("LANG", "pt_PT.UTF-8")], &[]), Lang::PtBr);
+        assert_eq!(detect(&[("LANG", "pt_AO.utf8")], &[]), Lang::PtBr);
+        assert_eq!(detect(&[("LANG", "pt")], &[]), Lang::PtBr);
+        assert_eq!(detect(&[("LANG", "de_DE.UTF-8")], &[]), Lang::En);
+        assert_eq!(detect(&[("LANG", "es_ES@euro")], &[]), Lang::En);
+        // Ordem do gettext: LANGUAGE > LC_ALL > LC_MESSAGES > LANG.
+        assert_eq!(detect(&[("LANGUAGE", "pt_BR:en"), ("LANG", "en_US.UTF-8")], &[]), Lang::PtBr);
+        assert_eq!(detect(&[("LC_ALL", "fr_FR.UTF-8"), ("LANG", "pt_BR.UTF-8")], &[]), Lang::En);
+        assert_eq!(detect(&[("LC_MESSAGES", "pt_BR.UTF-8"), ("LANG", "en_US.UTF-8")], &[]), Lang::PtBr);
+        // C/POSIX e vazio não dizem idioma: passa para a próxima.
+        assert_eq!(detect(&[("LANGUAGE", ""), ("LC_ALL", "C.UTF-8"), ("LANG", "pt_BR.UTF-8")], &[]), Lang::PtBr);
+        // Nada definido: inglês.
+        assert_eq!(detect(&[], &[]), Lang::En);
+        assert_eq!(detect(&[("LANG", "C")], &[]), Lang::En);
+    }
+
+    #[test]
+    fn idioma_do_sistema_pelos_arquivos() {
+        // /etc/locale.conf (systemd)
+        assert_eq!(detect(&[], &["LANG=pt_BR.UTF-8\n"]), Lang::PtBr);
+        // /etc/default/locale (Debian/Ubuntu), com aspas e comentários
+        assert_eq!(detect(&[], &["#  File generated by update-locale\nLANG=\"pt_PT.UTF-8\"\nLANGUAGE=\"pt_PT:pt\"\n"]), Lang::PtBr);
+        // /etc/env.d/02locale (Gentoo) e export
+        assert_eq!(detect(&[], &["export LC_MESSAGES='pt_BR.utf8' # mensagens\n"]), Lang::PtBr);
+        assert_eq!(detect(&[], &["LANG=en_GB.UTF-8\n"]), Lang::En);
+        // Arquivo sem idioma: vale o próximo.
+        assert_eq!(detect(&[], &["KEYMAP=br-abnt2\n", "LANG=pt_BR.UTF-8\n"]), Lang::PtBr);
+        // As variáveis de ambiente vêm antes dos arquivos.
+        assert_eq!(detect(&[("LANG", "en_US.UTF-8")], &["LANG=pt_BR.UTF-8\n"]), Lang::En);
+        assert_eq!(detect(&[("LANG", "C.UTF-8")], &["LANG=pt_BR.UTF-8\n"]), Lang::PtBr);
     }
 
     #[test]
