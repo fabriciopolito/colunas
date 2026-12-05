@@ -40,6 +40,9 @@ compress/extract and undo/redo.
 ### Text preview
 ![Text preview](screenshots/2_preview_textos.png)
 
+### Editing text files
+![Editor window opened from the pencil in the preview pane, with the unsaved changes warning](screenshots/29_editar_arquivo.png)
+
 ### Image preview
 ![Image preview with photo metadata](screenshots/3_preview_imagens.png)
 

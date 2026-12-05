@@ -40,6 +40,9 @@ arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 ### Pré-visualização de textos
 ![Pré-visualização de textos](screenshots/2_preview_textos.png)
 
+### Editar arquivos de texto
+![Janela de edição aberta pelo lápis do painel de pré-visualização, com o aviso de alterações não salvas](screenshots/29_editar_arquivo.png)
+
 ### Pré-visualização de imagens
 ![Pré-visualização de imagens com dados da foto](screenshots/3_preview_imagens.png)
 
