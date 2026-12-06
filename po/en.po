@@ -3876,3 +3876,77 @@ msgstr "Network"
 #: src/util.rs
 msgid "Sistema de arquivos (administrador)"
 msgstr "File System (administrator)"
+
+#: src/window.rs
+msgid "Verificar por atualizações…"
+msgstr "Check for Updates…"
+
+#: src/update_check.rs
+msgid "Verificar por atualizações"
+msgstr "Check for Updates"
+
+#: src/update_check.rs
+msgid "Verificando atualizações…"
+msgstr "Checking for updates…"
+
+#: src/update_check.rs
+msgid "Consultando o GitHub…"
+msgstr "Contacting GitHub…"
+
+
+
+#: src/update_check.rs
+msgid "Há uma atualização disponível"
+msgstr "An update is available"
+
+#: src/update_check.rs
+msgid "Você usa uma versão mais nova que a última publicada"
+msgstr "You are using a newer version than the latest release"
+
+#: src/update_check.rs
+msgid "O Colunas está atualizado"
+msgstr "Colunas is up to date"
+
+#: src/update_check.rs
+msgid "Abrir página do Release"
+msgstr "Open Release Page"
+
+#: src/update_check.rs
+msgid "Não foi possível verificar atualizações"
+msgstr "Could not check for updates"
+
+#: src/update_check.rs
+msgid "Abrir página de Releases"
+msgstr "Open Releases Page"
+
+#: src/update_check.rs
+msgid "Sem resposta do GitHub. Confira a conexão com a internet."
+msgstr "No response from GitHub. Check your internet connection."
+
+#: src/update_check.rs
+msgid "O GitHub respondeu em um formato inesperado."
+msgstr "GitHub sent an unexpected response."
+
+#: src/update_check.rs
+msgid "Para verificar atualizações é preciso ter o curl ou o wget instalado."
+msgstr "Checking for updates requires curl or wget to be installed."
+
+#: src/update_check.rs
+msgid "Instalada"
+msgstr "Installed"
+
+#: src/update_check.rs
+msgid "Mais recente"
+msgstr "Latest"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. Veja as novidades e baixe pela página do Release."
+msgstr "A new version of Colunas has been released. See what's new and download it from the Release page."
+
+#: src/update_check.rs
+msgid "Esta versão ainda não foi publicada como Release no GitHub."
+msgstr "This version has not been published as a Release on GitHub yet."
+
+#: src/update_check.rs
+msgid "Você já usa a versão mais recente publicada."
+msgstr "You are already using the latest released version."

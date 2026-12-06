@@ -52,6 +52,7 @@ mod thumbnails;
 mod transition;
 mod trash;
 mod undo;
+mod update_check;
 mod util;
 mod window;
 

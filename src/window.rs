@@ -643,7 +643,10 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     // Ajuda
     // Atalho vazio: não mostra "Ctrl+?" ao lado (o atalho continua valendo).
     let help_menu = menu_section(&[(tr!("Atalhos de teclado"), "win.shortcuts", Some(""))]);
-    help_menu.append_section(None, &menu_section(&[(tr!("Sobre o Colunas"), "win.about", None)]));
+    help_menu.append_section(None, &menu_section(&[
+        (tr!("Verificar por atualizações…"), "win.check-updates", None),
+        (tr!("Sobre o Colunas"), "win.about", None),
+    ]));
     bar.append_submenu(Some(tr!("Aj_uda")), &help_menu);
 
     (bar, undo_section)
@@ -1697,6 +1700,7 @@ impl ColunasWindow {
             }
         });
         self.add_action("about", |w| crate::about::show(w.window.upcast_ref()));
+        self.add_action("check-updates", |w| crate::update_check::show(w.window.upcast_ref()));
         self.add_action("shortcuts", |w| crate::shortcuts::show(w.window.upcast_ref()));
         self.add_action("quicklook", |w| w.toggle_quicklook());
         self.add_action("find", |w| {
