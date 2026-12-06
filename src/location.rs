@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use gtk::gio;
 use gtk::prelude::*;
 
+use crate::file_ops::TransferKind;
 use crate::item_view::Selected;
 
 /// O tipo de um item selecionado.
@@ -81,6 +82,8 @@ pub enum Op {
     NewInside,
     /// "Nova pasta com seleção": cria a pasta e move os itens para ela.
     MoveToNewFolder,
+    /// Criar um atalho (link simbólico) apontando para o item.
+    Link,
     Paste,
     NewFolder,
     NewFile,
@@ -143,7 +146,7 @@ pub fn item_allows(class: Class, op: Op) -> bool {
     let read_only = matches!(op, Open | OpenWith | Copy | CopyPath | Properties | Compare);
     match class {
         Class::Local => op != Restore,
-        Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside),
+        Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link),
         Class::Remote => !matches!(op, Restore | Tags | Hide),
         Class::TrashItem => read_only || matches!(op, Delete | Restore),
         Class::Recent => read_only || op == Shelf,
@@ -169,6 +172,7 @@ pub enum Refusal {
 }
 
 /// A seleção e a pasta, já classificadas.
+#[derive(Clone)]
 pub struct Context {
     /// Tipo de cada item e se é uma pasta.
     items: Vec<(Class, bool)>,
@@ -181,6 +185,30 @@ impl Context {
         let items = selection.iter().map(|s| (class_of(s, &mounts), s.is_dir())).collect();
         let folder = folder.map(|f| folder_class(&scheme(f)));
         Context { items, folder }
+    }
+
+    /// Arquivos sem mais informações (ex.: arrastados de outro programa):
+    /// classificados pelo esquema e pelo caminho.
+    pub fn for_files(files: &[gio::File]) -> Self {
+        let mounts = current_mounts();
+        let items = files
+            .iter()
+            .map(|f| {
+                let s = scheme(f);
+                (classify(&s, &s, gio::FileType::Unknown, is_protected_file(f, &mounts)), false)
+            })
+            .collect();
+        Context { items, folder: None }
+    }
+
+    /// O que estes itens deixam fazer ao serem arrastados.
+    pub fn drag_rights(&self) -> DragRights {
+        let any = !self.items.is_empty();
+        DragRights {
+            copy: any && self.allows(Op::Copy),
+            move_: any && self.allows(Op::Cut),
+            link: any && self.allows(Op::Link),
+        }
     }
 
     /// Para os testes: tipos já conhecidos.
@@ -219,6 +247,42 @@ impl Context {
             _ => items(),
         }
     }
+}
+
+/// O que os itens arrastados permitem.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct DragRights {
+    pub copy: bool,
+    pub move_: bool,
+    pub link: bool,
+}
+
+impl DragRights {
+    pub fn allows(&self, kind: TransferKind) -> bool {
+        match kind {
+            TransferKind::Copy => self.copy,
+            TransferKind::Move => self.move_,
+            TransferKind::Link => self.link,
+        }
+    }
+}
+
+/// O que fazer ao soltar. `wanted`: o pedido por tecla (Ctrl copia, Shift
+/// move, Ctrl+Shift cria atalho); `None` = o padrão, que é mover no mesmo
+/// disco e copiar para outro. Um pedido por tecla que não vale é recusado
+/// (`None`); o padrão "mover" que não vale vira "copiar".
+pub fn drag_decision(wanted: Option<TransferKind>, same_disk: bool, rights: DragRights) -> Option<TransferKind> {
+    match wanted {
+        Some(kind) => rights.allows(kind).then_some(kind),
+        None if same_disk && rights.move_ => Some(TransferKind::Move),
+        None => rights.copy.then_some(TransferKind::Copy),
+    }
+}
+
+/// A pasta aceita receber itens (colar, soltar)? `None` = aceita.
+pub fn drop_refusal(dir: &gio::File) -> Option<Refusal> {
+    let folder = folder_class(&scheme(dir));
+    (!folder_allows(folder, Op::Paste)).then_some(Refusal::Folder(folder))
 }
 
 /// Explicação para o usuário de por que a operação não está disponível.
@@ -364,7 +428,7 @@ mod tests {
         Op::Open, Op::OpenWith, Op::Copy, Op::CopyPath, Op::Properties, Op::Shelf, Op::Compare,
         Op::Cut, Op::Rename, Op::Trash, Op::Delete, Op::Restore, Op::Duplicate, Op::Compress,
         Op::Extract, Op::Tags, Op::Hide, Op::OpenTerminal, Op::NewInside, Op::MoveToNewFolder,
-        Op::Paste, Op::NewFolder, Op::NewFile,
+        Op::Link, Op::Paste, Op::NewFolder, Op::NewFile,
     ];
 
     /// Operações que apagam, movem ou mudam o nome de um item.
@@ -441,7 +505,7 @@ mod tests {
         assert_eq!(allowed(Class::Unknown), vec![Open, OpenWith, Copy, CopyPath, Properties]);
         assert_eq!(
             allowed(Class::Protected),
-            vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare, OpenTerminal, NewInside]
+            vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare, OpenTerminal, NewInside, Link]
         );
         assert!(!item_allows(Class::Local, Restore));
         assert!(!item_allows(Class::Remote, Tags));
@@ -488,6 +552,70 @@ mod tests {
         // Busca: sem pasta aberta.
         let search = Context::of(vec![(Class::Local, false)], None);
         assert!(search.allows(Op::Paste));
+    }
+
+    #[test]
+    fn arrastar_e_soltar() {
+        use TransferKind::*;
+        let rights = |items: Vec<(Class, bool)>| Context::of(items, None).drag_rights();
+        let all = DragRights { copy: true, move_: true, link: true };
+        assert_eq!(rights(vec![(Class::Local, false)]), all);
+        assert_eq!(rights(vec![(Class::Remote, true)]), all);
+        // Recentes e Lixeira: só copiar. Discos e locais da rede: nada.
+        let copy_only = DragRights { copy: true, move_: false, link: false };
+        assert_eq!(rights(vec![(Class::Recent, false)]), copy_only);
+        assert_eq!(rights(vec![(Class::TrashItem, false)]), copy_only);
+        assert_eq!(rights(vec![(Class::Admin, false)]), copy_only);
+        assert_eq!(rights(vec![(Class::Unknown, false)]), copy_only);
+        let nothing = DragRights { copy: false, move_: false, link: false };
+        assert_eq!(rights(vec![(Class::Virtual, false)]), nothing);
+        assert_eq!(rights(vec![]), nothing);
+        // Protegido: copiar e criar atalho, mas não mover.
+        assert_eq!(rights(vec![(Class::Protected, true)]), DragRights { copy: true, move_: false, link: true });
+        // Um item de Recentes no meio basta para não mover.
+        assert_eq!(rights(vec![(Class::Local, false), (Class::Recent, false)]), copy_only);
+
+        // Sem tecla: mover no mesmo disco, copiar para outro.
+        assert_eq!(drag_decision(None, true, all), Some(Move));
+        assert_eq!(drag_decision(None, false, all), Some(Copy));
+        // De Recentes no mesmo disco: copia em vez de mover.
+        assert_eq!(drag_decision(None, true, copy_only), Some(Copy));
+        // Shift (mover) pedido em Recentes: recusado, não vira outra coisa.
+        assert_eq!(drag_decision(Some(Move), true, copy_only), None);
+        assert_eq!(drag_decision(Some(Link), true, copy_only), None);
+        assert_eq!(drag_decision(Some(Copy), true, copy_only), Some(Copy));
+        // Disco virtual: nada.
+        assert_eq!(drag_decision(None, true, nothing), None);
+        assert_eq!(drag_decision(Some(Copy), false, nothing), None);
+    }
+
+    #[test]
+    fn onde_se_pode_soltar() {
+        for ok in ["file:///home/u", "sftp://servidor/pasta", "smb://pc/compartilhamento/x"] {
+            assert_eq!(drop_refusal(&gio::File::for_uri(ok)), None, "{ok}");
+        }
+        for (uri, folder) in [
+            ("trash:///", Folder::Trash),
+            ("trash:///pasta", Folder::Trash),
+            ("recent:///", Folder::Recent),
+            ("computer:///", Folder::Virtual),
+            ("network:///", Folder::Virtual),
+            ("admin:///etc", Folder::Admin),
+            ("burn:///", Folder::Unknown),
+        ] {
+            assert_eq!(drop_refusal(&gio::File::for_uri(uri)), Some(Refusal::Folder(folder)), "{uri}");
+        }
+    }
+
+    #[test]
+    fn arquivos_de_outro_programa() {
+        let ctx = Context::for_files(&[gio::File::for_uri("computer:///disco.drive")]);
+        assert_eq!(ctx.drag_rights(), DragRights { copy: false, move_: false, link: false });
+        let ctx = Context::for_files(&[gio::File::for_uri("trash:///x")]);
+        assert!(!ctx.drag_rights().move_);
+        let ctx = Context::for_files(&[gio::File::for_path("/usr")]);
+        assert!(!ctx.drag_rights().move_);
+        assert!(ctx.drag_rights().copy);
     }
 
     #[test]

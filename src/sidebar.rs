@@ -277,6 +277,12 @@ impl Sidebar {
             .connect_drag_data_received(move |_, _ctx, _x, y, data, _info, _time| {
                 let Some(this) = weak.upgrade() else { return };
                 if let Some((_, name)) = this.tag_at_y(y) {
+                    // Mesma regra do menu: itens de Recentes, da Lixeira,
+                    // discos... não recebem etiquetas.
+                    if let Some(Some(refusal)) = crate::dnd::internal_refusal(crate::location::Op::Tags) {
+                        util::show_info(this.parent_window().as_ref(), tr!("Não é possível soltar aqui"), crate::location::reason(refusal));
+                        return;
+                    }
                     let files: Vec<gio::File> = data.uris().iter().map(|u| gio::File::for_uri(u)).collect();
                     crate::tags::add_to(this.parent_window().as_ref(), &files, &name);
                     return;

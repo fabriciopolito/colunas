@@ -1068,12 +1068,7 @@ impl ColumnView {
 
         // Arrastar e soltar.
         let weak_col = Rc::downgrade(col);
-        dnd::tree_source(&col.view, move || {
-            weak_col
-                .upgrade()
-                .map(|c| c.selected_items().into_iter().map(|s| s.file).collect())
-                .unwrap_or_default()
-        });
+        dnd::tree_source(&col.view, move || weak_col.upgrade().map(|c| c.selected_items()).unwrap_or_default());
         let weak_col = Rc::downgrade(col);
         let weak_col2 = Rc::downgrade(col);
         dnd::tree_dest(
@@ -1082,7 +1077,8 @@ impl ColumnView {
             move |path| {
                 let col = weak_col2.upgrade()?;
                 let iter = col.store.iter(path)?;
-                if get_value::<bool>(&col.store, &iter, COL_IS_DIR) {
+                // Em Recentes, a linha é uma referência: não se solta "dentro" dela.
+                if get_value::<bool>(&col.store, &iter, COL_IS_DIR) && !listing::is_recent(&col.dir) {
                     let info = get_value::<gio::FileInfo>(&col.store, &iter, COL_INFO);
                     Some(listing::child_file(&col.dir, &info))
                 } else {

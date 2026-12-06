@@ -631,13 +631,11 @@ impl ShelfPanel {
         let f = file.clone();
         dnd::widget_source(grip.upcast_ref(), move || {
             let (Some(p), Some(row)) = (weak.upgrade(), row_weak.upgrade()) else {
-                return vec![f.clone()];
+                return vec![crate::item_view::Selected::new(f.clone(), gio::FileInfo::new())];
             };
-            if row.is_selected() {
-                p.selected_files()
-            } else {
-                vec![f.clone()]
-            }
+            let files = if row.is_selected() { p.selected_files() } else { vec![f.clone()] };
+            // Itens da Prateleira são arquivos de verdade: classificados pelo endereço.
+            files.into_iter().map(|f| crate::item_view::Selected::new(f, gio::FileInfo::new())).collect::<Vec<_>>()
         });
         grip.connect_drag_begin(|_, _| DRAGGING_FROM_SHELF.with(|d| d.set(true)));
         grip.connect_drag_end(|_, _| {

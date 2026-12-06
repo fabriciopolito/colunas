@@ -4,6 +4,11 @@
 //! Regra de ação (como no Nemo):
 //! - Ctrl: copiar; Shift: mover; Ctrl+Shift: criar atalho;
 //! - sem tecla: mover se for no mesmo disco, copiar se for para outro disco.
+//!
+//! O que os itens e a pasta de destino permitem vem de `location` (a mesma
+//! regra do menu e dos atalhos): de Recentes e da Lixeira só se copia, discos
+//! e locais da rede não são arrastados, e só se solta em pastas que aceitam
+//! receber itens.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -13,6 +18,8 @@ use gtk::prelude::*;
 use gtk::{gdk, gio};
 
 use crate::file_ops::{self, TransferKind};
+use crate::item_view::Selected;
+use crate::location::{self, Context, DragRights};
 use crate::util;
 
 const URI_LIST: &str = "text/uri-list";
@@ -20,6 +27,20 @@ const URI_LIST: &str = "text/uri-list";
 thread_local! {
     /// Arquivos sendo arrastados de dentro do próprio Colunas (se houver).
     static DRAGGED: RefCell<Vec<gio::File>> = const { RefCell::new(Vec::new()) };
+    /// Os itens arrastados já classificados, guardados no começo do
+    /// arrasto: o endereço sozinho não diz que o item veio de Recentes.
+    static DRAG_CTX: RefCell<Option<Context>> = const { RefCell::new(None) };
+}
+
+/// O que os itens do arrasto em andamento permitem, se ele saiu do Colunas.
+fn internal_rights() -> Option<DragRights> {
+    DRAG_CTX.with(|c| c.borrow().as_ref().map(Context::drag_rights))
+}
+
+/// Para destinos fora deste arquivo (barra lateral): o arrasto em andamento
+/// veio do Colunas e permite `op`? `None` se veio de outro programa.
+pub fn internal_refusal(op: location::Op) -> Option<Option<location::Refusal>> {
+    DRAG_CTX.with(|c| c.borrow().as_ref().map(|ctx| ctx.refusal(op)))
 }
 
 fn targets() -> Vec<gtk::TargetEntry> {
@@ -32,7 +53,7 @@ fn source_actions() -> gdk::DragAction {
 
 /// Permite arrastar itens de uma lista (TreeView). `selected` devolve os
 /// arquivos selecionados no momento do arrasto.
-pub fn tree_source(tree: &gtk::TreeView, selected: impl Fn() -> Vec<gio::File> + 'static) {
+pub fn tree_source(tree: &gtk::TreeView, selected: impl Fn() -> Vec<Selected> + 'static) {
     // O gtk-rs 0.18 não traz esta função pronta; chamamos a do GTK direto.
     let target = std::ffi::CString::new(URI_LIST).unwrap();
     let entry = gtk::ffi::GtkTargetEntry {
@@ -250,7 +271,7 @@ fn keep_selection_for_drag(widget: &gtk::Widget, ops: ViewOps) {
     });
 }
 /// Permite arrastar itens da visualização em ícones.
-pub fn icon_source(icons: &gtk::IconView, selected: impl Fn() -> Vec<gio::File> + 'static) {
+pub fn icon_source(icons: &gtk::IconView, selected: impl Fn() -> Vec<Selected> + 'static) {
     let target = std::ffi::CString::new(URI_LIST).unwrap();
     let entry = gtk::ffi::GtkTargetEntry {
         target: target.as_ptr() as *mut _,
@@ -272,23 +293,39 @@ pub fn icon_source(icons: &gtk::IconView, selected: impl Fn() -> Vec<gio::File> 
 
 /// Permite arrastar arquivos a partir de um widget qualquer (ex.: uma linha
 /// da Prateleira).
-pub fn widget_source(widget: &gtk::Widget, selected: impl Fn() -> Vec<gio::File> + 'static) {
+pub fn widget_source(widget: &gtk::Widget, selected: impl Fn() -> Vec<Selected> + 'static) {
     widget.drag_source_set(gdk::ModifierType::BUTTON1_MASK, &targets(), source_actions());
     connect_source(widget, selected);
 }
 
-fn connect_source(widget: &gtk::Widget, selected: impl Fn() -> Vec<gio::File> + 'static) {
+fn connect_source(widget: &gtk::Widget, selected: impl Fn() -> Vec<Selected> + 'static) {
     let selected = Rc::new(selected);
     let s = selected.clone();
     widget.connect_drag_begin(move |_, _| {
-        let files = s();
-        DRAGGED.with(|d| *d.borrow_mut() = files);
+        let items = s();
+        let ctx = Context::new(&items, None);
+        DRAGGED.with(|d| *d.borrow_mut() = items.into_iter().map(|i| i.file).collect());
+        DRAG_CTX.with(|c| *c.borrow_mut() = Some(ctx));
     });
     widget.connect_drag_end(|_, _| {
         DRAGGED.with(|d| d.borrow_mut().clear());
+        DRAG_CTX.with(|c| *c.borrow_mut() = None);
     });
-    widget.connect_drag_data_get(move |_, _, data, _, _| {
-        let uris: Vec<String> = selected().iter().map(|f| f.uri().to_string()).collect();
+    widget.connect_drag_data_get(move |_, ctx, data, _, _| {
+        // Quem recebe (outro programa, a Prateleira ou o próprio Colunas)
+        // pede os endereços para a ação que escolheu: só entrega se ela vale
+        // para estes itens. Assim nem o Nemo move um arquivo de Recentes.
+        let items = selected();
+        let rights = Context::new(&items, None).drag_rights();
+        let action = ctx.selected_action();
+        let ok = if action.contains(gdk::DragAction::LINK) {
+            rights.link
+        } else if action.contains(gdk::DragAction::MOVE) {
+            rights.move_
+        } else {
+            rights.copy
+        };
+        let uris: Vec<String> = if ok { items.iter().map(|i| i.file.uri().to_string()).collect() } else { Vec::new() };
         let refs: Vec<&str> = uris.iter().map(String::as_str).collect();
         data.set_uris(&refs);
     });
@@ -330,16 +367,39 @@ pub fn dest(
                 ctx.drag_status(gdk::DragAction::empty(), time);
                 return true;
             };
-            // Não soltar uma pasta nela mesma.
+            // Não soltar uma pasta nela mesma, nem onde não se pode pôr itens
+            // (Lixeira, Recentes, discos e locais da rede...).
             let dragged = DRAGGED.with(|d| d.borrow().clone());
-            if dragged.iter().any(|f| spot.dir.equal(f) || spot.dir.has_prefix(f)) {
+            if dragged.iter().any(|f| spot.dir.equal(f) || spot.dir.has_prefix(f))
+                || location::drop_refusal(&spot.dir).is_some()
+            {
                 highlight(None);
                 ctx.drag_status(gdk::DragAction::empty(), time);
                 return true;
             }
-            highlight(spot.row.as_ref());
 
-            let (action, explicit) = pick_action(w, ctx, &dragged, &spot.dir);
+            let wanted = wanted_by_keys(w);
+            let (kind, explicit) = match internal_rights() {
+                // Do próprio Colunas: já se sabe o que os itens permitem.
+                Some(rights) => {
+                    let same = dragged.first().map(|f| same_filesystem(f, &spot.dir)).unwrap_or(false);
+                    match location::drag_decision(wanted, same, rights) {
+                        Some(kind) => (kind, true),
+                        None => {
+                            highlight(None);
+                            ctx.drag_status(gdk::DragAction::empty(), time);
+                            return true;
+                        }
+                    }
+                }
+                // De outro programa: decide ao soltar (só então chegam os endereços).
+                None => match wanted {
+                    Some(kind) => (kind, true),
+                    None => (TransferKind::Move, false),
+                },
+            };
+            highlight(spot.row.as_ref());
+            let action = offered(ctx, to_gdk(kind));
             chosen.set((action, explicit));
             ctx.drag_status(action, time);
             true
@@ -357,38 +417,43 @@ pub fn dest(
         highlight(None);
         let files: Vec<gio::File> = data.uris().iter().map(|u| gio::File::for_uri(u)).collect();
         let spot = locate(x, y);
-        ctx.drag_finish(spot.is_some() && !files.is_empty(), false, time);
-        let Some(spot) = spot else { return };
-        if files.is_empty() {
+        // Lido antes do drag_finish: num arrasto dentro do Colunas ele já
+        // encerra o arrasto (e limpa estes dados).
+        let internal = internal_rights();
+        let (Some(spot), false) = (spot, files.is_empty()) else {
+            ctx.drag_finish(false, false, time);
+            return;
+        };
+        if let Some(refusal) = location::drop_refusal(&spot.dir) {
+            ctx.drag_finish(false, false, time);
+            util::show_info(util::parent_window(w).as_ref(), tr!("Não é possível soltar aqui"), location::reason(refusal));
             return;
         }
         let (action, explicit) = chosen.get();
-        let mut kind = if action.contains(gdk::DragAction::LINK) {
-            TransferKind::Link
-        } else if action.contains(gdk::DragAction::MOVE) {
-            TransferKind::Move
-        } else {
-            TransferKind::Copy
+        let kind = from_gdk(action);
+        // De outro programa: classifica os endereços que chegaram agora.
+        let from_outside = internal.is_none();
+        let rights = internal.unwrap_or_else(|| Context::for_files(&files).drag_rights());
+        let same = same_filesystem(&files[0], &spot.dir);
+        let decision = location::drag_decision(explicit.then_some(kind), same, rights);
+        ctx.drag_finish(decision.is_some(), false, time);
+        let Some(kind) = decision else {
+            if from_outside {
+                let ctx = Context::for_files(&files);
+                let refusal = ctx.refusal(location::Op::Copy).or_else(|| ctx.refusal(location::Op::Cut));
+                if let Some(refusal) = refusal {
+                    util::show_info(util::parent_window(w).as_ref(), tr!("Não é possível soltar aqui"), location::reason(refusal));
+                }
+            }
+            return;
         };
-        // Arrasto vindo de outro programa: decide agora pelo disco.
-        if !explicit && kind != TransferKind::Link {
-            kind = if same_filesystem(&files[0], &spot.dir) {
-                TransferKind::Move
-            } else {
-                TransferKind::Copy
-            };
-        }
         file_ops::transfer(util::parent_window(w), files, spot.dir, kind, |_| {});
     });
 }
 
-/// Ação conforme as teclas pressionadas e os discos envolvidos.
-fn pick_action(
-    widget: &gtk::Widget,
-    ctx: &gdk::DragContext,
-    dragged: &[gio::File],
-    dest: &gio::File,
-) -> (gdk::DragAction, bool) {
+/// A ação pedida por tecla: Ctrl+Shift cria atalho, Ctrl copia, Shift
+/// move; sem tecla, `None` (o padrão decide pelo disco).
+fn wanted_by_keys(widget: &gtk::Widget) -> Option<TransferKind> {
     let mut mask = gdk::ModifierType::empty();
     if let (Some(win), Some(seat)) = (widget.window(), widget.display().default_seat()) {
         if let Some(pointer) = seat.pointer() {
@@ -397,28 +462,38 @@ fn pick_action(
     }
     let ctrl = mask.contains(gdk::ModifierType::CONTROL_MASK);
     let shift = mask.contains(gdk::ModifierType::SHIFT_MASK);
-    let allowed = ctx.actions();
-    let pick = |a: gdk::DragAction| {
-        if allowed.contains(a) {
-            a
-        } else {
-            ctx.suggested_action()
-        }
-    };
-    if ctrl && shift {
-        return (pick(gdk::DragAction::LINK), true);
+    match (ctrl, shift) {
+        (true, true) => Some(TransferKind::Link),
+        (true, false) => Some(TransferKind::Copy),
+        (false, true) => Some(TransferKind::Move),
+        (false, false) => None,
     }
-    if ctrl {
-        return (pick(gdk::DragAction::COPY), true);
+}
+
+fn to_gdk(kind: TransferKind) -> gdk::DragAction {
+    match kind {
+        TransferKind::Copy => gdk::DragAction::COPY,
+        TransferKind::Move => gdk::DragAction::MOVE,
+        TransferKind::Link => gdk::DragAction::LINK,
     }
-    if shift {
-        return (pick(gdk::DragAction::MOVE), true);
+}
+
+fn from_gdk(action: gdk::DragAction) -> TransferKind {
+    if action.contains(gdk::DragAction::LINK) {
+        TransferKind::Link
+    } else if action.contains(gdk::DragAction::MOVE) {
+        TransferKind::Move
+    } else {
+        TransferKind::Copy
     }
-    match dragged.first() {
-        Some(first) if same_filesystem(first, dest) => (pick(gdk::DragAction::MOVE), true),
-        Some(_) => (pick(gdk::DragAction::COPY), true),
-        // Vindo de outro programa: decide ao soltar.
-        None => (pick(gdk::DragAction::MOVE), false),
+}
+
+/// A ação, se quem arrasta a oferece; senão, a sugerida por ele.
+fn offered(ctx: &gdk::DragContext, action: gdk::DragAction) -> gdk::DragAction {
+    if ctx.actions().contains(action) {
+        action
+    } else {
+        ctx.suggested_action()
     }
 }
 

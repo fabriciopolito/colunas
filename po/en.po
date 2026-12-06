@@ -3772,3 +3772,7 @@ msgstr "Operation refused for safety"
 #: src/admin.rs
 msgid "A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n{}"
 msgstr "The system root, the main system folders, the home folder and mounted disks are not moved, renamed, replaced or deleted, not even as administrator:\n{}"
+
+#: src/dnd.rs src/sidebar.rs
+msgid "Não é possível soltar aqui"
+msgstr "Cannot drop here"

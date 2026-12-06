@@ -1536,15 +1536,17 @@ impl FolderView {
         // Arrastar e soltar.
         let weak = self.me.clone();
         let selected = move || {
-            weak.upgrade()
-                .map(|v| v.selection().into_iter().map(|s| s.file).collect())
-                .unwrap_or_default()
+            weak.upgrade().map(|v| v.selection()).unwrap_or_default()
         };
         let weak = self.me.clone();
         let base_dir = move || weak.upgrade().and_then(|v| v.location());
         let weak = self.me.clone();
         let folder_at = move |path: &gtk::TreePath| {
             let this = weak.upgrade()?;
+            // Em Recentes, a linha é uma referência: não se solta "dentro" dela.
+            if this.location().is_some_and(|d| listing::is_recent(&d)) {
+                return None;
+            }
             let iter = this.store.iter(path)?;
             get_value::<bool>(&this.store, &iter, COL_IS_DIR)
                 .then(|| get_value::<gio::File>(&this.store, &iter, COL_FILE))
