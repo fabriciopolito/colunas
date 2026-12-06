@@ -90,8 +90,8 @@ impl PathBar {
                 out.push(Segment { file, label: mount.name().to_string(), icon: mount.icon() });
                 break;
             }
-            if file.uri() == "trash:///" {
-                out.push(Segment { file, label: tr!("Lixeira").into(), icon: themed("user-trash") });
+            if let Some((label, icon)) = util::special_place(&file.uri()) {
+                out.push(Segment { file, label: label.into(), icon: themed(icon) });
                 break;
             }
             match file.parent() {

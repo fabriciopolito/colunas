@@ -130,6 +130,48 @@ async fn resolve(file: &gio::File, widget: &gtk::Widget) -> Result<gio::File, Fa
     ))
 }
 
+/// Por que um endereço digitado não pôde ser aberto.
+#[derive(Debug, PartialEq, Eq)]
+pub enum LocationError {
+    /// O usuário cancelou a janela de senha.
+    Cancelled,
+    /// Não existe (provável erro de digitação).
+    NotFound(String),
+    Other(String),
+}
+
+/// O tipo do item num endereço digitado (barra de endereço). Se o local
+/// ainda não estiver montado (admin://, smb://, sftp://...), monta antes,
+/// com a janela de senha do GTK. Não trava a interface.
+pub async fn query_location(file: &gio::File, widget: &gtk::Widget) -> Result<gio::FileType, LocationError> {
+    let query = || file.query_info_future("standard::type", gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT);
+    match query().await {
+        Ok(info) => return Ok(info.file_type()),
+        Err(err) if !err.matches(gio::IOErrorEnum::NotMounted) => return Err(location_error(err)),
+        Err(_) => {}
+    }
+    let op = mount_operation(widget);
+    match file
+        .mount_enclosing_volume_future(gio::MountMountFlags::NONE, Some(&op))
+        .await
+    {
+        Ok(()) => {}
+        Err(err) if err.matches(gio::IOErrorEnum::AlreadyMounted) => {}
+        Err(err) => return Err(location_error(err)),
+    }
+    query().await.map(|info| info.file_type()).map_err(location_error)
+}
+
+fn location_error(err: glib::Error) -> LocationError {
+    if err.matches(gio::IOErrorEnum::FailedHandled) || err.matches(gio::IOErrorEnum::Cancelled) {
+        LocationError::Cancelled
+    } else if err.matches(gio::IOErrorEnum::NotFound) {
+        LocationError::NotFound(err.message().to_string())
+    } else {
+        LocationError::Other(err.message().to_string())
+    }
+}
+
 /// Montar, desmontar ou ejetar um disco de computer:///.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DiskAction {

@@ -98,6 +98,8 @@ pub enum Op {
     ForgetRecent,
     /// "Abrir local do item": a pasta onde o arquivo verdadeiro está.
     RevealLocation,
+    /// Mudar as permissões (janela de Propriedades).
+    Permissions,
 }
 
 /// Esquemas de servidores e aparelhos (o GVfs cuida da conexão).
@@ -165,7 +167,7 @@ pub fn item_allows(class: Class, op: Op) -> bool {
     }
     match class {
         Class::Local => op != Restore,
-        Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link),
+        Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link | Permissions),
         Class::Remote => !matches!(op, Restore | Tags | Hide),
         Class::TrashItem => read_only || matches!(op, Delete | Restore),
         Class::TrashInner => read_only,
@@ -345,6 +347,15 @@ fn scheme(file: &gio::File) -> String {
     file.uri_scheme().map(|s| s.to_string()).unwrap_or_default()
 }
 
+/// Por que `op` não vale para este arquivo (classificado só pelo endereço e
+/// pelo tipo, como na janela de Propriedades); `None` se vale.
+pub fn file_refusal(file: &gio::File, kind: gio::FileType, op: Op) -> Option<Refusal> {
+    let s = scheme(file);
+    let class = classify(&s, &s, kind, is_protected_file(file, &current_mounts()));
+    let class = inside_trash(class, file);
+    (!item_allows(class, op)).then_some(Refusal::Item(class))
+}
+
 /// Tipo de um item selecionado.
 pub fn class_of(item: &Selected, mounts: &[MountPoint]) -> Class {
     let protected = is_protected_file(&item.file, mounts);
@@ -474,7 +485,7 @@ mod tests {
         Op::Cut, Op::Rename, Op::Trash, Op::Delete, Op::Restore, Op::Duplicate, Op::Compress,
         Op::Extract, Op::Tags, Op::Hide, Op::OpenTerminal, Op::NewInside, Op::MoveToNewFolder,
         Op::Link, Op::Paste, Op::NewFolder, Op::NewFile, Op::Mount, Op::Unmount, Op::Eject,
-        Op::ForgetRecent, Op::RevealLocation,
+        Op::ForgetRecent, Op::RevealLocation, Op::Permissions,
     ];
 
     /// Operações que apagam, movem ou mudam o nome de um item.
@@ -529,6 +540,35 @@ mod tests {
         // Arrastar de dentro: só copiar.
         let rights = Context::of(vec![(Class::TrashInner, false)], Some(Folder::Trash)).drag_rights();
         assert_eq!(rights, DragRights { copy: true, move_: false, link: false });
+    }
+
+    #[test]
+    fn permissoes_so_onde_o_colunas_pode_mudar() {
+        use gio::FileType as T;
+        for class in [Class::Local, Class::Protected, Class::Remote] {
+            assert!(item_allows(class, Op::Permissions), "{class:?}");
+        }
+        for class in [
+            Class::Admin, Class::TrashItem, Class::TrashInner, Class::Recent, Class::Virtual, Class::Unknown,
+        ] {
+            assert!(!item_allows(class, Op::Permissions), "{class:?}");
+        }
+        // admin:// mudaria as permissões como root, sem outra conferência.
+        let admin = gio::File::for_uri("admin:///etc/fstab");
+        assert_eq!(file_refusal(&admin, T::Regular, Op::Permissions), Some(Refusal::Item(Class::Admin)));
+        let admin_dir = gio::File::for_uri("admin:///usr/bin");
+        assert_eq!(file_refusal(&admin_dir, T::Directory, Op::Permissions), Some(Refusal::Item(Class::Admin)));
+        assert_eq!(
+            file_refusal(&gio::File::for_uri("trash:///x"), T::Regular, Op::Permissions),
+            Some(Refusal::Item(Class::TrashItem))
+        );
+        assert_eq!(
+            file_refusal(&gio::File::for_uri("computer:///Pen.drive"), T::Mountable, Op::Permissions),
+            Some(Refusal::Item(Class::Virtual))
+        );
+        // Arquivo comum e servidor: segue para as outras conferências (dono, disco).
+        assert_eq!(file_refusal(&gio::File::for_path("/tmp/x.txt"), T::Regular, Op::Permissions), None);
+        assert_eq!(file_refusal(&gio::File::for_uri("sftp://srv/x"), T::Regular, Op::Permissions), None);
     }
 
     #[test]
@@ -597,7 +637,7 @@ mod tests {
         assert_eq!(allowed(Class::Unknown), vec![Open, OpenWith, Copy, CopyPath, Properties]);
         assert_eq!(
             allowed(Class::Protected),
-            vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare, OpenTerminal, NewInside, Link]
+            vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare, OpenTerminal, NewInside, Link, Permissions]
         );
         assert!(!item_allows(Class::Local, Restore));
         assert!(!item_allows(Class::Remote, Tags));

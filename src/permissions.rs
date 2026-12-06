@@ -127,7 +127,8 @@ pub fn setup(expander: &gtk::Expander, file: gio::File, info: &gio::FileInfo, ch
     if !info.has_attribute("unix::mode") {
         return;
     }
-    let is_dir = info.file_type() == gio::FileType::Directory;
+    let kind = info.file_type();
+    let is_dir = kind == gio::FileType::Directory;
     let mode = Rc::new(Cell::new(info.attribute_uint32("unix::mode") & 0o7777));
 
     let vbox = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -319,7 +320,7 @@ pub fn setup(expander: &gtk::Expander, file: gio::File, info: &gio::FileInfo, ch
         w.set_sensitive(false);
     }
     glib::MainContext::default().spawn_local(async move {
-        let why_not = why_cannot_change(&file, is_mine, &owner_name).await;
+        let why_not = why_cannot_change(&file, kind, is_mine, &owner_name).await;
         match why_not {
             None => controls.iter().for_each(|w| w.set_sensitive(true)),
             Some(text) => {
@@ -332,7 +333,12 @@ pub fn setup(expander: &gtk::Expander, file: gio::File, info: &gio::FileInfo, ch
 
 /// Motivo, em linguagem simples, de o usuário não poder mudar as
 /// permissões; `None` se ele pode.
-async fn why_cannot_change(file: &gio::File, is_mine: bool, owner_name: &str) -> Option<String> {
+async fn why_cannot_change(file: &gio::File, kind: gio::FileType, is_mine: bool, owner_name: &str) -> Option<String> {
+    // A regra de cada local vem primeiro: em admin://, por exemplo, a mudança
+    // seria feita como root, sem nenhuma outra conferência.
+    if let Some(refusal) = crate::location::file_refusal(file, kind, crate::location::Op::Permissions) {
+        return Some(crate::location::reason(refusal).to_string());
+    }
     let settable = file
         .query_settable_attributes(gio::Cancellable::NONE)
         .ok()

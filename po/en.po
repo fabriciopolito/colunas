@@ -3864,3 +3864,15 @@ msgstr "Open Item Location"
 #: src/item_view.rs
 msgid "Remover da lista de recentes"
 msgstr "Remove from Recent Files"
+
+#: src/util.rs
+msgid "Computador"
+msgstr "Computer"
+
+#: src/util.rs
+msgid "Rede"
+msgstr "Network"
+
+#: src/util.rs
+msgid "Sistema de arquivos (administrador)"
+msgstr "File System (administrator)"

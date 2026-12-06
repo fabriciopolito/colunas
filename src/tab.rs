@@ -1061,9 +1061,19 @@ impl Tab {
             .unwrap_or_default();
         self.location_entry.set_text(&text);
         self.location_entry.style_context().remove_class("error");
+        self.location_entry.set_tooltip_text(None);
         self.path_stack.set_visible_child_name("entry");
         self.location_entry.grab_focus();
         self.location_entry.select_region(0, -1);
+    }
+
+    /// O endereço digitado não abriu: a barra fica vermelha (de volta à vista,
+    /// se a janela de senha a tiver escondido) e o motivo vai na dica.
+    fn location_failed(&self, message: &str) {
+        self.path_stack.set_visible_child_name("entry");
+        self.location_entry.style_context().add_class("error");
+        self.location_entry.set_tooltip_text(Some(message));
+        self.location_entry.grab_focus();
     }
 
     fn hide_location_entry(&self) {
@@ -1086,25 +1096,54 @@ impl Tab {
         });
 
         let weak = self.me.clone();
+        // Consulta o endereço sem travar a interface (um servidor lento não
+        // congela a janela) e monta o local antes, se preciso (admin://,
+        // smb://, sftp://...). Um Enter por vez.
+        let pending = Rc::new(Cell::new(false));
         self.location_entry.connect_activate(move |entry| {
-            let Some(this) = weak.upgrade() else { return };
-            let file = parse_location(&entry.text());
-            match file.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE) {
-                gio::FileType::Directory => {
-                    this.hide_location_entry();
-                    this.navigate_to(file, None, true, false);
-                    this.focus();
+            if pending.replace(true) {
+                return;
+            }
+            let text = entry.text().to_string();
+            let file = parse_location(&text);
+            entry.style_context().remove_class("error");
+            entry.set_tooltip_text(None);
+            let (weak, entry, pending) = (weak.clone(), entry.clone(), pending.clone());
+            glib::MainContext::default().spawn_local(async move {
+                let result = crate::mountable::query_location(&file, entry.upcast_ref()).await;
+                pending.set(false);
+                let Some(this) = weak.upgrade() else { return };
+                // Digitou outro endereço enquanto esperava: este não vale mais.
+                if entry.text() != text {
+                    return;
                 }
-                gio::FileType::Unknown => entry.style_context().add_class("error"),
-                _ => {
-                    // Um arquivo: abre a pasta dele com ele selecionado.
-                    if let Some(parent) = file.parent() {
+                use crate::mountable::LocationError;
+                match result {
+                    Ok(gio::FileType::Directory) => {
                         this.hide_location_entry();
-                        this.navigate_to(parent, Some(util::file_name(&file)), true, false);
+                        this.navigate_to(file, None, true, false);
                         this.focus();
                     }
+                    Ok(_) => {
+                        // Um arquivo: abre a pasta dele com ele selecionado.
+                        if let Some(parent) = file.parent() {
+                            this.hide_location_entry();
+                            this.navigate_to(parent, Some(util::file_name(&file)), true, false);
+                            this.focus();
+                        }
+                    }
+                    Err(LocationError::Cancelled) => {}
+                    Err(LocationError::NotFound(message)) => this.location_failed(&message),
+                    Err(LocationError::Other(message)) => {
+                        this.location_failed(&message);
+                        util::show_error(
+                            util::parent_window(&this.widget).as_ref(),
+                            &tr!("Não foi possível abrir “{}”", text.trim()),
+                            &message,
+                        );
+                    }
                 }
-            }
+            });
         });
         let weak = self.me.clone();
         self.location_entry.connect_key_press_event(move |_, event| {

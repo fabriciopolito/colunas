@@ -249,9 +249,22 @@ pub fn content_type(info: &gio::FileInfo) -> Option<String> {
 }
 
 /// Nome amigável de uma pasta para o título da janela.
+/// Nome e ícone dos lugares especiais do GVfs (a raiz de cada um), como
+/// aparecem na barra de caminho e nos títulos.
+pub fn special_place(uri: &str) -> Option<(&'static str, &'static str)> {
+    match uri {
+        "trash:///" => Some((tr!("Lixeira"), "user-trash")),
+        "recent:///" => Some((tr!("Recentes"), "document-open-recent")),
+        "computer:///" => Some((tr!("Computador"), "computer")),
+        "network:///" => Some((tr!("Rede"), "network-workgroup")),
+        "admin:///" => Some((tr!("Sistema de arquivos (administrador)"), "dialog-password")),
+        _ => None,
+    }
+}
+
 pub fn friendly_dir_name(file: &gio::File) -> String {
-    if file.uri() == "trash:///" {
-        return tr!("Lixeira").to_string();
+    if let Some((name, _)) = special_place(&file.uri()) {
+        return name.to_string();
     }
     if let Some(path) = file.path() {
         if path == glib::home_dir() {
@@ -513,6 +526,23 @@ mod tests {
 
     /// A seta de atalho só nos atalhos que funcionam; o ícone de baixo
     /// continua sendo o do destino.
+    #[test]
+    fn lugares_especiais_tem_nome() {
+        let name = |uri: &str| friendly_dir_name(&gio::File::for_uri(uri));
+        assert_eq!(name("computer:///"), "Computador");
+        assert_eq!(name("network:///"), "Rede");
+        assert_eq!(name("recent:///"), "Recentes");
+        assert_eq!(name("trash:///"), "Lixeira");
+        assert_eq!(name("admin:///"), "Sistema de arquivos (administrador)");
+        // Dentro deles, o nome do próprio item.
+        assert_eq!(name("admin:///etc"), "etc");
+        assert_eq!(name("trash:///foto.jpg"), "foto.jpg");
+        // Lugares comuns não mudam.
+        assert!(special_place("file:///").is_none());
+        assert!(special_place("smb://servidor/").is_none());
+        assert!(special_place("computer:///Pen.drive").is_none());
+    }
+
     #[test]
     fn seta_de_atalho_no_icone() {
         let dir = std::env::temp_dir().join(format!("colunas-teste-icone-atalho-{}", std::process::id()));
