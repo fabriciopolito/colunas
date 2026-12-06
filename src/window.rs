@@ -774,7 +774,9 @@ impl ColunasWindow {
         self.notebook.set_tab_reorderable(&tab.widget, true);
         self.tabs.borrow_mut().push(tab.clone());
         self.notebook.set_show_tabs(self.tabs.borrow().len() > 1);
-        tab.navigate_to(location, select, false, true);
+        // Aba nova (terminal, última sessão, "Abrir em nova aba"...): nas
+        // colunas, mostra o caminho desde a base, não só a pasta.
+        tab.reveal_to(location, select, false);
         self.notebook.set_current_page(Some(index));
         tab.focus();
         tab
@@ -1333,7 +1335,7 @@ impl ColunasWindow {
             let window = weak.upgrade().or_else(|| WINDOWS.with(|w| w.borrow().iter().find_map(|x| x.upgrade())));
             let Some(tab) = window.and_then(|w| w.current_tab()) else { return };
             let Some(parent) = file.parent() else { return };
-            tab.navigate_to(parent, Some(util::file_name(file)), true, true);
+            tab.reveal_to(parent, Some(util::file_name(file)), true);
             tab.focus();
         });
         self.shelf.set_handlers(current_dir, reveal.clone());
@@ -1458,7 +1460,7 @@ impl ColunasWindow {
         go.connect_activate(move |_, param| {
             let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
             if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
-                tab.navigate_to(gio::File::for_uri(&uri), None, true, true);
+                tab.reveal_to(gio::File::for_uri(&uri), None, true);
                 tab.focus();
             }
         });

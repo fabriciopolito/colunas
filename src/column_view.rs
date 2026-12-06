@@ -317,6 +317,10 @@ pub struct ColumnView {
     pending_path: RefCell<VecDeque<String>>,
     /// Ao terminar de reconstruir o caminho, foca a coluna final.
     focus_after_path: Cell<bool>,
+    /// Pasta sendo revelada com as colunas desde a base (ex.: aberta pelo
+    /// terminal). Enquanto houver, um passo do caminho que não aparece na
+    /// coluna (oculto, sem permissão) faz as colunas recomeçarem nele.
+    reveal_target: RefCell<Option<gio::File>>,
     /// Coluna com o foco do teclado (onde colar, criar pasta etc.).
     active_depth: Cell<usize>,
     /// Arquivo mostrado no painel de pré-visualização.
@@ -356,6 +360,7 @@ impl ColumnView {
             location_changed: RefCell::new(None),
             pending_path: RefCell::new(VecDeque::new()),
             focus_after_path: Cell::new(false),
+            reveal_target: RefCell::new(None),
             active_depth: Cell::new(0),
             preview_file: RefCell::new(None),
             default_width: Cell::new(DEFAULT_COLUMN_WIDTH),
@@ -524,6 +529,7 @@ impl ColumnView {
 
     /// Começa a navegação numa nova pasta (ex.: clique na barra lateral).
     pub fn set_root(&self, dir: gio::File) {
+        self.cancel_reveal();
         self.pending_path.borrow_mut().clear();
         self.focus_after_path.set(false);
         self.set_root_selecting(dir, None);
@@ -532,6 +538,7 @@ impl ColumnView {
     /// Começa a navegação em `dir` e, quando a pasta carregar, seleciona
     /// `name` (ex.: "Mostrar na pasta" de um arquivo).
     pub fn set_root_select_name(&self, dir: gio::File, name: String) {
+        self.cancel_reveal();
         self.pending_path.borrow_mut().clear();
         self.focus_after_path.set(false);
         self.set_root_selecting(dir, Some(PendingSelect::Name(name)));
@@ -555,6 +562,66 @@ impl ColumnView {
         *self.pending_path.borrow_mut() = names.into();
         self.focus_after_path.set(true);
         self.set_root_selecting(root, None);
+    }
+
+    /// Mostra `dir` com as colunas desde a base dele (Pasta pessoal, disco
+    /// ou Sistema de arquivos), cada passo selecionado, como o Finder ao
+    /// revelar um item. Com `select`, seleciona esse item dentro de `dir`.
+    /// Endereços remotos ou especiais começam as colunas no próprio local.
+    pub fn reveal_location(&self, dir: &gio::File, select: Option<String>) {
+        let home = gio::File::for_path(glib::home_dir());
+        let mounts: Vec<gio::File> = gio::VolumeMonitor::get()
+            .mounts()
+            .into_iter()
+            .filter(|m| !m.is_shadowed())
+            .map(|m| m.root())
+            .collect();
+        let Some((root, mut names)) = util::reveal_chain(dir, &home, &mounts) else {
+            match select {
+                Some(name) => self.set_root_select_name(dir.clone(), name),
+                None => self.set_root(dir.clone()),
+            }
+            return;
+        };
+        names.extend(select);
+        // Antes de criar as colunas: a primeira já confere o caminho.
+        *self.reveal_target.borrow_mut() = Some(dir.clone());
+        self.set_root_with_path(root, names);
+    }
+
+    /// Esquece a pasta sendo revelada (outra navegação tomou o lugar).
+    fn cancel_reveal(&self) {
+        *self.reveal_target.borrow_mut() = None;
+    }
+
+    /// Revelando uma pasta, o próximo passo do caminho (`name`) não apareceu
+    /// em `col`: está oculto, a pasta não pôde ser lida etc. Recomeça as
+    /// colunas nesse passo, com o resto do caminho (`rest`). Retorna `false`
+    /// se não é o caso: sem revelação, ou `name` é o item a selecionar
+    /// dentro da própria pasta revelada (aí fica sem seleção, como antes).
+    fn reanchor_reveal(&self, col: &Column, name: &str, rest: Vec<String>) -> bool {
+        let target = self.reveal_target.borrow().clone();
+        let Some(target) = target else { return false };
+        // A igualdade vem antes: para o GIO, "/" é prefixo de si mesmo.
+        if col.dir.equal(&target) || !target.has_prefix(&col.dir) {
+            self.cancel_reveal();
+            return false;
+        }
+        // O passo seguinte sai do próprio destino (não do nome em texto),
+        // para servir também a nomes com caracteres fora do UTF-8.
+        let mut next = target.clone();
+        while let Some(parent) = next.parent() {
+            if parent.equal(&col.dir) {
+                break;
+            }
+            next = parent;
+        }
+        if util::file_name(&next) != name {
+            self.cancel_reveal();
+            return false;
+        }
+        self.set_root_with_path(next, rest);
+        true
     }
 
     /// Diz se alguma coluna mostra a pasta `dir`.
@@ -583,6 +650,7 @@ impl ColumnView {
     /// está dentro da pasta inicial, reconstrói as colunas até ela; senão,
     /// começa as colunas nela. Com `new_root`, sempre começa nela.
     pub fn show_location(&self, dir: &gio::File, new_root: bool) {
+        self.cancel_reveal();
         if new_root {
             self.set_root(dir.clone());
             return;
@@ -630,6 +698,7 @@ impl ColumnView {
     pub fn reload(&self) {
         let root = self.columns.borrow().first().map(|c| c.dir.clone());
         if let Some(root) = root {
+            self.cancel_reveal();
             let names = self.selection_chain();
             self.set_root_with_path(root, names);
         }
@@ -684,6 +753,20 @@ impl ColumnView {
     }
 
     fn append_column(&self, dir: gio::File) -> Rc<Column> {
+        // Revelando uma pasta e o usuário abriu outra fora do caminho:
+        // desiste da revelação, para os nomes dela não serem procurados na
+        // pasta errada nem o foco pular para longe do clique.
+        let off_path = self
+            .reveal_target
+            .borrow()
+            .as_ref()
+            .is_some_and(|t| !t.equal(&dir) && !t.has_prefix(&dir));
+        if off_path {
+            self.cancel_reveal();
+            self.pending_path.borrow_mut().clear();
+            self.focus_after_path.set(false);
+        }
+
         let depth = self.columns.borrow().len();
 
         // Inherited width: novas colunas usam a largura da coluna anterior,
@@ -1253,10 +1336,19 @@ impl ColumnView {
             Some(PendingSelect::Name(name)) => {
                 if !col.select_name(&name) {
                     // O item não existe mais (ou ficou oculto): para aqui.
-                    self.pending_path.borrow_mut().clear();
+                    let rest: Vec<String> = self.pending_path.borrow_mut().drain(..).collect();
+                    // Revelando uma pasta: recomeça as colunas nesse passo.
+                    // As colunas antigas saíram; nada mais a fazer com `col`.
+                    if self.reanchor_reveal(col, &name, rest) {
+                        return;
+                    }
                 }
             }
             None => {}
+        }
+        // Chegou à pasta revelada: terminou.
+        if self.reveal_target.borrow().as_ref().is_some_and(|t| t.equal(&col.dir)) {
+            self.cancel_reveal();
         }
 
         // Fim da reconstrução de um caminho: foca a coluna certa.
@@ -1413,6 +1505,7 @@ impl ColumnView {
                 .basename()
                 .map(|b| b.to_string_lossy().to_string())
                 .unwrap_or_default();
+            self.cancel_reveal();
             self.pending_path.borrow_mut().clear();
             self.set_root_selecting(parent, Some(PendingSelect::Name(name)));
         }

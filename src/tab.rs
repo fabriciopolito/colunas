@@ -51,6 +51,19 @@ impl ViewMode {
     }
 }
 
+/// Na visualização em colunas, onde começar as colunas ao ir para uma pasta.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ColumnStart {
+    /// Mantém a primeira coluna se a pasta está dentro dela (Voltar,
+    /// barra de caminho, Ctrl+L...); senão, começa na pasta.
+    Auto,
+    /// Começa na pasta (ex.: clique na barra lateral).
+    Here,
+    /// Desde a base da pasta, com cada passo selecionado (ex.: aberta pelo
+    /// terminal ou reaberta da última sessão).
+    Reveal,
+}
+
 pub struct Tab {
     /// Conteúdo da aba (vai dentro do Notebook da janela).
     pub widget: gtk::Box,
@@ -414,6 +427,19 @@ impl Tab {
     /// - `record`: guarda a pasta atual no histórico (Voltar);
     /// - `new_root`: na visualização em colunas, começa as colunas nela.
     pub fn navigate_to(&self, dir: gio::File, select: Option<String>, record: bool, new_root: bool) {
+        let start = if new_root { ColumnStart::Here } else { ColumnStart::Auto };
+        self.navigate(dir, select, record, start);
+    }
+
+    /// Vai para uma pasta vinda de fora (terminal, sessão, "Mostrar na
+    /// pasta"...): na visualização em colunas, mostra as colunas desde a
+    /// base dela (Pasta pessoal, disco ou Sistema de arquivos), com cada
+    /// passo selecionado. `select` e `record` como em `navigate_to`.
+    pub fn reveal_to(&self, dir: gio::File, select: Option<String>, record: bool) {
+        self.navigate(dir, select, record, ColumnStart::Reveal);
+    }
+
+    fn navigate(&self, dir: gio::File, select: Option<String>, record: bool, start: ColumnStart) {
         // Deslizar: para dentro de uma pasta vem da direita; para cima, da
         // esquerda. Saltos sem relação (ex.: pela barra lateral) não animam.
         let forced = self.forced_direction.take();
@@ -461,7 +487,7 @@ impl Tab {
         }
         *self.expected.borrow_mut() = Some(dir.clone());
         self.set_current(&dir);
-        self.show_in_view(&dir, select, new_root);
+        self.show_in_view(&dir, select, start);
     }
 
     pub fn go_back(&self) {
@@ -488,8 +514,12 @@ impl Tab {
     }
 
     /// Mostra a pasta na visualização ativa.
-    fn show_in_view(&self, dir: &gio::File, select: Option<String>, new_root: bool) {
+    fn show_in_view(&self, dir: &gio::File, select: Option<String>, start: ColumnStart) {
+        let new_root = start == ColumnStart::Here;
         match self.mode.get() {
+            ViewMode::Columns if start == ColumnStart::Reveal => {
+                self.columns.reveal_location(dir, select);
+            }
             ViewMode::Columns => {
                 let already_there = !new_root
                     && self.columns.current_dir().map(|d| d.equal(dir)).unwrap_or(false);
@@ -671,7 +701,7 @@ impl Tab {
         }
         if let Some(dir) = self.current() {
             *self.expected.borrow_mut() = Some(dir.clone());
-            self.show_in_view(&dir, None, false);
+            self.show_in_view(&dir, None, ColumnStart::Auto);
         }
         self.focus();
         self.emit_state_changed();
@@ -1007,7 +1037,7 @@ impl Tab {
         self.stack.set_visible_child_name(self.mode.get().id());
         if let Some(dir) = self.current() {
             *self.expected.borrow_mut() = Some(dir.clone());
-            self.show_in_view(&dir, None, false);
+            self.show_in_view(&dir, None, ColumnStart::Auto);
         }
         self.emit_state_changed();
     }

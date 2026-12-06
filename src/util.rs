@@ -434,6 +434,37 @@ pub fn file_name(file: &gio::File) -> String {
         .unwrap_or_else(|| file.uri().to_string())
 }
 
+/// Por onde começar as colunas para revelar `target` (ex.: pasta aberta
+/// pelo terminal ou reaberta da última sessão). A base é a mesma da barra
+/// de caminho: a Pasta pessoal (`home`), a raiz de um disco/pendrive
+/// (`mount_roots`) ou o Sistema de arquivos; vale a mais próxima de
+/// `target`. Os nomes vão da base até `target`, um por coluna.
+///
+/// Endereços remotos ou especiais (sftp://, trash://, recent://...) dão
+/// `None`: neles as colunas começam no próprio local, como antes.
+///
+/// Não consulta o disco: se um nome do caminho não aparecer na coluna
+/// (oculto, sem permissão), quem usa isto é que se ajusta.
+pub fn reveal_chain(
+    target: &gio::File,
+    home: &gio::File,
+    mount_roots: &[gio::File],
+) -> Option<(gio::File, Vec<String>)> {
+    if !target.is_native() || target.path().is_none() {
+        return None;
+    }
+    let mut names = Vec::new();
+    let mut current = target.clone();
+    while !current.equal(home) && !mount_roots.iter().any(|r| r.equal(&current)) {
+        // Sem pai: chegou ao Sistema de arquivos ("/").
+        let Some(parent) = current.parent() else { break };
+        names.push(file_name(&current));
+        current = parent;
+    }
+    names.reverse();
+    Some((current, names))
+}
+
 /// Separa "foto.final.jpg" em ("foto.final", ".jpg"). Pastas e arquivos
 /// começando com ponto sem outra extensão não têm extensão. Trata ".tar.gz",
 /// ".tar.xz" etc. como uma extensão só.
@@ -526,6 +557,63 @@ mod tests {
             .unwrap();
         assert!(emblems(&item_icon(&partial)).is_none());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// Base e nomes para revelar uma pasta nas colunas.
+    #[test]
+    fn cadeia_para_revelar() {
+        let p = |s: &str| gio::File::for_path(s);
+        let home = p("/home/u");
+        let pen = p("/media/u/PEN");
+        let disco_na_home = p("/home/u/mnt/disco");
+        let mounts = [pen.clone(), disco_na_home.clone()];
+        let cadeia = |alvo: &gio::File| {
+            let (base, nomes) = reveal_chain(alvo, &home, &mounts).expect("local devia ter cadeia");
+            (base.path().unwrap().to_string_lossy().to_string(), nomes)
+        };
+        let v = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+
+        // Dentro da Pasta pessoal: começa nela.
+        assert_eq!(
+            cadeia(&p("/home/u/Documentos/Projetos/site")),
+            ("/home/u".into(), v(&["Documentos", "Projetos", "site"]))
+        );
+        // A própria Pasta pessoal: uma coluna só.
+        assert_eq!(cadeia(&home), ("/home/u".into(), v(&[])));
+        // Fora dela: começa no Sistema de arquivos.
+        assert_eq!(cadeia(&p("/etc/nginx")), ("/".into(), v(&["etc", "nginx"])));
+        assert_eq!(cadeia(&p("/")), ("/".into(), v(&[])));
+        // Pendrive: começa na raiz dele.
+        assert_eq!(cadeia(&p("/media/u/PEN/fotos/2024")), ("/media/u/PEN".into(), v(&["fotos", "2024"])));
+        // Disco montado dentro da Pasta pessoal: vale a base mais próxima.
+        assert_eq!(cadeia(&p("/home/u/mnt/disco/x")), ("/home/u/mnt/disco".into(), v(&["x"])));
+        // Ocultos, espaços e acentos passam como estão.
+        assert_eq!(
+            cadeia(&p("/home/u/.config/Área de Trabalho")),
+            ("/home/u".into(), v(&[".config", "Área de Trabalho"]))
+        );
+        // "..", "." e barra no fim já chegam resolvidos pelo GIO.
+        assert_eq!(cadeia(&p("/home/u/Documentos/../Downloads/./")), ("/home/u".into(), v(&["Downloads"])));
+
+        // Remotos e especiais: sem cadeia (ficam como antes).
+        for uri in ["sftp://servidor/home/u/site", "trash:///", "recent:///"] {
+            assert!(reveal_chain(&gio::File::for_uri(uri), &home, &mounts).is_none(), "{uri}");
+        }
+    }
+
+    /// O que a revelação nas colunas supõe do `has_prefix` do GIO: a raiz é
+    /// ancestral de tudo, uma pasta não é ancestral de si mesma (exceto a
+    /// raiz! por isso o código testa a igualdade antes) e um nome que só
+    /// começa igual ("u2" e "u") não conta.
+    #[test]
+    fn prefixo_de_pasta_no_gio() {
+        let p = |s: &str| gio::File::for_path(s);
+        assert!(p("/etc/nginx").has_prefix(&p("/")));
+        assert!(p("/home/u/Documentos").has_prefix(&p("/home/u")));
+        assert!(p("/").has_prefix(&p("/")), "exceção da raiz");
+        assert!(!p("/home/u").has_prefix(&p("/home/u")));
+        assert!(!p("/home/u2").has_prefix(&p("/home/u")));
+        assert!(!p("/home").has_prefix(&p("/home/u")));
     }
 
     #[test]
