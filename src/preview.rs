@@ -1022,6 +1022,32 @@ async fn read_text_snippet(file: &gio::File) -> Option<String> {
     Some(snippet)
 }
 
+/// Até 3 ícones dos itens, um levemente deslocado sobre o outro (`size` é o
+/// tamanho de cada ícone). Usado no painel e na janela de propriedades.
+pub(crate) fn stacked_icons(items: &[crate::item_view::Selected], size: i32) -> gtk::Overlay {
+    let (dx, dy) = (size * 3 / 14, size * 3 / 28);
+    let stack = gtk::Overlay::new();
+    let shown: Vec<_> = items.iter().take(3).collect();
+    let base = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let extra = shown.len().saturating_sub(1) as i32;
+    base.set_size_request(size + size / 7 + dx * extra, size + size / 7 + dy * extra);
+    stack.add(&base);
+    for (i, item) in shown.iter().rev().enumerate() {
+        let image = match item.info.icon() {
+            Some(icon) => gtk::Image::from_gicon(&icon, gtk::IconSize::Dialog),
+            None => gtk::Image::from_icon_name(Some("text-x-generic"), gtk::IconSize::Dialog),
+        };
+        image.set_pixel_size(size);
+        image.set_halign(gtk::Align::Start);
+        image.set_valign(gtk::Align::Start);
+        let offset = (shown.len() - 1 - i) as i32;
+        image.set_margin_start(dx * offset);
+        image.set_margin_top(dy * offset);
+        stack.add_overlay(&image);
+    }
+    stack
+}
+
 /// Painel para vários itens selecionados: ícones empilhados,
 /// quantidade e tamanho total.
 pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
@@ -1044,29 +1070,8 @@ pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
     background.pack_start(&content, false, false, 0);
     scrolled.add(&background);
 
-    // Até 3 ícones, um levemente deslocado sobre o outro.
-    let stack = gtk::Overlay::new();
+    let stack = stacked_icons(items, 112);
     stack.set_halign(gtk::Align::Center);
-    let shown: Vec<_> = items.iter().take(3).collect();
-    let base = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    base.set_size_request(
-        128 + 24 * (shown.len() as i32 - 1),
-        128 + 12 * (shown.len() as i32 - 1),
-    );
-    stack.add(&base);
-    for (i, item) in shown.iter().rev().enumerate() {
-        let image = match item.info.icon() {
-            Some(icon) => gtk::Image::from_gicon(&icon, gtk::IconSize::Dialog),
-            None => gtk::Image::from_icon_name(Some("text-x-generic"), gtk::IconSize::Dialog),
-        };
-        image.set_pixel_size(112);
-        image.set_halign(gtk::Align::Start);
-        image.set_valign(gtk::Align::Start);
-        let offset = (shown.len() - 1 - i) as i32;
-        image.set_margin_start(24 * offset);
-        image.set_margin_top(12 * offset);
-        stack.add_overlay(&image);
-    }
     content.pack_start(&stack, false, false, 0);
 
     let title = gtk::Label::new(None);

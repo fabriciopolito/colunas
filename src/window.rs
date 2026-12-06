@@ -1278,13 +1278,15 @@ impl ColunasWindow {
         self.add_action("properties", |w| {
             let Some(tab) = w.current_tab() else { return };
             let sel = tab.selection();
-            if sel.is_empty() {
-                if let Some(dir) = tab.active_dir() {
-                    properties::show(w.parent().as_ref(), &dir);
+            // Nenhum item: a pasta aberta. Um: a janela completa. Vários: uma janela só, com os totais.
+            match sel.as_slice() {
+                [] => {
+                    if let Some(dir) = tab.active_dir() {
+                        properties::show(w.parent().as_ref(), &dir);
+                    }
                 }
-            }
-            for item in sel.iter().take(10) {
-                properties::show(w.parent().as_ref(), &item.file);
+                [one] => properties::show(w.parent().as_ref(), &one.file),
+                many => properties::show_many(w.parent().as_ref(), many),
             }
         });
 

@@ -8,6 +8,7 @@ use std::sync::Arc;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib, pango};
 
+use crate::item_view::Selected;
 use crate::thumbnails;
 use crate::util;
 
@@ -182,7 +183,7 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
         if is_dir {
             open_with.set_text("—");
             size.set_text(tr!("Calculando…"));
-            compute_folder_size(file.clone(), size.clone());
+            compute_size(vec![file.clone()], 0, 0, size.clone());
         } else {
             let bytes = info.size().max(0) as u64;
             if bytes >= 1000 {
@@ -202,6 +203,140 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
             }
         }
     });
+}
+
+/// Janela única para vários itens selecionados: quantos arquivos e pastas, o tamanho
+/// total (o conteúdo das pastas é somado em segundo plano), o local e o tipo em comum.
+/// Nada aqui altera os arquivos: permissões e hashes ficam na janela de um item só.
+pub fn show_many(parent: Option<&gtk::Window>, items: &[Selected]) {
+    // Na busca, uma pasta e um arquivo de dentro dela podem estar juntos na
+    // seleção: o de dentro já entra na soma da pasta e não é contado de novo.
+    let files: Vec<gio::File> = items.iter().map(|i| i.file.clone()).collect();
+    let items: Vec<&Selected> = top_level(&files).into_iter().map(|i| &items[i]).collect();
+    if let [one] = items.as_slice() {
+        show(parent, &one.file);
+        return;
+    }
+    let n = items.len();
+
+    let window = gtk::Window::new(gtk::WindowType::Toplevel);
+    window.set_title(&trn!("Informações de {} item", "Informações de {} itens", n));
+    window.set_transient_for(parent);
+    window.set_type_hint(gdk::WindowTypeHint::Dialog);
+    window.set_default_size(380, -1);
+    window.set_resizable(false);
+    window.set_icon_name(Some("document-properties"));
+
+    let vbox = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    vbox.set_margin_top(18);
+    vbox.set_margin_bottom(18);
+    vbox.set_margin_start(18);
+    vbox.set_margin_end(18);
+
+    let header = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let owned: Vec<Selected> = items.iter().map(|&i| i.clone()).collect();
+    let icons = crate::preview::stacked_icons(&owned, 64);
+    icons.set_valign(gtk::Align::Center);
+    let name = gtk::Label::new(None);
+    name.set_xalign(0.0);
+    name.set_markup(&format!("<big><b>{}</b></big>", glib::markup_escape_text(&trn!("{} item", "{} itens", n))));
+    header.pack_start(&icons, false, false, 0);
+    header.pack_start(&name, true, true, 0);
+    vbox.pack_start(&header, false, false, 0);
+    vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
+
+    let grid = gtk::Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(6);
+    vbox.pack_start(&grid, false, false, 0);
+
+    let copy = {
+        let (name, grid) = (name.downgrade(), grid.downgrade());
+        crate::preview::copy_button(move || {
+            let mut out = name.upgrade()?.text().to_string();
+            crate::preview::push_grid_rows(&mut out, &grid.upgrade()?);
+            out.push('\n');
+            Some(out)
+        })
+    };
+    copy.set_valign(gtk::Align::Start);
+    header.pack_end(&copy, false, false, 0);
+
+    let mut row = 0;
+    let mut add = |title: &str, text: &str| {
+        let key = gtk::Label::new(Some(title));
+        key.style_context().add_class("dim-label");
+        key.set_xalign(1.0);
+        key.set_valign(gtk::Align::Start);
+        let value = gtk::Label::new(Some(text));
+        value.set_xalign(0.0);
+        value.set_line_wrap(true);
+        value.set_line_wrap_mode(pango::WrapMode::WordChar);
+        value.set_max_width_chars(34);
+        value.set_selectable(true);
+        grid.attach(&key, 0, row, 1, 1);
+        grid.attach(&value, 1, row, 1, 1);
+        row += 1;
+        value
+    };
+
+    let (dirs, files): (Vec<&Selected>, Vec<&Selected>) = items.iter().partition(|i| i.is_dir());
+    let mut contents = Vec::new();
+    if !files.is_empty() {
+        contents.push(trn!("{} arquivo", "{} arquivos", files.len()));
+    }
+    if !dirs.is_empty() {
+        contents.push(trn!("{} pasta", "{} pastas", dirs.len()));
+    }
+    add(tr!("Conteúdo"), &contents.join(", "));
+    let size = add(tr!("Tamanho"), tr!("Calculando…"));
+    let location = match common(items.iter().map(|i| i.file.parent().map(|p| p.uri()))) {
+        Some(Some(_)) => items[0].file.parent().map(|p| p.parse_name().to_string()).unwrap_or_default(),
+        Some(None) => "—".to_string(),
+        None => tr!("Vários locais").to_string(),
+    };
+    add(tr!("Local"), &location);
+    let kind = common(items.iter().map(|i| util::type_description(&i.info))).unwrap_or_else(|| tr!("Vários tipos").to_string());
+    add(tr!("Tipo"), &kind);
+
+    let close = gtk::Button::with_label(tr!("Fechar"));
+    close.set_halign(gtk::Align::End);
+    let w = window.clone();
+    close.connect_clicked(move |_| w.close());
+    vbox.pack_start(&close, false, false, 6);
+
+    window.add(&vbox);
+    window.connect_key_press_event(|w, e| {
+        if e.keyval() == gdk::keys::constants::Escape {
+            w.close();
+            return glib::Propagation::Stop;
+        }
+        glib::Propagation::Proceed
+    });
+    window.show_all();
+
+    // Arquivos já têm o tamanho na seleção; só as pastas precisam ser percorridas.
+    // Como na janela de um item, dentro das pastas as ligações simbólicas não são seguidas (sem laços).
+    let bytes: u64 = files.iter().map(|i| i.info.size().max(0) as u64).sum();
+    let dirs: Vec<gio::File> = dirs.iter().map(|i| i.file.clone()).collect();
+    compute_size(dirs, bytes, n as u64, size);
+}
+
+/// Índices dos itens que não estão dentro de outro item da lista (nem repetidos).
+fn top_level(files: &[gio::File]) -> Vec<usize> {
+    (0..files.len())
+        .filter(|&i| {
+            !files.iter().enumerate().any(|(j, other)| {
+                j != i && (files[i].has_prefix(other) || (j < i && files[i].equal(other)))
+            })
+        })
+        .collect()
+}
+
+/// O valor, se todos forem iguais; `None` se houver diferença (ou nada).
+fn common<T: PartialEq>(mut values: impl Iterator<Item = T>) -> Option<T> {
+    let first = values.next()?;
+    values.all(|v| v == first).then_some(first)
 }
 
 /// Texto copiado pelo botão do cabeçalho: nome, uma linha "Chave: valor" por
@@ -411,16 +546,22 @@ fn group_thousands(n: u64) -> String {
     crate::i18n::format_number(n)
 }
 
-/// Soma o tamanho de uma pasta numa thread, atualizando o texto aos poucos.
-fn compute_folder_size(dir: gio::File, label: gtk::Label) {
-    let bytes = Arc::new(AtomicU64::new(0));
-    let items = Arc::new(AtomicU64::new(0));
+/// Soma o conteúdo das pastas `dirs` numa thread, partindo de `start_bytes`/`start_items`
+/// (o que já se sabe sem percorrer nada), e atualiza o texto aos poucos.
+fn compute_size(dirs: Vec<gio::File>, start_bytes: u64, start_items: u64, label: gtk::Label) {
+    let bytes = Arc::new(AtomicU64::new(start_bytes));
+    let items = Arc::new(AtomicU64::new(start_items));
     let done = Arc::new(AtomicBool::new(false));
     let cancellable = gio::Cancellable::new();
     {
         let (bytes, items, done, c) = (bytes.clone(), items.clone(), done.clone(), cancellable.clone());
         std::thread::spawn(move || {
-            walk(&dir, &bytes, &items, &c);
+            for dir in &dirs {
+                if c.is_cancelled() {
+                    break;
+                }
+                walk(dir, &bytes, &items, &c);
+            }
             done.store(true, Ordering::SeqCst);
         });
     }
@@ -458,5 +599,34 @@ fn walk(dir: &gio::File, bytes: &AtomicU64, items: &AtomicU64, c: &gio::Cancella
         } else {
             bytes.fetch_add(info.size().max(0) as u64, Ordering::Relaxed);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn files(paths: &[&str]) -> Vec<gio::File> {
+        paths.iter().map(gio::File::for_path).collect()
+    }
+
+    #[test]
+    fn item_dentro_de_pasta_selecionada_nao_conta_duas_vezes() {
+        let f = files(&["/tmp/a", "/tmp/a/b.txt", "/tmp/a/sub/c.txt", "/tmp/ab.txt", "/tmp/x"]);
+        // "/tmp/ab.txt" começa com "/tmp/a" no texto, mas não está dentro de /tmp/a.
+        assert_eq!(top_level(&f), vec![0, 3, 4]);
+    }
+
+    #[test]
+    fn item_repetido_conta_uma_vez() {
+        let f = files(&["/tmp/a", "/tmp/a", "/tmp/b"]);
+        assert_eq!(top_level(&f), vec![0, 2]);
+    }
+
+    #[test]
+    fn valor_em_comum() {
+        assert_eq!(common(["Pasta", "Pasta"].into_iter()), Some("Pasta"));
+        assert_eq!(common(["Pasta", "Imagem PNG"].into_iter()), None);
+        assert_eq!(common(std::iter::empty::<&str>()), None);
     }
 }

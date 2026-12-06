@@ -3700,3 +3700,27 @@ msgstr "The file exceeds the maximum size allowed by the system"
 msgctxt "alteracoes-nao-salvas"
 msgid "Voltar"
 msgstr "Keep Editing"
+
+#: src/properties.rs
+msgid "Informações de {} item"
+msgid_plural "Informações de {} itens"
+msgstr[0] "{} Item Properties"
+msgstr[1] "{} Items Properties"
+
+#: src/properties.rs
+msgid "{} arquivo"
+msgid_plural "{} arquivos"
+msgstr[0] "{} file"
+msgstr[1] "{} files"
+
+#: src/properties.rs
+msgid "Conteúdo"
+msgstr "Contents"
+
+#: src/properties.rs
+msgid "Vários locais"
+msgstr "Multiple locations"
+
+#: src/properties.rs
+msgid "Vários tipos"
+msgstr "Multiple types"
