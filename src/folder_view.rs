@@ -1057,13 +1057,17 @@ impl FolderView {
             return;
         };
         let weak = self.me.clone();
+        let virtual_dir = crate::listing::refresh_on_change(dir);
         monitor.connect_changed(move |_, _, _, event| {
             use gio::FileMonitorEvent as E;
-            if !matches!(
-                event,
-                E::Created | E::Deleted | E::MovedIn | E::MovedOut | E::Renamed | E::Moved
-                    | E::ChangesDoneHint | E::AttributeChanged
-            ) {
+            let mounted_or_unmounted = virtual_dir && event == E::Changed;
+            if !mounted_or_unmounted
+                && !matches!(
+                    event,
+                    E::Created | E::Deleted | E::MovedIn | E::MovedOut | E::Renamed | E::Moved
+                        | E::ChangesDoneHint | E::AttributeChanged
+                )
+            {
                 return;
             }
             let Some(this) = weak.upgrade() else { return };

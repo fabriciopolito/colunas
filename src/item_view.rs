@@ -259,6 +259,22 @@ pub fn popup_context_menu(
         }
         menu.append_section(None, &section);
 
+        // Discos de computer:///: montar, desmontar, ejetar (o que o disco permitir).
+        if let [one] = selection {
+            use crate::mountable::{can as disk_can, DiskAction};
+            let section = gio::Menu::new();
+            if can(Op::Mount) && disk_can(&one.info, DiskAction::Mount) {
+                section.append_item(&item(tr!("Montar"), "win.mount", None, "drive-harddisk-symbolic"));
+            }
+            if can(Op::Unmount) && disk_can(&one.info, DiskAction::Unmount) {
+                section.append_item(&item(tr!("Desmontar"), "win.unmount", None, "media-eject-symbolic"));
+            }
+            if can(Op::Eject) && disk_can(&one.info, DiskAction::Eject) {
+                section.append_item(&item(tr!("Ejetar"), "win.eject", None, "media-eject-symbolic"));
+            }
+            menu.append_section(None, &section);
+        }
+
         let section = gio::Menu::new();
         let rename_label = if selection.len() > 1 {
             tr!("Renomear {} itens…", selection.len())

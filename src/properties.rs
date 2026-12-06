@@ -205,6 +205,149 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     });
 }
 
+/// Propriedades de um disco, volume ou atalho de computer:/// (não é um
+/// arquivo): dispositivo, onde está montado, sistema de arquivos e espaço.
+/// Só lê; nada aqui altera o disco.
+pub fn show_disk(parent: Option<&gtk::Window>, item: &Selected) {
+    let name_text = item.info.display_name().to_string();
+    let window = gtk::Window::new(gtk::WindowType::Toplevel);
+    window.set_title(&tr!("Informações de “{}”", name_text));
+    window.set_transient_for(parent);
+    window.set_type_hint(gdk::WindowTypeHint::Dialog);
+    window.set_default_size(380, -1);
+    window.set_resizable(false);
+    window.set_icon_name(Some("document-properties"));
+
+    let vbox = gtk::Box::new(gtk::Orientation::Vertical, 10);
+    vbox.set_margin_top(18);
+    vbox.set_margin_bottom(18);
+    vbox.set_margin_start(18);
+    vbox.set_margin_end(18);
+
+    let header = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let image = match item.info.icon() {
+        Some(icon) => gtk::Image::from_gicon(&icon, gtk::IconSize::Dialog),
+        None => gtk::Image::from_icon_name(Some("drive-harddisk"), gtk::IconSize::Dialog),
+    };
+    image.set_pixel_size(64);
+    let name = gtk::Label::new(None);
+    name.set_markup(&format!("<big><b>{}</b></big>", glib::markup_escape_text(&name_text)));
+    name.set_xalign(0.0);
+    name.set_line_wrap(true);
+    name.set_selectable(true);
+    name.set_max_width_chars(30);
+    header.pack_start(&image, false, false, 0);
+    header.pack_start(&name, true, true, 0);
+    vbox.pack_start(&header, false, false, 0);
+    vbox.pack_start(&gtk::Separator::new(gtk::Orientation::Horizontal), false, false, 0);
+
+    let grid = gtk::Grid::new();
+    grid.set_column_spacing(12);
+    grid.set_row_spacing(6);
+    vbox.pack_start(&grid, false, false, 0);
+    let mut row = 0;
+    let mut add = |title: &str| {
+        let key = gtk::Label::new(Some(title));
+        key.style_context().add_class("dim-label");
+        key.set_xalign(1.0);
+        key.set_valign(gtk::Align::Start);
+        let value = gtk::Label::new(Some("—"));
+        value.set_xalign(0.0);
+        value.set_line_wrap(true);
+        value.set_line_wrap_mode(pango::WrapMode::WordChar);
+        value.set_max_width_chars(34);
+        value.set_selectable(true);
+        grid.attach(&key, 0, row, 1, 1);
+        grid.attach(&value, 1, row, 1, 1);
+        row += 1;
+        value
+    };
+    let kind = add(tr!("Tipo"));
+    let device = add(tr!("Dispositivo"));
+    let mounted_at = add(tr!("Montado em"));
+    let fs_type = add(tr!("Sistema de arquivos"));
+    let capacity = add(tr!("Capacidade"));
+    let used = add(tr!("Usado"));
+    let free = add(tr!("Livre"));
+    let read_only = add(tr!("Somente leitura"));
+
+    let close = gtk::Button::with_label(tr!("Fechar"));
+    close.set_halign(gtk::Align::End);
+    let w = window.clone();
+    close.connect_clicked(move |_| w.close());
+    vbox.pack_start(&close, false, false, 6);
+    window.add(&vbox);
+    window.connect_key_press_event(|w, e| {
+        if e.keyval() == gdk::keys::constants::Escape {
+            w.close();
+            return glib::Propagation::Stop;
+        }
+        glib::Propagation::Proceed
+    });
+    window.show_all();
+
+    let uri = item.file.uri().to_string();
+    kind.set_text(if uri.ends_with(".drive") {
+        tr!("Disco")
+    } else if uri.ends_with(".volume") {
+        tr!("Volume")
+    } else {
+        tr!("Local")
+    });
+    if let Some(dev) = item.info.attribute_string("mountable::unix-device-file") {
+        device.set_text(&dev);
+    }
+    let file = item.file.clone();
+    glib::MainContext::default().spawn_local(async move {
+        // O dispositivo pode não ter vindo na listagem: relê.
+        if let Ok(info) = file
+            .query_info_future("mountable::unix-device-file", gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT)
+            .await
+        {
+            if let Some(dev) = info.attribute_string("mountable::unix-device-file") {
+                device.set_text(&dev);
+            }
+        }
+        let Some(place) = crate::mountable::mounted_location(&file).await else {
+            mounted_at.set_text(tr!("Não montado"));
+            return;
+        };
+        mounted_at.set_text(&place.parse_name());
+        let Ok(fs) = place
+            .query_filesystem_info_future("filesystem::*", glib::Priority::DEFAULT)
+            .await
+        else {
+            return;
+        };
+        if let Some(t) = fs.attribute_string("filesystem::type") {
+            fs_type.set_text(&t);
+        }
+        let total = fs.has_attribute("filesystem::size").then(|| fs.attribute_uint64("filesystem::size"));
+        let available = fs.has_attribute("filesystem::free").then(|| fs.attribute_uint64("filesystem::free"));
+        let used_bytes = if fs.has_attribute("filesystem::used") {
+            Some(fs.attribute_uint64("filesystem::used"))
+        } else {
+            total.zip(available).map(|(t, f)| t.saturating_sub(f))
+        };
+        let percent = |part: u64| match total {
+            Some(t) if t > 0 => format!("{} ({}%)", util::format_size(part), part * 100 / t),
+            _ => util::format_size(part),
+        };
+        if let Some(t) = total.filter(|t| *t > 0) {
+            capacity.set_text(&util::format_size(t));
+        }
+        if let Some(u) = used_bytes {
+            used.set_text(&percent(u));
+        }
+        if let Some(f) = available {
+            free.set_text(&percent(f));
+        }
+        if fs.has_attribute("filesystem::readonly") {
+            read_only.set_text(if fs.boolean("filesystem::readonly") { tr!("Sim") } else { tr!("Não") });
+        }
+    });
+}
+
 /// Janela única para vários itens selecionados: quantos arquivos e pastas, o tamanho
 /// total (o conteúdo das pastas é somado em segundo plano), o local e o tipo em comum.
 /// Nada aqui altera os arquivos: permissões e hashes ficam na janela de um item só.

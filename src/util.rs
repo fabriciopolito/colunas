@@ -10,7 +10,8 @@ use gtk::{gio, glib};
 pub const LIST_ATTRS: &str = "standard::name,standard::display-name,standard::type,\
 standard::icon,standard::is-hidden,standard::is-backup,standard::is-symlink,standard::size,\
 standard::fast-content-type,standard::target-uri,time::modified,\
-xattr::xdg.origin.url,xattr::xdg.tags";
+xattr::xdg.origin.url,xattr::xdg.tags,\
+mountable::can-mount,mountable::can-unmount,mountable::can-eject";
 
 /// Ícone de um item nas visualizações: o do tema e, se o item for um atalho
 /// que funciona, com a seta de atalho no canto (`emblem-symbolic-link`,

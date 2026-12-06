@@ -3784,3 +3784,67 @@ msgstr "This item is inside a folder that was moved to the Trash. Restore or del
 #: src/mountable.rs
 msgid "Este item não tem um local que o Colunas possa abrir."
 msgstr "This item has no location that Colunas can open."
+
+#: src/item_view.rs
+msgid "Montar"
+msgstr "Mount"
+
+#: src/item_view.rs
+msgid "Desmontar"
+msgstr "Unmount"
+
+#: src/mountable.rs
+msgid "Este disco não pode ser ejetado."
+msgstr "This disk cannot be ejected."
+
+#: src/mountable.rs
+msgid "Não foi possível desmontar “{}”"
+msgstr "Could not unmount “{}”"
+
+#: src/mountable.rs
+msgid "O disco já está montado ou não pode ser montado por aqui."
+msgstr "The disk is already mounted or cannot be mounted from here."
+
+#: src/mountable.rs
+msgid "O disco não está montado ou não pode ser desmontado por aqui."
+msgstr "The disk is not mounted or cannot be unmounted from here."
+
+#: src/properties.rs
+msgid "Capacidade"
+msgstr "Capacity"
+
+#: src/properties.rs
+msgid "Disco"
+msgstr "Disk"
+
+#: src/properties.rs
+msgid "Dispositivo"
+msgstr "Device"
+
+#: src/properties.rs
+msgid "Livre"
+msgstr "Free"
+
+#: src/properties.rs
+msgid "Montado em"
+msgstr "Mounted at"
+
+#: src/properties.rs
+msgid "Não montado"
+msgstr "Not mounted"
+
+#: src/properties.rs
+msgid "Não"
+msgstr "No"
+
+#: src/properties.rs
+msgid "Sim"
+msgstr "Yes"
+
+#: src/properties.rs
+msgid "Somente leitura"
+msgstr "Read-only"
+
+#: src/properties.rs
+msgid "Usado"
+msgstr "Used"

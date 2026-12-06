@@ -1202,9 +1202,10 @@ impl ColumnView {
         };
         let weak = self.me.clone();
         let weak_col = Rc::downgrade(col);
+        let virtual_dir = listing::refresh_on_change(&col.dir);
         monitor.connect_changed(move |_, file, _, event| {
             use gio::FileMonitorEvent as E;
-            if event == E::AttributeChanged {
+            if event == E::AttributeChanged && !virtual_dir {
                 // Etiquetas mudadas (aqui ou em outro programa): atualiza só
                 // aquela linha, sem ler a pasta de novo.
                 if let Some(col) = weak_col.upgrade() {
@@ -1212,10 +1213,13 @@ impl ColumnView {
                 }
                 return;
             }
-            if !matches!(
-                event,
-                E::Created | E::Deleted | E::MovedIn | E::MovedOut | E::Renamed | E::Moved
-            ) {
+            let mounted_or_unmounted = virtual_dir && matches!(event, E::Changed | E::AttributeChanged);
+            if !mounted_or_unmounted
+                && !matches!(
+                    event,
+                    E::Created | E::Deleted | E::MovedIn | E::MovedOut | E::Renamed | E::Moved
+                )
+            {
                 return;
             }
             let (Some(this), Some(col)) = (weak.upgrade(), weak_col.upgrade()) else { return };

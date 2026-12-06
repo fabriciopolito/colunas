@@ -1221,6 +1221,20 @@ impl ColunasWindow {
 
         // ---- Operações de arquivo ----
         self.add_gated("open", Op::Open, |w| w.open_selection());
+        // Montar, desmontar e ejetar discos (computer:///). Cada item é
+        // conferido de novo na hora (o estado pode ter mudado).
+        for (name, op, action) in [
+            ("mount", Op::Mount, crate::mountable::DiskAction::Mount),
+            ("unmount", Op::Unmount, crate::mountable::DiskAction::Unmount),
+            ("eject", Op::Eject, crate::mountable::DiskAction::Eject),
+        ] {
+            self.add_gated(name, op, move |w| {
+                let Some(tab) = w.current_tab() else { return };
+                for item in tab.selection().iter().filter(|s| crate::mountable::is_virtual(&s.info)) {
+                    crate::mountable::run(action, item, &w.window);
+                }
+            });
+        }
         self.add_gated("rename", Op::Rename, |w| {
             let Some(tab) = w.current_tab() else { return };
             let sel = tab.selection();
@@ -1347,6 +1361,9 @@ impl ColunasWindow {
                     if let Some(dir) = tab.active_dir() {
                         properties::show(w.parent().as_ref(), &dir);
                     }
+                }
+                [one] if crate::mountable::is_virtual(&one.info) => {
+                    properties::show_disk(w.parent().as_ref(), one)
                 }
                 [one] => properties::show(w.parent().as_ref(), &one.file),
                 many => properties::show_many(w.parent().as_ref(), many),

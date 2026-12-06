@@ -90,6 +90,10 @@ pub enum Op {
     Paste,
     NewFolder,
     NewFile,
+    /// Montar, desmontar e ejetar um disco ou volume (só itens de computer:///).
+    Mount,
+    Unmount,
+    Eject,
 }
 
 /// Esquemas de servidores e aparelhos (o GVfs cuida da conexão).
@@ -147,6 +151,10 @@ pub fn item_allows(class: Class, op: Op) -> bool {
     use Op::*;
     // Só ler: valem para quase tudo.
     let read_only = matches!(op, Open | OpenWith | Copy | CopyPath | Properties | Compare);
+    // Montar, desmontar e ejetar: só discos e volumes.
+    if matches!(op, Mount | Unmount | Eject) {
+        return class == Class::Virtual;
+    }
     match class {
         Class::Local => op != Restore,
         Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link),
@@ -457,7 +465,7 @@ mod tests {
         Op::Open, Op::OpenWith, Op::Copy, Op::CopyPath, Op::Properties, Op::Shelf, Op::Compare,
         Op::Cut, Op::Rename, Op::Trash, Op::Delete, Op::Restore, Op::Duplicate, Op::Compress,
         Op::Extract, Op::Tags, Op::Hide, Op::OpenTerminal, Op::NewInside, Op::MoveToNewFolder,
-        Op::Link, Op::Paste, Op::NewFolder, Op::NewFile,
+        Op::Link, Op::Paste, Op::NewFolder, Op::NewFile, Op::Mount, Op::Unmount, Op::Eject,
     ];
 
     /// Operações que apagam, movem ou mudam o nome de um item.
@@ -555,7 +563,16 @@ mod tests {
         assert_eq!(allowed(Class::Recent), vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare]);
         assert_eq!(allowed(Class::TrashItem), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare, Delete, Restore]);
         assert_eq!(allowed(Class::TrashInner), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare]);
-        assert_eq!(allowed(Class::Virtual), vec![Open, CopyPath, Properties]);
+        assert_eq!(allowed(Class::Virtual), vec![Open, CopyPath, Properties, Mount, Unmount, Eject]);
+        // Montar/desmontar/ejetar não valem para arquivos e pastas.
+        for class in [
+            Class::Local, Class::Protected, Class::Remote, Class::TrashItem, Class::TrashInner,
+            Class::Recent, Class::Admin, Class::Unknown,
+        ] {
+            for op in [Mount, Unmount, Eject] {
+                assert!(!item_allows(class, op), "{class:?} {op:?}");
+            }
+        }
         assert_eq!(allowed(Class::Admin), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare]);
         assert_eq!(allowed(Class::Unknown), vec![Open, OpenWith, Copy, CopyPath, Properties]);
         assert_eq!(

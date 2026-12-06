@@ -118,6 +118,12 @@ pub fn child_file(dir: &gio::File, info: &gio::FileInfo) -> gio::File {
     dir.child(info.name())
 }
 
+/// Pasta virtual do GVfs (computer:///, network:///): montar e desmontar
+/// um disco chega como "mudou" (`Changed`), e a lista precisa ser relida.
+pub fn refresh_on_change(dir: &gio::File) -> bool {
+    matches!(dir.uri_scheme().as_deref(), Some("computer" | "network"))
+}
+
 /// É "Recentes"?
 pub fn is_recent(dir: &gio::File) -> bool {
     dir.uri_scheme().as_deref() == Some("recent")

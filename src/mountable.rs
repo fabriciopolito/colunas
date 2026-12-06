@@ -86,7 +86,8 @@ fn failure(err: glib::Error) -> Failure {
     }
 }
 
-const ATTRS: &str = "standard::type,standard::target-uri,mountable::can-mount,mountable::unix-device-file";
+const ATTRS: &str = "standard::type,standard::target-uri,mountable::can-mount,mountable::can-unmount,\
+mountable::can-eject,mountable::unix-device-file";
 
 async fn query(file: &gio::File) -> Result<gio::FileInfo, Failure> {
     file.query_info_future(ATTRS, gio::FileQueryInfoFlags::NONE, glib::Priority::DEFAULT)
@@ -127,6 +128,89 @@ async fn resolve(file: &gio::File, widget: &gtk::Widget) -> Result<gio::File, Fa
     Err(Failure::Error(
         tr!("Este item não tem um local que o Colunas possa abrir.").to_string(),
     ))
+}
+
+/// Montar, desmontar ou ejetar um disco de computer:///.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DiskAction {
+    Mount,
+    Unmount,
+    Eject,
+}
+
+impl DiskAction {
+    fn attribute(self) -> &'static str {
+        match self {
+            DiskAction::Mount => "mountable::can-mount",
+            DiskAction::Unmount => "mountable::can-unmount",
+            DiskAction::Eject => "mountable::can-eject",
+        }
+    }
+}
+
+/// O item permite esta ação agora (pelo que a listagem informou)?
+pub fn can(info: &gio::FileInfo, action: DiskAction) -> bool {
+    is_virtual(info) && info.boolean(action.attribute())
+}
+
+/// Monta, desmonta ou ejeta. Relê o estado do item antes (pode ter mudado
+/// desde que a lista foi lida). Nunca força: um disco em uso não é
+/// desmontado, e o GTK mostra quem o está usando.
+pub fn run(action: DiskAction, item: &Selected, widget: &impl IsA<gtk::Widget>) {
+    let uri = item.file.uri().to_string();
+    if !OPENING.with(|o| o.borrow_mut().insert(uri.clone())) {
+        return;
+    }
+    let widget: gtk::Widget = widget.as_ref().clone();
+    let file = item.file.clone();
+    let name = item.info.display_name().to_string();
+    glib::MainContext::default().spawn_local(async move {
+        let result = run_now(action, &file, &widget).await;
+        OPENING.with(|o| o.borrow_mut().remove(&uri));
+        let title = match action {
+            DiskAction::Mount => tr!("Não foi possível montar “{}”", name),
+            DiskAction::Unmount => tr!("Não foi possível desmontar “{}”", name),
+            DiskAction::Eject => tr!("Não foi possível ejetar “{}”", name),
+        };
+        if let Err(Failure::Error(message)) = result {
+            util::show_error(parent(&widget).as_ref(), &title, &message);
+        }
+    });
+}
+
+async fn run_now(action: DiskAction, file: &gio::File, widget: &gtk::Widget) -> Result<(), Failure> {
+    let info = query(file).await?;
+    if !is_virtual(&info) || !info.boolean(action.attribute()) {
+        return Err(Failure::Error(
+            match action {
+                DiskAction::Mount => tr!("O disco já está montado ou não pode ser montado por aqui."),
+                DiskAction::Unmount => tr!("O disco não está montado ou não pode ser desmontado por aqui."),
+                DiskAction::Eject => tr!("Este disco não pode ser ejetado."),
+            }
+            .to_string(),
+        ));
+    }
+    let op = mount_operation(widget);
+    let flags = gio::MountUnmountFlags::NONE;
+    match action {
+        DiskAction::Mount => file
+            .mount_mountable_future(gio::MountMountFlags::NONE, Some(&op))
+            .await
+            .map(|_| ()),
+        DiskAction::Unmount => file.unmount_mountable_with_operation_future(flags, Some(&op)).await,
+        DiskAction::Eject => file.eject_mountable_with_operation_future(flags, Some(&op)).await,
+    }
+    .map_err(failure)
+}
+
+/// Onde o disco está montado agora (para as Propriedades), se estiver.
+pub async fn mounted_location(file: &gio::File) -> Option<gio::File> {
+    let info = query(file).await.ok()?;
+    if let Some(target) = target_of(&info) {
+        return Some(target);
+    }
+    let device = info.attribute_string("mountable::unix-device-file")?;
+    mounted_partition(&device, &location::current_mounts()).map(gio::File::for_path)
 }
 
 /// Um endereço onde dá para entrar (e não o próprio item de novo).
@@ -190,6 +274,37 @@ mod tests {
         for kind in [gio::FileType::Regular, gio::FileType::Directory, gio::FileType::SymbolicLink, gio::FileType::Unknown] {
             assert!(!is_virtual_type(kind), "{kind:?}");
         }
+    }
+
+    #[test]
+    fn menu_do_disco_segue_o_que_ele_permite() {
+        let info = |kind: gio::FileType, mount: bool, unmount: bool, eject: bool| {
+            let i = gio::FileInfo::new();
+            i.set_file_type(kind);
+            i.set_attribute_boolean("mountable::can-mount", mount);
+            i.set_attribute_boolean("mountable::can-unmount", unmount);
+            i.set_attribute_boolean("mountable::can-eject", eject);
+            i
+        };
+        use DiskAction::*;
+        // Disco montado (PNY/ST500): só desmontar.
+        let mounted = info(gio::FileType::Mountable, false, true, false);
+        assert!(!can(&mounted, Mount) && can(&mounted, Unmount) && !can(&mounted, Eject));
+        // Pendrive desmontado: montar e ejetar.
+        let pen = info(gio::FileType::Mountable, true, false, true);
+        assert!(can(&pen, Mount) && !can(&pen, Unmount) && can(&pen, Eject));
+        // Disco do sistema (KINGSTON) e "Sistema de arquivos": nada de desmontar.
+        let system = info(gio::FileType::Mountable, true, false, false);
+        assert!(!can(&system, Unmount) && !can(&system, Eject));
+        let root_link = info(gio::FileType::Mountable, false, false, false);
+        assert!(!can(&root_link, Mount) && !can(&root_link, Unmount) && !can(&root_link, Eject));
+        // Sem os atributos (lista antiga): nada.
+        let empty = gio::FileInfo::new();
+        empty.set_file_type(gio::FileType::Mountable);
+        assert!(!can(&empty, Mount) && !can(&empty, Unmount));
+        // Um arquivo comum nunca, mesmo com atributos estranhos.
+        let file = info(gio::FileType::Regular, true, true, true);
+        assert!(!can(&file, Mount) && !can(&file, Unmount) && !can(&file, Eject));
     }
 
     #[test]
