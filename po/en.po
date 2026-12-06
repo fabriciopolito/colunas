@@ -3848,3 +3848,19 @@ msgstr "Read-only"
 #: src/properties.rs
 msgid "Usado"
 msgstr "Used"
+
+#: src/listing.rs
+msgid "A lista de recentes não está disponível."
+msgstr "The recent files list is not available."
+
+#: src/window.rs
+msgid "Não foi possível remover da lista de recentes"
+msgstr "Could not remove from recent files"
+
+#: src/item_view.rs
+msgid "Abrir local do item"
+msgstr "Open Item Location"
+
+#: src/item_view.rs
+msgid "Remover da lista de recentes"
+msgstr "Remove from Recent Files"

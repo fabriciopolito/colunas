@@ -94,6 +94,10 @@ pub enum Op {
     Mount,
     Unmount,
     Eject,
+    /// "Remover da lista de recentes": tira o item da lista, nunca o arquivo.
+    ForgetRecent,
+    /// "Abrir local do item": a pasta onde o arquivo verdadeiro está.
+    RevealLocation,
 }
 
 /// Esquemas de servidores e aparelhos (o GVfs cuida da conexão).
@@ -154,6 +158,10 @@ pub fn item_allows(class: Class, op: Op) -> bool {
     // Montar, desmontar e ejetar: só discos e volumes.
     if matches!(op, Mount | Unmount | Eject) {
         return class == Class::Virtual;
+    }
+    // Remover da lista e abrir o local: só itens de Recentes.
+    if matches!(op, ForgetRecent | RevealLocation) {
+        return class == Class::Recent;
     }
     match class {
         Class::Local => op != Restore,
@@ -466,6 +474,7 @@ mod tests {
         Op::Cut, Op::Rename, Op::Trash, Op::Delete, Op::Restore, Op::Duplicate, Op::Compress,
         Op::Extract, Op::Tags, Op::Hide, Op::OpenTerminal, Op::NewInside, Op::MoveToNewFolder,
         Op::Link, Op::Paste, Op::NewFolder, Op::NewFile, Op::Mount, Op::Unmount, Op::Eject,
+        Op::ForgetRecent, Op::RevealLocation,
     ];
 
     /// Operações que apagam, movem ou mudam o nome de um item.
@@ -560,7 +569,18 @@ mod tests {
     #[test]
     fn operacoes_de_cada_tipo() {
         use Op::*;
-        assert_eq!(allowed(Class::Recent), vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare]);
+        assert_eq!(
+            allowed(Class::Recent),
+            vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare, ForgetRecent, RevealLocation]
+        );
+        for class in [
+            Class::Local, Class::Protected, Class::Remote, Class::TrashItem, Class::TrashInner,
+            Class::Virtual, Class::Admin, Class::Unknown,
+        ] {
+            for op in [ForgetRecent, RevealLocation] {
+                assert!(!item_allows(class, op), "{class:?} {op:?}");
+            }
+        }
         assert_eq!(allowed(Class::TrashItem), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare, Delete, Restore]);
         assert_eq!(allowed(Class::TrashInner), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare]);
         assert_eq!(allowed(Class::Virtual), vec![Open, CopyPath, Properties, Mount, Unmount, Eject]);

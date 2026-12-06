@@ -1221,6 +1221,22 @@ impl ColunasWindow {
 
         // ---- Operações de arquivo ----
         self.add_gated("open", Op::Open, |w| w.open_selection());
+        // Recentes: tirar da lista (o arquivo fica onde está) e abrir a
+        // pasta onde o arquivo verdadeiro está.
+        self.add_gated("forget-recent", Op::ForgetRecent, |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let errors = crate::listing::forget_recent(&tab.selection());
+            if let Some(first) = errors.first() {
+                util::show_error(w.parent().as_ref(), tr!("Não foi possível remover da lista de recentes"), first);
+            }
+        });
+        self.add_gated("open-item-location", Op::RevealLocation, |w| {
+            let Some(tab) = w.current_tab() else { return };
+            let Some(item) = tab.selection().into_iter().next() else { return };
+            let Some(parent) = item.file.parent() else { return };
+            tab.reveal_to(parent, Some(util::file_name(&item.file)), true);
+            tab.focus();
+        });
         // Montar, desmontar e ejetar discos (computer:///). Cada item é
         // conferido de novo na hora (o estado pode ter mudado).
         for (name, op, action) in [

@@ -124,6 +124,31 @@ pub fn refresh_on_change(dir: &gio::File) -> bool {
     matches!(dir.uri_scheme().as_deref(), Some("computer" | "network"))
 }
 
+/// Endereços a tirar da lista de recentes: o do arquivo verdadeiro de cada
+/// item listado em Recentes (é assim que a lista guarda cada um). Itens de
+/// outros lugares, ou sem arquivo verdadeiro conhecido, não entram.
+pub fn recent_uris_to_forget(items: &[crate::item_view::Selected]) -> Vec<String> {
+    items
+        .iter()
+        .filter(|s| s.listed.uri_scheme().as_deref() == Some("recent"))
+        .filter(|s| !matches!(s.file.uri_scheme().as_deref(), Some("recent") | None))
+        .map(|s| s.file.uri().to_string())
+        .collect()
+}
+
+/// Tira os itens da lista de recentes do sistema. Só mexe na lista
+/// (recently-used.xbel); o arquivo verdadeiro não é tocado. Devolve os
+/// erros, um por item que não pôde sair.
+pub fn forget_recent(items: &[crate::item_view::Selected]) -> Vec<String> {
+    let Some(manager) = gtk::RecentManager::default() else {
+        return vec![tr!("A lista de recentes não está disponível.").to_string()];
+    };
+    recent_uris_to_forget(items)
+        .into_iter()
+        .filter_map(|uri| manager.remove_item(&uri).err().map(|e| e.message().to_string()))
+        .collect()
+}
+
 /// É "Recentes"?
 pub fn is_recent(dir: &gio::File) -> bool {
     dir.uri_scheme().as_deref() == Some("recent")
@@ -157,4 +182,36 @@ pub fn folder_size(dir: &gio::File, cancel: &std::sync::atomic::AtomicBool) -> (
         }
     }
     (bytes, items)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::item_view::Selected;
+
+    fn recent_item(target: &str) -> Selected {
+        let info = gio::FileInfo::new();
+        info.set_name("abc123");
+        info.set_attribute_string("standard::target-uri", target);
+        Selected::in_dir(&gio::File::for_uri("recent:///"), info)
+    }
+
+    #[test]
+    fn remover_de_recentes_so_tira_da_lista() {
+        let item = recent_item("file:///home/u/Documentos/nota.txt");
+        // O item aponta para o arquivo verdadeiro, mas veio da lista.
+        assert_eq!(item.file.uri(), "file:///home/u/Documentos/nota.txt");
+        assert_eq!(item.listed.uri_scheme().as_deref(), Some("recent"));
+        assert_eq!(recent_uris_to_forget(&[item]), vec!["file:///home/u/Documentos/nota.txt".to_string()]);
+
+        // Arquivo comum (fora de Recentes): nada sai da lista.
+        let local = Selected::new(gio::File::for_path("/home/u/nota.txt"), gio::FileInfo::new());
+        assert!(recent_uris_to_forget(&[local]).is_empty());
+
+        // Item de Recentes sem arquivo verdadeiro conhecido: não entra.
+        let info = gio::FileInfo::new();
+        info.set_name("abc123");
+        let orphan = Selected::in_dir(&gio::File::for_uri("recent:///"), info);
+        assert!(recent_uris_to_forget(&[orphan]).is_empty());
+    }
 }

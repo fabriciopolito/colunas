@@ -259,6 +259,16 @@ pub fn popup_context_menu(
         }
         menu.append_section(None, &section);
 
+        // Recentes: abrir a pasta do arquivo e tirar da lista.
+        let section = gio::Menu::new();
+        if selection.len() == 1 && can(Op::RevealLocation) {
+            section.append_item(&item(tr!("Abrir local do item"), "win.open-item-location", None, "folder-open-symbolic"));
+        }
+        if can(Op::ForgetRecent) {
+            section.append_item(&item(tr!("Remover da lista de recentes"), "win.forget-recent", None, "list-remove-symbolic"));
+        }
+        menu.append_section(None, &section);
+
         // Discos de computer:///: montar, desmontar, ejetar (o que o disco permitir).
         if let [one] = selection {
             use crate::mountable::{can as disk_can, DiskAction};
