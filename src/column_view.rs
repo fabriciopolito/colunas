@@ -168,7 +168,7 @@ impl Column {
     fn selected_items(&self) -> Vec<Selected> {
         self.selected()
             .into_iter()
-            .map(|(info, _)| Selected { file: listing::child_file(&self.dir, &info), info })
+            .map(|(info, _)| Selected::in_dir(&self.dir, info))
             .collect()
     }
 

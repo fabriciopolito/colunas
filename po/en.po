@@ -3724,3 +3724,51 @@ msgstr "Multiple locations"
 #: src/properties.rs
 msgid "Vários tipos"
 msgstr "Multiple types"
+
+#: src/location.rs
+msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para mudar o arquivo, abra a pasta onde ele está."
+msgstr "In Recent, each item is only a reference to the real file. To change the file, open the folder where it is."
+
+#: src/location.rs
+msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
+msgstr "In the Trash, items can only be restored or deleted permanently."
+
+#: src/location.rs
+msgid "Este item representa um disco ou um local da rede, não um arquivo."
+msgstr "This item represents a disk or a network location, not a file."
+
+#: src/location.rs
+msgid "Por segurança, o Colunas não move, não renomeia e não exclui a raiz do sistema, as pastas principais do sistema, a sua pasta pessoal nem discos montados."
+msgstr "For safety, Colunas does not move, rename or delete the system root, the main system folders, your home folder or mounted disks."
+
+#: src/location.rs
+msgid "Em admin:// o Colunas só permite abrir e copiar. Para mudar arquivos do sistema, use a pasta normal: o Colunas pede a senha quando precisa."
+msgstr "In admin:// Colunas only allows opening and copying. To change system files, use the regular folder: Colunas asks for the password when needed."
+
+#: src/location.rs
+msgid "Este local não aceita esta operação."
+msgstr "This location does not support this operation."
+
+#: src/location.rs
+msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
+msgstr "Colunas does not know this kind of location and, for safety, does not change anything in it."
+
+#: src/location.rs
+msgid "Não é possível criar nem colar itens neste local."
+msgstr "Items cannot be created or pasted in this location."
+
+#: src/window.rs
+msgid "Esta operação não está disponível aqui"
+msgstr "This operation is not available here"
+
+#: src/file_ops.rs
+msgid "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, substituídos nem excluídos."
+msgstr "“{}”: for safety, the system root, the main system folders, the home folder and mounted disks are not moved, replaced or deleted."
+
+#: src/admin.rs
+msgid "Operação recusada por segurança"
+msgstr "Operation refused for safety"
+
+#: src/admin.rs
+msgid "A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n{}"
+msgstr "The system root, the main system folders, the home folder and mounted disks are not moved, renamed, replaced or deleted, not even as administrator:\n{}"

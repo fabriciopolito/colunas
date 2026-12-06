@@ -112,6 +112,24 @@ pub fn is_denied(err: &glib::Error) -> bool {
 /// Pergunta se quer fazer como administrador e, se sim, faz (pela fila de
 /// operações, com a senha pedida pelo sistema).
 pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops: Vec<AdminOp>) {
+    // Trava final: como administrador, nunca apagar, mover, renomear ou
+    // substituir a raiz, as pastas principais do sistema, a pasta pessoal
+    // ou um disco montado.
+    let mounts = crate::location::current_mounts();
+    let (ops, refused): (Vec<AdminOp>, Vec<AdminOp>) =
+        ops.into_iter().partition(|op| !touches_protected(op, &|p| is_protected(p, &mounts)));
+    if !refused.is_empty() {
+        let names: Vec<String> = refused.iter().map(|op| op.a.display().to_string()).collect();
+        util::show_error(
+            parent.as_ref(),
+            tr!("Operação recusada por segurança"),
+            &tr!(
+                "A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados \
+                 não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n{}",
+                names.join("\n")
+            ),
+        );
+    }
     if ops.is_empty() {
         return;
     }
@@ -186,6 +204,20 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
         }
     });
     dialog.show();
+}
+
+fn is_protected(path: &std::path::Path, mounts: &[crate::location::MountPoint]) -> bool {
+    crate::location::is_protected_file(&gio::File::for_path(path), mounts)
+}
+
+/// A operação tira do lugar (apaga, move, renomeia) ou substitui um item
+/// protegido? `rm`, `mv`, `mvf` e `rename` levam a origem (`a`); `cpf`,
+/// `mvf` e `lnf` substituem o destino (`b`). Copiar, criar atalho e criar
+/// pasta ou arquivo novo não tiram nada do lugar.
+fn touches_protected(op: &AdminOp, protected: &dyn Fn(&std::path::Path) -> bool) -> bool {
+    let source = matches!(op.op, "rm" | "mv" | "mvf" | "rename") && protected(&op.a);
+    let target = matches!(op.op, "cpf" | "mvf" | "lnf") && protected(&op.b);
+    source || target
 }
 
 fn run(parent: Option<gtk::Window>, kind: oplog::Kind, ops: Vec<AdminOp>) {
@@ -286,6 +318,34 @@ fn parse_ok(stdout: &str) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
+    /// Como administrador, nada que apague, mova ou substitua um item
+    /// protegido; copiar dele ou criar ao lado continua valendo.
+    #[test]
+    fn administrador_nao_mexe_em_itens_protegidos() {
+        use std::path::{Path, PathBuf};
+        let protected = |p: &Path| p == Path::new("/usr") || p == Path::new("/media/u/PEN");
+        let op = |o: &'static str, a: &str, b: &str| super::AdminOp::new(o, PathBuf::from(a), PathBuf::from(b));
+        for blocked in [
+            op("rm", "/usr", "/usr"),
+            op("mv", "/media/u/PEN", "/home/u/PEN"),
+            op("rename", "/usr", "/usr2"),
+            op("mvf", "/usr", "/opt/usr"),
+            op("cpf", "/home/u/usr", "/usr"),
+            op("lnf", "/home/u/x", "/media/u/PEN"),
+        ] {
+            assert!(super::touches_protected(&blocked, &protected), "{blocked:?}");
+        }
+        for ok in [
+            op("rm", "/usr/local/x", "/usr/local/x"),
+            op("cp", "/usr", "/home/u/usr"),
+            op("mkdir", "/usr", "/usr"),
+            op("ln", "/media/u/PEN", "/home/u/atalho"),
+            op("mv", "/etc/x.conf", "/etc/y.conf"),
+        ] {
+            assert!(!super::touches_protected(&ok, &protected), "{ok:?}");
+        }
+    }
+
     use super::*;
 
     /// Roda o script sem pkexec (como o próprio usuário), numa pasta

@@ -764,7 +764,7 @@ pub fn selected_for(file: &gio::File) -> Selected {
     let info = file
         .query_info(GIO_ATTR, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE)
         .unwrap_or_else(|_| gio::FileInfo::new());
-    Selected { file: file.clone(), info }
+    Selected::new(file.clone(), info)
 }
 
 /// Quantos itens conhecidos (no índice) têm cada etiqueta.

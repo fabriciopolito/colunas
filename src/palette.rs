@@ -226,6 +226,11 @@ impl Palette {
         });
     }
 
+    /// Chamado quando a paleta fecha (antes de o comando escolhido rodar).
+    pub fn connect_closed(&self, f: impl Fn() + 'static) {
+        self.popover.connect_closed(move |_| f());
+    }
+
     pub fn show(&self) {
         // Aponta para o centro da parte de cima do conteúdo.
         if let Some(anchor) = self.popover.relative_to() {

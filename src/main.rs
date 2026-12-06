@@ -34,6 +34,7 @@ mod folder_view;
 mod frecency;
 mod history;
 mod listing;
+mod location;
 mod oplog;
 mod palette;
 mod pathbar;

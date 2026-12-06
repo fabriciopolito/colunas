@@ -1055,7 +1055,7 @@ impl DupWindow {
         let Ok(info) = file.query_info(crate::util::LIST_ATTRS, gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE) else {
             return;
         };
-        q.show_item(&crate::item_view::Selected { file, info });
+        q.show_item(&crate::item_view::Selected::new(file, info));
     }
 
     /// Espaço: abre ou fecha a pré-visualização rápida da cópia selecionada.

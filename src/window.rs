@@ -11,6 +11,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::file_ops::{self, TransferKind};
+use crate::location::{self, Op};
 use crate::palette::Palette;
 use crate::shelf::{self, ShelfPanel};
 use crate::properties;
@@ -99,6 +100,8 @@ pub struct ColunasWindow {
     back_action: gio::SimpleAction,
     forward_action: gio::SimpleAction,
     view_mode_action: gio::SimpleAction,
+    /// Ações que dependem do tipo do item/pasta (ver `location`), com a operação de cada uma.
+    gated: RefCell<Vec<(String, Op)>>,
     me: Weak<ColunasWindow>,
 }
 
@@ -289,6 +292,7 @@ fn build_window(
         back_action,
         forward_action,
         view_mode_action,
+        gated: RefCell::new(Vec::new()),
         me: me.clone(),
     });
 
@@ -1043,7 +1047,66 @@ impl ColunasWindow {
                 .and_then(|i| i.submenu())
                 .and_then(|s| s.downcast::<gtk::Menu>().ok())
             {
-                menu.connect_show(|m| crate::item_view::trim_left_margin(m));
+                let weak = self.me.clone();
+                menu.connect_show(move |m| {
+                    crate::item_view::trim_left_margin(m);
+                    // Enquanto o menu está aberto, o que não vale aqui fica cinza.
+                    if let Some(this) = weak.upgrade() {
+                        this.sync_gated(true);
+                    }
+                });
+                let weak = self.me.clone();
+                menu.connect_hide(move |_| {
+                    if let Some(this) = weak.upgrade() {
+                        this.sync_gated(false);
+                    }
+                });
+            }
+        }
+    }
+
+    /// Confere pela regra única de `location` se a operação vale para a
+    /// seleção e a pasta da aba atual. Se não valer, explica por quê e
+    /// devolve `false`. Vale para menu, atalhos, barra de menus e paleta,
+    /// que passam todos por aqui.
+    fn permit(&self, op: Op) -> bool {
+        let Some(tab) = self.current_tab() else { return false };
+        let ctx = location::Context::new(&tab.selection(), tab.active_dir().as_ref());
+        match ctx.refusal(op) {
+            None => true,
+            Some(refusal) => {
+                util::show_info(
+                    self.parent().as_ref(),
+                    tr!("Esta operação não está disponível aqui"),
+                    location::reason(refusal),
+                );
+                false
+            }
+        }
+    }
+
+    /// Ação que só roda se a regra de `location` permitir `op` agora.
+    fn add_gated(&self, name: &str, op: Op, f: impl Fn(&ColunasWindow) + 'static) {
+        self.gated.borrow_mut().push((name.to_string(), op));
+        self.add_action(name, move |w| {
+            if w.permit(op) {
+                f(w);
+            }
+        });
+    }
+
+    /// Liga só as ações que valem agora (`true`, enquanto um menu da barra
+    /// ou a paleta está aberto) ou volta a ligar todas (`false`). Fora
+    /// desses momentos ficam ligadas: a seleção muda o tempo todo, e a
+    /// conferência de verdade é feita em `permit`, na hora de agir.
+    fn sync_gated(&self, restrict: bool) {
+        let ctx = restrict
+            .then(|| self.current_tab())
+            .flatten()
+            .map(|tab| location::Context::new(&tab.selection(), tab.active_dir().as_ref()));
+        for (name, op) in self.gated.borrow().iter() {
+            if let Some(action) = self.window.lookup_action(name).and_then(|a| a.downcast::<gio::SimpleAction>().ok()) {
+                action.set_enabled(ctx.as_ref().map(|c| c.allows(*op)).unwrap_or(true));
             }
         }
     }
@@ -1157,8 +1220,8 @@ impl ColunasWindow {
         });
 
         // ---- Operações de arquivo ----
-        self.add_action("open", |w| w.open_selection());
-        self.add_action("rename", |w| {
+        self.add_gated("open", Op::Open, |w| w.open_selection());
+        self.add_gated("rename", Op::Rename, |w| {
             let Some(tab) = w.current_tab() else { return };
             let sel = tab.selection();
             if sel.len() == 1 {
@@ -1177,10 +1240,10 @@ impl ColunasWindow {
                 });
             }
         });
-        self.add_action("copy", |w| w.to_clipboard(false));
-        self.add_action("cut", |w| w.to_clipboard(true));
-        self.add_action("paste", |w| w.paste());
-        self.add_action("trash", |w| {
+        self.add_gated("copy", Op::Copy, |w| w.to_clipboard(false));
+        self.add_gated("cut", Op::Cut, |w| w.to_clipboard(true));
+        self.add_gated("paste", Op::Paste, |w| w.paste());
+        self.add_gated("trash", Op::Trash, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab
                 .selection()
@@ -1190,12 +1253,12 @@ impl ColunasWindow {
                 .collect();
             file_ops::trash(w.parent(), files, |_| {});
         });
-        self.add_action("delete", |w| {
+        self.add_gated("delete", Op::Delete, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             file_ops::delete_permanently(w.parent(), files, |_| {});
         });
-        self.add_action("duplicate", |w| {
+        self.add_gated("duplicate", Op::Duplicate, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             let weak = Rc::downgrade(&tab);
@@ -1205,7 +1268,7 @@ impl ColunasWindow {
                 }
             });
         });
-        self.add_action("new-folder", |w| {
+        self.add_gated("new-folder", Op::NewFolder, |w| {
             let Some(tab) = w.current_tab() else { return };
             let Some(dir) = tab.active_dir() else { return };
             let weak = Rc::downgrade(&tab);
@@ -1215,7 +1278,7 @@ impl ColunasWindow {
                 }
             });
         });
-        self.add_action("new-file", |w| {
+        self.add_gated("new-file", Op::NewFile, |w| {
             let Some(tab) = w.current_tab() else { return };
             let Some(dir) = tab.active_dir() else { return };
             let weak = Rc::downgrade(&tab);
@@ -1226,7 +1289,7 @@ impl ColunasWindow {
             });
         });
         // Copiar caminho: dos itens selecionados ou, sem seleção, da pasta aberta.
-        self.add_action("copy-path", |w| {
+        self.add_gated("copy-path", Op::CopyPath, |w| {
             let Some(tab) = w.current_tab() else { return };
             let mut files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             if files.is_empty() {
@@ -1234,7 +1297,7 @@ impl ColunasWindow {
             }
             file_ops::copy_paths(&files);
         });
-        self.add_action("compress", |w| {
+        self.add_gated("compress", Op::Compress, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             let Some(dir) = files.first().and_then(|f| f.parent()) else { return };
@@ -1246,7 +1309,7 @@ impl ColunasWindow {
             });
         });
         // Extrair aqui: cada arquivo comprimido selecionado, na pasta dele.
-        self.add_action("extract", |w| {
+        self.add_gated("extract", Op::Extract, |w| {
             let Some(tab) = w.current_tab() else { return };
             let archives: Vec<gio::File> = tab
                 .selection()
@@ -1264,7 +1327,7 @@ impl ColunasWindow {
                 }
             });
         });
-        self.add_action("open-terminal", |w| {
+        self.add_gated("open-terminal", Op::OpenTerminal, |w| {
             let Some(tab) = w.current_tab() else { return };
             let sel = tab.selection();
             let dir = match sel.as_slice() {
@@ -1275,7 +1338,7 @@ impl ColunasWindow {
                 file_ops::open_terminal(w.parent(), &dir);
             }
         });
-        self.add_action("properties", |w| {
+        self.add_gated("properties", Op::Properties, |w| {
             let Some(tab) = w.current_tab() else { return };
             let sel = tab.selection();
             // Nenhum item: a pasta aberta. Um: a janela completa. Vários: uma janela só, com os totais.
@@ -1296,6 +1359,9 @@ impl ColunasWindow {
         open_with.connect_activate(move |_, param| {
             let Some(id) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
             let Some(this) = weak.upgrade() else { return };
+            if !this.permit(Op::OpenWith) {
+                return;
+            }
             let Some(tab) = this.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             if let Some(app) = gio::AppInfo::all().into_iter().find(|a| a.id().as_deref() == Some(id.as_str())) {
@@ -1303,8 +1369,9 @@ impl ColunasWindow {
             }
         });
         self.window.add_action(&open_with);
+        self.gated.borrow_mut().push(("open-with".into(), Op::OpenWith));
 
-        self.add_action("open-with-other", |w| {
+        self.add_gated("open-with-other", Op::OpenWith, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             let Some(first) = files.first() else { return };
@@ -1346,7 +1413,7 @@ impl ColunasWindow {
         self.add_action("show-history", move |w| crate::history::show(w.parent(), r.clone()));
         // Achar duplicados: nas pastas selecionadas ou, sem seleção, na
         // pasta aberta. Duplo clique numa cópia mostra ela nesta janela.
-        self.add_action("find-duplicates", move |w| {
+        self.add_gated("find-duplicates", Op::Compare, move |w| {
             let Some(tab) = w.current_tab() else { return };
             let mut roots: Vec<gio::File> = tab.selection().into_iter().filter(|s| s.is_dir()).map(|s| s.file).collect();
             if roots.is_empty() {
@@ -1365,7 +1432,7 @@ impl ColunasWindow {
         self.add_toggle("show-shelf", |s| &mut s.show_shelf, |w, on| {
             w.shelf.widget.set_reveal_child(on);
         });
-        self.add_action("add-to-shelf", |w| {
+        self.add_gated("add-to-shelf", Op::Shelf, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
             if files.is_empty() {
@@ -1398,7 +1465,14 @@ impl ColunasWindow {
             // Só aparece na paleta o comando de marcador que vale para a
             // pasta aberta agora.
             w.sync_bookmark_actions();
+            w.sync_gated(true);
             w.palette.show();
+        });
+        let weak = self.me.clone();
+        self.palette.connect_closed(move || {
+            if let Some(w) = weak.upgrade() {
+                w.sync_gated(false);
+            }
         });
 
         // Idioma da interface. A troca fica para depois do menu fechar,
@@ -1416,7 +1490,7 @@ impl ColunasWindow {
 
         // Comparar pastas: duas selecionadas → compara; uma (ou nenhuma,
         // usando a pasta aberta) → pergunta com qual comparar.
-        self.add_action("compare-folders", |w| {
+        self.add_gated("compare-folders", Op::Compare, |w| {
             let Some(tab) = w.current_tab() else { return };
             let dirs: Vec<gio::File> = tab
                 .selection()
@@ -1437,7 +1511,7 @@ impl ColunasWindow {
 
         // Comparar arquivos: dois selecionados → compara; um → pergunta com
         // qual comparar.
-        self.add_action("compare-files", |w| {
+        self.add_gated("compare-files", Op::Compare, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab
                 .selection()
@@ -1498,6 +1572,9 @@ impl ColunasWindow {
             action.connect_activate(move |_, param| {
                 let Some(uri) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
                 let Some(this) = weak.upgrade() else { return };
+                if !this.permit(Op::NewInside) {
+                    return;
+                }
                 let Some(tab) = this.current_tab() else { return };
                 let dir = gio::File::for_uri(&uri);
                 let weak = Rc::downgrade(&tab);
@@ -1513,11 +1590,12 @@ impl ColunasWindow {
                 }
             });
             self.window.add_action(&action);
+            self.gated.borrow_mut().push((name.into(), Op::NewInside));
         }
 
         // Etiquetas pelo teclado e pela paleta (Ctrl+P).
         for n in 1..=7usize {
-            self.add_action(&format!("tag-{n}"), move |w| {
+            self.add_gated(&format!("tag-{n}"), Op::Tags, move |w| {
                 let Some(tab) = w.current_tab() else { return };
                 let Some(name) = crate::tags::nth_name(n) else { return };
                 let items = tab.selection();
@@ -1527,12 +1605,12 @@ impl ColunasWindow {
                 }
             });
         }
-        self.add_action("edit-tags", |w| {
+        self.add_gated("edit-tags", Op::Tags, |w| {
             let Some(tab) = w.current_tab() else { return };
             crate::tags_dialog::edit(w.parent().as_ref(), tab.selection());
         });
         self.add_action("manage-tags", |w| crate::tags_manage::show(w.parent().as_ref()));
-        self.add_action("clear-tags", |w| {
+        self.add_gated("clear-tags", Op::Tags, |w| {
             let Some(tab) = w.current_tab() else { return };
             let items = tab.selection();
             let parent = w.parent();
@@ -1545,6 +1623,9 @@ impl ColunasWindow {
         toggle_tag.connect_activate(move |_, param| {
             let Some(name) = param.and_then(|p| p.str().map(str::to_owned)) else { return };
             let Some(this) = weak.upgrade() else { return };
+            if !this.permit(Op::Tags) {
+                return;
+            }
             let Some(tab) = this.current_tab() else { return };
             let items = tab.selection();
             let parent = this.parent();
@@ -1553,9 +1634,10 @@ impl ColunasWindow {
             }
         });
         self.window.add_action(&toggle_tag);
+        self.gated.borrow_mut().push(("toggle-tag".into(), Op::Tags));
 
         for (name, hide) in [("hide-items", true), ("unhide-items", false)] {
-            self.add_action(name, move |w| {
+            self.add_gated(name, Op::Hide, move |w| {
                 let Some(tab) = w.current_tab() else { return };
                 let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
                 file_ops::set_hidden(w.parent(), &files, hide);
@@ -1669,7 +1751,7 @@ impl ColunasWindow {
         undo::connect_changed(update);
 
         // Lixeira
-        self.add_action("restore", |w| {
+        self.add_gated("restore", Op::Restore, |w| {
             let Some(tab) = w.current_tab() else { return };
             let items: Vec<gio::File> = tab
                 .selection()
@@ -1682,7 +1764,7 @@ impl ColunasWindow {
         self.add_action("empty-trash", |w| file_ops::empty_trash(w.parent()));
         self.add_action("show-operations", |w| crate::jobs::show_window(w.parent()));
 
-        self.add_action("new-folder-with-selection", |w| {
+        self.add_gated("new-folder-with-selection", Op::MoveToNewFolder, |w| {
             let Some(tab) = w.current_tab() else { return };
             let Some(dir) = tab.active_dir() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();

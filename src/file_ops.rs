@@ -546,6 +546,9 @@ fn worker(
         let total: u64 = items.iter().map(|(src, _)| total_size(src, c)).sum();
         p.total.store(total, Ordering::Relaxed);
     }
+    // Para a trava dos itens protegidos (raiz, pastas do sistema, pasta
+    // pessoal, discos montados): lidos uma vez por operação.
+    let mounts = crate::location::current_mounts();
 
     for (src, dst) in items {
         p.checkpoint(c); // pausa entre um item e outro (vale para todas)
@@ -561,6 +564,17 @@ fn worker(
             && dst.parent().map(|d| inside_source(&src, &d)).unwrap_or(false)
         {
             p.errors.lock().unwrap().push(tr!("Não é possível pôr “{}” dentro dela mesma.", name));
+            skipped(&src, c, p);
+            continue;
+        }
+
+        // Trava final: um item protegido nunca é movido, mandado para a
+        // Lixeira nem apagado, venha o pedido de onde vier (menu, atalho,
+        // arrastar, desfazer...). Itens da Lixeira não têm caminho local.
+        if matches!(kind, JobKind::Move | JobKind::Trash | JobKind::Delete)
+            && crate::location::is_protected_file(&src, &mounts)
+        {
+            p.errors.lock().unwrap().push(protected_message(&name));
             skipped(&src, c, p);
             continue;
         }
@@ -584,6 +598,15 @@ fn worker(
                 }
             }
             *p.current.lock().unwrap() = name.clone();
+            // Substituir um item protegido levaria ele embora (vai para a
+            // Lixeira ou é sobrescrito): não substitui.
+            if matches!(action, Action::Overwrite | Action::TrashFirst)
+                && crate::location::is_protected_file(&dst, &mounts)
+            {
+                p.errors.lock().unwrap().push(protected_message(&util::file_name(&dst)));
+                skipped(&src, c, p);
+                continue;
+            }
         }
 
         let result = match kind {
@@ -620,6 +643,15 @@ fn worker(
             }
         }
     }
+}
+
+/// Recusa de uma operação sobre um item protegido.
+fn protected_message(name: &str) -> String {
+    tr!(
+        "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal \
+         e discos montados não são movidos, substituídos nem excluídos.",
+        name
+    )
 }
 
 /// O mesmo item, para refazer como administrador (só pastas locais).
@@ -1266,6 +1298,10 @@ pub fn rename(parent: Option<gtk::Window>, file: gio::File, new_name: String, on
     }
     if new_name.contains('/') {
         util::show_error(parent.as_ref(), tr!("Nome inválido"), tr!("O nome não pode conter “/”."));
+        return;
+    }
+    if crate::location::is_protected_file(&file, &crate::location::current_mounts()) {
+        util::show_error(parent.as_ref(), &tr!("Não foi possível renomear “{}”", old_name), &protected_message(&old_name));
         return;
     }
     glib::MainContext::default().spawn_local(async move {

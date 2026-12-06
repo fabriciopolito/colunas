@@ -5,16 +5,31 @@ use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
 use crate::file_ops;
+use crate::location::{Context, Op};
 use crate::util;
 
 /// Item selecionado numa visualização.
 #[derive(Clone)]
 pub struct Selected {
+    /// O arquivo de verdade (em "Recentes", o arquivo para onde o item aponta).
     pub file: gio::File,
     pub info: gio::FileInfo,
+    /// O item como aparece na lista. Igual a `file`, menos em "Recentes",
+    /// onde é a entrada recent:///…: é por ele que se sabe de onde o item veio.
+    pub listed: gio::File,
 }
 
 impl Selected {
+    /// Item cujo endereço na lista é o próprio arquivo.
+    pub fn new(file: gio::File, info: gio::FileInfo) -> Self {
+        Selected { listed: file.clone(), file, info }
+    }
+
+    /// Item listado na pasta `dir` (em "Recentes", aponta para o arquivo verdadeiro).
+    pub fn in_dir(dir: &gio::File, info: gio::FileInfo) -> Self {
+        Selected { file: crate::listing::child_file(dir, &info), listed: dir.child(info.name()), info }
+    }
+
     pub fn is_dir(&self) -> bool {
         self.info.file_type() == gio::FileType::Directory
     }
@@ -137,6 +152,10 @@ pub fn popup_context_menu(
     location: Option<&gio::File>,
 ) {
     let menu = gio::Menu::new();
+    // O que vale para estes itens e esta pasta (a mesma regra dos atalhos
+    // e da paleta): só entra no menu o que pode ser feito aqui.
+    let ctx = Context::new(selection, location);
+    let can = |op: Op| ctx.allows(op);
     let in_trash = location.map(crate::trash::is_trash).unwrap_or(false)
         || selection.first().map(|s| crate::trash::is_trash(&s.file)).unwrap_or(false);
 
@@ -154,17 +173,27 @@ pub fn popup_context_menu(
         menu.append_section(None, &section);
     } else if selection.is_empty() {
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
-        section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+        if can(Op::NewFolder) {
+            section.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
+        }
+        if can(Op::NewFile) {
+            section.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+        }
         menu.append_section(None, &section);
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        if can(Op::Paste) {
+            section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        }
         section.append_item(&item(tr!("Copiar caminho"), "win.copy-path", None, "edit-copy-symbolic"));
         menu.append_section(None, &section);
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
-        section.append_item(&item(tr!("Comparar esta pasta com…"), "win.compare-folders", None, "edit-find-replace-symbolic"));
-        section.append_item(&item(tr!("Achar duplicados nesta pasta…"), "win.find-duplicates", None, "edit-copy-symbolic"));
+        if can(Op::OpenTerminal) {
+            section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
+        }
+        if can(Op::Compare) {
+            section.append_item(&item(tr!("Comparar esta pasta com…"), "win.compare-folders", None, "edit-find-replace-symbolic"));
+            section.append_item(&item(tr!("Achar duplicados nesta pasta…"), "win.find-duplicates", None, "edit-copy-symbolic"));
+        }
         section.append_item(&item(tr!("Propriedades"), "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         menu.append_section(None, &section);
     } else {
@@ -210,10 +239,12 @@ pub fn popup_context_menu(
             "application-x-executable-symbolic",
         ));
         open_with.append_section(None, &other);
-        section.append_item(&with_icon(
-            gio::MenuItem::new_submenu(Some(tr!("Abrir com")), &open_with),
-            "system-run-symbolic",
-        ));
+        if can(Op::OpenWith) {
+            section.append_item(&with_icon(
+                gio::MenuItem::new_submenu(Some(tr!("Abrir com")), &open_with),
+                "system-run-symbolic",
+            ));
+        }
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
@@ -222,17 +253,24 @@ pub fn popup_context_menu(
         } else {
             tr!("Renomear…").to_string()
         };
-        section.append_item(&item(&rename_label, "win.rename", Some("Return"), "document-edit-symbolic"));
-        section.append_item(&item(tr!("Duplicar"), "win.duplicate", Some("<Control>d"), "edit-copy-symbolic"));
+        if can(Op::Rename) {
+            section.append_item(&item(&rename_label, "win.rename", Some("Return"), "document-edit-symbolic"));
+        }
+        if can(Op::Duplicate) {
+            section.append_item(&item(tr!("Duplicar"), "win.duplicate", Some("<Control>d"), "edit-copy-symbolic"));
+        }
         // "Extrair aqui" quando todos os selecionados são arquivos comprimidos.
         let all_archives = selection
             .iter()
             .all(|s| !s.is_dir() && crate::archive::is_archive_name(&util::file_name(&s.file)));
-        if all_archives {
+        if all_archives && can(Op::Extract) {
             section.append_item(&item(tr!("Extrair aqui"), "win.extract", None, "package-x-generic-symbolic"));
         }
-        section.append_item(&item(tr!("Comprimir em .zip"), "win.compress", None, "package-x-generic-symbolic"));
-        let dirs = selection.iter().filter(|s| s.is_dir()).count();
+        if can(Op::Compress) {
+            section.append_item(&item(tr!("Comprimir em .zip"), "win.compress", None, "package-x-generic-symbolic"));
+        }
+        // Comparar e achar duplicados só leem, mas não fazem sentido em discos e locais virtuais.
+        let dirs = if can(Op::Compare) { selection.iter().filter(|s| s.is_dir()).count() } else { usize::MAX };
         if dirs == selection.len() && dirs == 2 {
             section.append_item(&item(tr!("Comparar pastas"), "win.compare-folders", None, "edit-find-replace-symbolic"));
         } else if dirs == selection.len() && dirs == 1 {
@@ -249,19 +287,31 @@ pub fn popup_context_menu(
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Copiar"), "win.copy", Some("<Control>c"), "edit-copy-symbolic"));
-        section.append_item(&item(tr!("Recortar"), "win.cut", Some("<Control>x"), "edit-cut-symbolic"));
-        section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        if can(Op::Copy) {
+            section.append_item(&item(tr!("Copiar"), "win.copy", Some("<Control>c"), "edit-copy-symbolic"));
+        }
+        if can(Op::Cut) {
+            section.append_item(&item(tr!("Recortar"), "win.cut", Some("<Control>x"), "edit-cut-symbolic"));
+        }
+        if can(Op::Paste) {
+            section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
+        }
         let copy_path_label = if selection.len() > 1 { tr!("Copiar caminhos") } else { tr!("Copiar caminho") };
         section.append_item(&item(copy_path_label, "win.copy-path", None, "edit-copy-symbolic"));
-        section.append_item(&item(tr!("Adicionar à Prateleira"), "win.add-to-shelf", Some("<Control><Shift>b"), "user-bookmarks-symbolic"));
+        if can(Op::Shelf) {
+            section.append_item(&item(tr!("Adicionar à Prateleira"), "win.add-to-shelf", Some("<Control><Shift>b"), "user-bookmarks-symbolic"));
+        }
         menu.append_section(None, &section);
 
         let section = gio::Menu::new();
-        section.append_item(&item(tr!("Mover para a lixeira"), "win.trash", Some("Delete"), "user-trash-symbolic"));
-        section.append_item(&item(tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
+        if can(Op::Trash) {
+            section.append_item(&item(tr!("Mover para a lixeira"), "win.trash", Some("Delete"), "user-trash-symbolic"));
+        }
+        if can(Op::Delete) {
+            section.append_item(&item(tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
+        }
         // Ocultar com ".hidden" (só em pastas deste computador).
-        let local = selection.iter().all(|s| s.file.is_native());
+        let local = selection.iter().all(|s| s.file.is_native()) && can(Op::Hide);
         let hideable = selection
             .iter()
             .any(|s| !s.info.is_hidden() && !util::file_name(&s.file).starts_with('.'));
@@ -282,6 +332,7 @@ pub fn popup_context_menu(
         match selection {
             // Uma pasta: cria dentro dela, e o texto diz onde. Sem o atalho
             // ao lado, porque Ctrl+Shift+N cria na pasta aberta.
+            [one] if one.is_dir() && !can(Op::NewInside) => {}
             [one] if one.is_dir() => {
                 let name = one.info.display_name();
                 let uri = one.file.uri().to_string().to_variant();
@@ -293,32 +344,42 @@ pub fn popup_context_menu(
                 new_menu.append_item(&with_icon(entry, "document-new-symbolic"));
             }
             _ => {
-                new_menu.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
-                new_menu.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+                if can(Op::NewFolder) {
+                    new_menu.append_item(&item(tr!("Nova pasta"), "win.new-folder", Some("<Control><Shift>n"), "folder-new-symbolic"));
+                }
+                if can(Op::NewFile) {
+                    new_menu.append_item(&item(tr!("Novo arquivo"), "win.new-file", None, "document-new-symbolic"));
+                }
             }
         }
-        let grouped = gio::Menu::new();
-        grouped.append_item(&item(
-            &trn!("Nova pasta com seleção ({} item)", "Nova pasta com seleção ({} itens)", selection.len()),
-            "win.new-folder-with-selection",
-            Some("<Control><Alt>n"),
-            "folder-new-symbolic",
-        ));
-        new_menu.append_section(None, &grouped);
+        if can(Op::MoveToNewFolder) {
+            let grouped = gio::Menu::new();
+            grouped.append_item(&item(
+                &trn!("Nova pasta com seleção ({} item)", "Nova pasta com seleção ({} itens)", selection.len()),
+                "win.new-folder-with-selection",
+                Some("<Control><Alt>n"),
+                "folder-new-symbolic",
+            ));
+            new_menu.append_section(None, &grouped);
+        }
 
         let section = gio::Menu::new();
-        section.append_item(&with_icon(
-            gio::MenuItem::new_submenu(Some(tr!("Novo")), &new_menu),
-            "list-add-symbolic",
-        ));
-        section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
+        if new_menu.n_items() > 0 {
+            section.append_item(&with_icon(
+                gio::MenuItem::new_submenu(Some(tr!("Novo")), &new_menu),
+                "list-add-symbolic",
+            ));
+        }
+        if can(Op::OpenTerminal) {
+            section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
+        }
         section.append_item(&item(tr!("Propriedades"), "win.properties", Some("<Control>i"), "document-properties-symbolic"));
         menu.append_section(None, &section);
     }
 
     let popup = gtk::Menu::from_model(&menu);
     // Etiquetas: fileira de bolinhas no fim do menu.
-    if !in_trash {
+    if !in_trash && can(Op::Tags) {
         if let Some(row) = crate::tags::menu_row(selection.to_vec()) {
             let separator = gtk::SeparatorMenuItem::new();
             separator.show();

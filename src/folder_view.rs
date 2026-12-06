@@ -1230,13 +1230,21 @@ impl FolderView {
 
     /// Itens selecionados.
     pub fn selection(&self) -> Vec<Selected> {
+        // Em "Recentes", os itens de primeiro nível são entradas da lista
+        // (recent:///…) que apontam para os arquivos verdadeiros.
+        let recent = self.location().filter(listing::is_recent);
         self.selected_paths()
             .iter()
             .filter_map(|p| self.store.iter(p))
             .filter(|iter| !self.is_dummy(iter))
-            .map(|iter| Selected {
-                file: get_value::<gio::File>(&self.store, &iter, COL_FILE),
-                info: get_value::<gio::FileInfo>(&self.store, &iter, COL_INFO),
+            .map(|iter| {
+                let file = get_value::<gio::File>(&self.store, &iter, COL_FILE);
+                let info = get_value::<gio::FileInfo>(&self.store, &iter, COL_INFO);
+                let listed = match &recent {
+                    Some(dir) if self.store.iter_parent(&iter).is_none() => dir.child(info.name()),
+                    _ => file.clone(),
+                };
+                Selected { file, info, listed }
             })
             .collect()
     }
