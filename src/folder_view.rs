@@ -1408,6 +1408,8 @@ impl FolderView {
                 if folder_to_enter.is_none() {
                     folder_to_enter = Some(item.file);
                 }
+            } else if crate::mountable::is_virtual(&item.info) {
+                crate::mountable::open(&item, &self.view_widget());
             } else {
                 util::open_with_default_app(&item.file, &self.view_widget());
             }

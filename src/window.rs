@@ -1784,6 +1784,9 @@ impl ColunasWindow {
         for item in &sel {
             if item.is_dir() {
                 folder.get_or_insert_with(|| item.file.clone());
+            } else if crate::mountable::is_virtual(&item.info) {
+                // Disco, volume ou atalho: vai até ele (montando se preciso).
+                crate::mountable::open(item, &self.window);
             } else {
                 util::open_with_default_app(&item.file, &self.window);
             }

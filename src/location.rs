@@ -359,6 +359,8 @@ pub fn is_inside_trashed_folder(uri: &str) -> bool {
 /// Um ponto de montagem, como em /proc/self/mounts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MountPoint {
+    /// O que foi montado ("/dev/sda1", "tmpfs"...).
+    pub device: String,
     pub dir: PathBuf,
     pub fstype: String,
 }
@@ -369,10 +371,11 @@ pub fn parse_mounts(text: &[u8]) -> Vec<MountPoint> {
     text.split(|&b| b == b'\n')
         .filter_map(|line| {
             let mut fields = line.split(|&b| b == b' ');
-            let _device = fields.next()?;
+            let device = fields.next()?;
             let dir = fields.next().filter(|d| !d.is_empty())?;
             let fstype = fields.next()?;
             Some(MountPoint {
+                device: String::from_utf8_lossy(&unescape_octal(device)).to_string(),
                 dir: PathBuf::from(OsString::from_vec(unescape_octal(dir))),
                 fstype: String::from_utf8_lossy(fstype).to_string(),
             })
@@ -680,6 +683,7 @@ mod tests {
         assert_eq!(m.len(), 3);
         assert_eq!(m[1].dir, PathBuf::from("/media/u/MEU PEN"));
         assert_eq!(m[1].fstype, "vfat");
+        assert_eq!(m[1].device, "/dev/sdb1");
         assert_eq!(m[2].fstype, "fuse.gvfsd-fuse");
         // Barra invertida que não é código fica como está.
         assert_eq!(unescape_octal(b"a\\b\\09"), b"a\\b\\09".to_vec());
@@ -723,7 +727,11 @@ mod tests {
         let disco = dir.join("montagens/disco");
         std::fs::create_dir_all(&disco).unwrap();
         std::os::unix::fs::symlink(dir.join("montagens"), dir.join("atalho")).unwrap();
-        let mounts = vec![MountPoint { dir: std::fs::canonicalize(&disco).unwrap(), fstype: "ext4".into() }];
+        let mounts = vec![MountPoint {
+            device: "/dev/sdc1".into(),
+            dir: std::fs::canonicalize(&disco).unwrap(),
+            fstype: "ext4".into(),
+        }];
         // Pelo atalho chega-se ao mesmo disco montado.
         assert!(is_protected_file(&gio::File::for_path(dir.join("atalho/disco")), &mounts));
         // O atalho em si não é o disco (apagar o atalho não apaga o disco).

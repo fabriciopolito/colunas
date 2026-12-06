@@ -1447,6 +1447,8 @@ impl ColumnView {
         for (info, is_dir) in col.selected() {
             if is_dir {
                 self.enter_next_column(depth);
+            } else if crate::mountable::is_virtual(&info) {
+                crate::mountable::open(&crate::item_view::Selected::in_dir(&col.dir, info), &col.view);
             } else {
                 util::open_with_default_app(&listing::child_file(&col.dir, &info), &col.view);
             }

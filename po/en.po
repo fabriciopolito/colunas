@@ -3780,3 +3780,7 @@ msgstr "Cannot drop here"
 #: src/location.rs
 msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
 msgstr "This item is inside a folder that was moved to the Trash. Restore or delete the whole folder."
+
+#: src/mountable.rs
+msgid "Este item não tem um local que o Colunas possa abrir."
+msgstr "This item has no location that Colunas can open."

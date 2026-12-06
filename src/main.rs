@@ -35,6 +35,7 @@ mod frecency;
 mod history;
 mod listing;
 mod location;
+mod mountable;
 mod oplog;
 mod palette;
 mod pathbar;
