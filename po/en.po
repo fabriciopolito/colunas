@@ -3776,3 +3776,7 @@ msgstr "The system root, the main system folders, the home folder and mounted di
 #: src/dnd.rs src/sidebar.rs
 msgid "Não é possível soltar aqui"
 msgstr "Cannot drop here"
+
+#: src/location.rs
+msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
+msgstr "This item is inside a folder that was moved to the Trash. Restore or delete the whole folder."

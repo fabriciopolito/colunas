@@ -30,6 +30,9 @@ pub enum Class {
     Remote,
     /// Item dentro da Lixeira.
     TrashItem,
+    /// Item de dentro de uma pasta que está na Lixeira: o GVfs não deixa
+    /// excluí-lo sozinho nem sabe para onde ele voltaria.
+    TrashInner,
     /// Item listado em "Recentes": uma referência ao arquivo verdadeiro.
     Recent,
     /// Disco, volume ou local da rede (computer:///, network:///, itens
@@ -149,6 +152,7 @@ pub fn item_allows(class: Class, op: Op) -> bool {
         Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link),
         Class::Remote => !matches!(op, Restore | Tags | Hide),
         Class::TrashItem => read_only || matches!(op, Delete | Restore),
+        Class::TrashInner => read_only,
         Class::Recent => read_only || op == Shelf,
         Class::Virtual => matches!(op, Open | CopyPath | Properties),
         Class::Admin => read_only,
@@ -195,7 +199,8 @@ impl Context {
             .iter()
             .map(|f| {
                 let s = scheme(f);
-                (classify(&s, &s, gio::FileType::Unknown, is_protected_file(f, &mounts)), false)
+                let class = classify(&s, &s, gio::FileType::Unknown, is_protected_file(f, &mounts));
+                (inside_trash(class, f), false)
             })
             .collect();
         Context { items, folder: None }
@@ -295,6 +300,10 @@ pub fn reason(refusal: Refusal) -> &'static str {
         Refusal::Item(Class::TrashItem) => {
             tr!("Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente.")
         }
+        Refusal::Item(Class::TrashInner) => tr!(
+            "Este item está dentro de uma pasta que foi para a Lixeira. \
+             Coloque de volta ou exclua a pasta inteira."
+        ),
         Refusal::Item(Class::Virtual) => {
             tr!("Este item representa um disco ou um local da rede, não um arquivo.")
         }
@@ -323,7 +332,24 @@ fn scheme(file: &gio::File) -> String {
 /// Tipo de um item selecionado.
 pub fn class_of(item: &Selected, mounts: &[MountPoint]) -> Class {
     let protected = is_protected_file(&item.file, mounts);
-    classify(&scheme(&item.file), &scheme(&item.listed), item.info.file_type(), protected)
+    let class = classify(&scheme(&item.file), &scheme(&item.listed), item.info.file_type(), protected);
+    inside_trash(class, &item.file)
+}
+
+/// Um item da Lixeira que está dentro de uma pasta da Lixeira vira `TrashInner`.
+fn inside_trash(class: Class, file: &gio::File) -> Class {
+    if class == Class::TrashItem && is_inside_trashed_folder(&file.uri()) {
+        Class::TrashInner
+    } else {
+        class
+    }
+}
+
+/// "trash:///pasta/item" (dentro de uma pasta) e não "trash:///item".
+pub fn is_inside_trashed_folder(uri: &str) -> bool {
+    uri.strip_prefix("trash:")
+        .map(|rest| rest.trim_matches('/').contains('/'))
+        .unwrap_or(false)
 }
 
 // ----------------------------------------------------------------------
@@ -464,6 +490,28 @@ mod tests {
     }
 
     #[test]
+    fn itens_de_dentro_de_pasta_na_lixeira() {
+        assert!(!is_inside_trashed_folder("trash:///"));
+        assert!(!is_inside_trashed_folder("trash:///foto.jpg"));
+        assert!(!is_inside_trashed_folder("trash:///Pasta/"));
+        // Itens de outro disco: o nome vem codificado, sem "/" de verdade.
+        assert!(!is_inside_trashed_folder("trash:///%5Cmedia%5Cpen%5C.Trash-1000%5Cfiles%5Cnota.txt"));
+        assert!(is_inside_trashed_folder("trash:///Pasta/nota.txt"));
+        assert!(is_inside_trashed_folder("trash:///Pasta/sub/"));
+        assert!(!is_inside_trashed_folder("file:///home/a/b"));
+
+        let top = gio::File::for_uri("trash:///Pasta");
+        let inner = gio::File::for_uri("trash:///Pasta/nota.txt");
+        assert_eq!(inside_trash(Class::TrashItem, &top), Class::TrashItem);
+        assert_eq!(inside_trash(Class::TrashItem, &inner), Class::TrashInner);
+        assert_eq!(Context::for_files(&[inner]).allows(Op::Restore), false);
+        assert_eq!(Context::for_files(&[top]).allows(Op::Restore), true);
+        // Arrastar de dentro: só copiar.
+        let rights = Context::of(vec![(Class::TrashInner, false)], Some(Folder::Trash)).drag_rights();
+        assert_eq!(rights, DragRights { copy: true, move_: false, link: false });
+    }
+
+    #[test]
     fn pastas_pelo_esquema() {
         assert_eq!(folder_class("file"), Folder::Local);
         assert_eq!(folder_class("sftp"), Folder::Remote);
@@ -478,7 +526,8 @@ mod tests {
     #[test]
     fn so_local_e_remoto_aceitam_operacoes_destrutivas() {
         for class in [
-            Class::Protected, Class::TrashItem, Class::Recent, Class::Virtual, Class::Admin, Class::Unknown,
+            Class::Protected, Class::TrashItem, Class::TrashInner, Class::Recent, Class::Virtual,
+            Class::Admin, Class::Unknown,
         ] {
             for op in [Op::Cut, Op::Rename, Op::Trash, Op::MoveToNewFolder] {
                 assert!(!item_allows(class, op), "{class:?} não devia permitir {op:?}");
@@ -490,7 +539,9 @@ mod tests {
         }
         // Excluir permanentemente: na Lixeira sim (é o jeito de apagar de vez).
         assert!(item_allows(Class::TrashItem, Op::Delete));
-        for class in [Class::Protected, Class::Recent, Class::Virtual, Class::Admin, Class::Unknown] {
+        for class in [
+            Class::Protected, Class::TrashInner, Class::Recent, Class::Virtual, Class::Admin, Class::Unknown,
+        ] {
             assert!(!item_allows(class, Op::Delete), "{class:?}");
         }
     }
@@ -500,6 +551,7 @@ mod tests {
         use Op::*;
         assert_eq!(allowed(Class::Recent), vec![Open, OpenWith, Copy, CopyPath, Properties, Shelf, Compare]);
         assert_eq!(allowed(Class::TrashItem), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare, Delete, Restore]);
+        assert_eq!(allowed(Class::TrashInner), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare]);
         assert_eq!(allowed(Class::Virtual), vec![Open, CopyPath, Properties]);
         assert_eq!(allowed(Class::Admin), vec![Open, OpenWith, Copy, CopyPath, Properties, Compare]);
         assert_eq!(allowed(Class::Unknown), vec![Open, OpenWith, Copy, CopyPath, Properties]);

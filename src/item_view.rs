@@ -160,14 +160,26 @@ pub fn popup_context_menu(
         || selection.first().map(|s| crate::trash::is_trash(&s.file)).unwrap_or(false);
 
     if in_trash {
-        // Na Lixeira: "Colocar de volta" e "Esvaziar".
-        let section = gio::Menu::new();
+        // Na Lixeira: "Colocar de volta", copiar e "Esvaziar". Itens de dentro
+        // de uma pasta da Lixeira não voltam nem são excluídos sozinhos.
         if !selection.is_empty() {
-            section.append_item(&item(tr!("Colocar de volta"), "win.restore", None, "edit-undo-symbolic"));
-            section.append_item(&item(tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
+            let section = gio::Menu::new();
+            if can(Op::Restore) {
+                section.append_item(&item(tr!("Colocar de volta"), "win.restore", None, "edit-undo-symbolic"));
+            }
+            if can(Op::Delete) {
+                section.append_item(&item(tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete"), "edit-delete-symbolic"));
+            }
+            menu.append_section(None, &section);
+            let section = gio::Menu::new();
+            if can(Op::Copy) {
+                section.append_item(&item(tr!("Copiar"), "win.copy", Some("<Control>c"), "edit-copy-symbolic"));
+            }
+            let copy_path_label = if selection.len() > 1 { tr!("Copiar caminhos") } else { tr!("Copiar caminho") };
+            section.append_item(&item(copy_path_label, "win.copy-path", None, "edit-copy-symbolic"));
             section.append_item(&item(tr!("Propriedades"), "win.properties", Some("<Control>i"), "document-properties-symbolic"));
+            menu.append_section(None, &section);
         }
-        menu.append_section(None, &section);
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Esvaziar Lixeira…"), "win.empty-trash", Some("<Control><Shift>Delete"), "user-trash-full-symbolic"));
         menu.append_section(None, &section);
