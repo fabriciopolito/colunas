@@ -17,6 +17,10 @@ pré-visualização rápida com a barra de espaço, paleta de comandos,
 renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
 arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
 
+## Vídeo de demonstração
+
+https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
+
 ## Capturas de tela
 
 ### Navegação em colunas
