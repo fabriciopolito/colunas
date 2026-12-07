@@ -17,6 +17,10 @@ Look with the space bar, a command palette, batch rename, folder
 comparison and sync, a Shelf for gathering files, color tags,
 compress/extract and undo/redo.
 
+## Demo video
+
+https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
+
 ## Screenshots
 
 ### Column navigation
