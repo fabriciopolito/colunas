@@ -179,6 +179,10 @@ msgid "Atalhos de teclado"
 msgstr "Keyboard Shortcuts"
 
 #: src/shortcuts.rs
+msgid "Atualizar a pasta"
+msgstr "Reload folder"
+
+#: src/shortcuts.rs
 msgid "Janelas e abas"
 msgstr "Windows and tabs"
 

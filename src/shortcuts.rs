@@ -60,6 +60,7 @@ fn groups() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
         (
             tr!("Exibição"),
             vec![
+                (tr!("Atualizar a pasta"), "F5"),
                 (tr!("Como ícones"), "<Control>1"),
                 (tr!("Como lista"), "<Control>2"),
                 (tr!("Como colunas"), "<Control>3"),

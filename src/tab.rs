@@ -722,6 +722,25 @@ impl Tab {
         }
     }
 
+    /// F5: lê de novo o que a aba mostra (a pasta, a busca ou a etiqueta).
+    /// Útil onde o aviso de mudanças do sistema não chega (pastas de rede).
+    pub fn refresh(&self) {
+        let tag = self.tag_view.borrow().clone();
+        if let Some(name) = tag {
+            self.show_tag(&name);
+            return;
+        }
+        if self.searching.get() {
+            self.refilter();
+            return;
+        }
+        *self.expected.borrow_mut() = self.current();
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.reload(),
+            None => self.columns.reload(),
+        }
+    }
+
     /// Calcular o tamanho das pastas na Lista.
     pub fn set_folder_sizes(&self, on: bool) {
         self.list.set_compute_sizes(on);

@@ -53,6 +53,7 @@ pub fn set_accels(app: &gtk::Application) {
         ("win.show-pathbar", &["<Control><Alt>p"]),
         ("win.show-statusbar", &["<Control>slash"]),
         ("win.terminal", &["F4"]),
+        ("win.refresh", &["F5"]),
         ("win.undo", &["<Control>z"]),
         ("win.redo", &["<Control><Shift>z", "<Control>y"]),
         ("win.empty-trash", &["<Control><Shift>Delete"]),
@@ -1858,6 +1859,17 @@ impl ColunasWindow {
         });
         self.add_action("empty-trash", |w| file_ops::empty_trash(w.parent()));
         self.add_action("show-operations", |w| crate::jobs::show_window(w.parent()));
+        // F5: recarrega a aba. Com o foco num campo de texto (renomeando um
+        // item, digitando um caminho), não faz nada: recarregar a lista
+        // desfaria a edição.
+        self.add_action("refresh", |w| {
+            let typing = w.window.focused_widget().map_or(false, |f| f.is::<gtk::Editable>());
+            if !typing {
+                if let Some(tab) = w.current_tab() {
+                    tab.refresh();
+                }
+            }
+        });
 
         self.add_gated("new-folder-with-selection", Op::MoveToNewFolder, |w| {
             let Some(tab) = w.current_tab() else { return };
