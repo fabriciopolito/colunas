@@ -264,7 +264,9 @@ pub fn connect_changed(f: impl Fn() + 'static) {
 /// o Colunas abre, para eles seguirem o idioma do sistema).
 static ORIGINAL_LANGUAGE: OnceLock<Option<OsString>> = OnceLock::new();
 
-fn original_language() -> Option<OsString> {
+/// O LANGUAGE de quando o Colunas abriu (o que os programas abertos por
+/// ele devem receber).
+pub fn original_language() -> Option<OsString> {
     ORIGINAL_LANGUAGE.get().cloned().flatten()
 }
 

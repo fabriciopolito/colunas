@@ -3950,3 +3950,121 @@ msgstr "This version has not been published as a Release on GitHub yet."
 #: src/update_check.rs
 msgid "Você já usa a versão mais recente publicada."
 msgstr "You are already using the latest released version."
+
+#: src/terminal.rs src/window.rs src/shortcuts.rs
+msgid "Terminal"
+msgstr "Terminal"
+
+#: src/terminal.rs
+msgid "Abrir em janela separada"
+msgstr "Open in a separate window"
+
+#: src/terminal.rs
+msgid "Ocultar terminal (F4)"
+msgstr "Hide terminal (F4)"
+
+#: src/terminal.rs
+msgid "Mover para a direita"
+msgstr "Move to the right"
+
+#: src/terminal.rs
+msgid "Mover para baixo"
+msgstr "Move to the bottom"
+
+
+
+#: src/terminal.rs
+msgid "Selecionar tudo"
+msgstr "Select All"
+
+#: src/terminal.rs
+msgid "Um programa ainda está rodando no terminal"
+msgstr "A program is still running in the terminal"
+
+#: src/terminal.rs
+msgid "O terminal ainda está rodando “{}”"
+msgstr "The terminal is still running “{}”"
+
+#: src/terminal.rs
+msgid "Fechar a janela encerra esse programa."
+msgstr "Closing the window will end that program."
+
+#: src/terminal.rs
+msgid "Fechar mesmo assim"
+msgstr "Close Anyway"
+
+#: src/shortcuts.rs
+msgid "Mostrar ou ocultar o terminal"
+msgstr "Show or hide the terminal"
+
+#: src/shortcuts.rs
+msgid "Copiar no terminal"
+msgstr "Copy in the terminal"
+
+#: src/shortcuts.rs
+msgid "Colar no terminal"
+msgstr "Paste in the terminal"
+
+#: src/terminal.rs
+msgid "{} item não foi inserido (nome com caracteres que o terminal não aceita com segurança ou local sem caminho)."
+msgid_plural "{} itens não foram inseridos (nomes com caracteres que o terminal não aceita com segurança ou locais sem caminho)."
+msgstr[0] "{} item was not inserted (its name has characters the terminal cannot take safely, or it has no local path)."
+msgstr[1] "{} items were not inserted (their names have characters the terminal cannot take safely, or they have no local path)."
+
+#: src/terminal.rs
+msgid "Texto em {}%"
+msgstr "Text at {}%"
+
+#: src/shortcuts.rs
+msgid "Aumentar o texto do terminal"
+msgstr "Make terminal text larger"
+
+#: src/shortcuts.rs
+msgid "Diminuir o texto do terminal"
+msgstr "Make terminal text smaller"
+
+#: src/shortcuts.rs
+msgid "Texto do terminal no tamanho normal"
+msgstr "Terminal text at normal size"
+
+#: src/terminal.rs
+msgid "Nova aba de terminal (Ctrl+Shift+T)"
+msgstr "New terminal tab (Ctrl+Shift+T)"
+
+#: src/terminal.rs
+msgid "Fechar aba (Ctrl+Shift+W)"
+msgstr "Close tab (Ctrl+Shift+W)"
+
+#: src/terminal.rs
+msgid "Fechar a aba encerra esse programa."
+msgstr "Closing the tab will end that program."
+
+#: src/terminal.rs
+msgid "Fechar a aba"
+msgstr "Close Tab"
+
+#: src/terminal.rs
+msgid "{} programa ainda está rodando nas abas do terminal"
+msgid_plural "{} programas ainda estão rodando nas abas do terminal"
+msgstr[0] "{} program is still running in the terminal tabs"
+msgstr[1] "{} programs are still running in the terminal tabs"
+
+#: src/shortcuts.rs
+msgid "Nova aba de terminal"
+msgstr "New terminal tab"
+
+#: src/shortcuts.rs
+msgid "Fechar aba de terminal"
+msgstr "Close terminal tab"
+
+#: src/shortcuts.rs
+msgid "Próxima aba de terminal"
+msgstr "Next terminal tab"
+
+#: src/shortcuts.rs
+msgid "Aba de terminal anterior"
+msgstr "Previous terminal tab"
+
+#: src/terminal.rs
+msgid "Soltar arquivos no terminal só funciona com bash ou sh."
+msgstr "Dropping files into the terminal only works with bash or sh."

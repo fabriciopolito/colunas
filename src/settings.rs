@@ -25,6 +25,10 @@ pub struct Settings {
     pub autoplay: bool,
     /// Mostrar ícones ao lado das opções do menu de contexto.
     pub menu_icons: bool,
+    /// Terminal embutido: "baixo" ou "direita", e o tamanho em cada lado.
+    pub terminal_side: String,
+    pub terminal_height: i32,
+    pub terminal_width: i32,
 }
 
 impl Default for Settings {
@@ -45,6 +49,9 @@ impl Default for Settings {
             show_shelf: false,
             autoplay: false,
             menu_icons: true,
+            terminal_side: "baixo".to_string(),
+            terminal_height: 220,
+            terminal_width: 480,
         }
     }
 }
@@ -80,6 +87,13 @@ pub fn load() -> Settings {
     s.show_shelf = file.boolean("exibir", "prateleira").unwrap_or(false);
     s.autoplay = file.boolean("exibir", "tocar-ao-selecionar").unwrap_or(false);
     s.menu_icons = file.boolean("exibir", "icones-no-menu").unwrap_or(true);
+    if let Ok(side) = file.string("terminal", "lado") {
+        if ["baixo", "direita"].contains(&side.as_str()) {
+            s.terminal_side = side.to_string();
+        }
+    }
+    s.terminal_height = int("terminal", "altura", s.terminal_height).clamp(80, 4000);
+    s.terminal_width = int("terminal", "largura", s.terminal_width).clamp(80, 4000);
     s
 }
 
@@ -131,6 +145,9 @@ pub fn save(s: &Settings) {
     file.set_boolean("exibir", "prateleira", s.show_shelf);
     file.set_boolean("exibir", "tocar-ao-selecionar", s.autoplay);
     file.set_boolean("exibir", "icones-no-menu", s.menu_icons);
+    file.set_string("terminal", "lado", &s.terminal_side);
+    file.set_integer("terminal", "altura", s.terminal_height);
+    file.set_integer("terminal", "largura", s.terminal_width);
     write(&file);
 }
 

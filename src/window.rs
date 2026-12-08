@@ -52,6 +52,7 @@ pub fn set_accels(app: &gtk::Application) {
         ("win.show-sidebar", &["<Control><Alt>s"]),
         ("win.show-pathbar", &["<Control><Alt>p"]),
         ("win.show-statusbar", &["<Control>slash"]),
+        ("win.terminal", &["F4"]),
         ("win.undo", &["<Control>z"]),
         ("win.redo", &["<Control><Shift>z", "<Control>y"]),
         ("win.empty-trash", &["<Control><Shift>Delete"]),
@@ -88,6 +89,8 @@ pub struct ColunasWindow {
     paned: gtk::Paned,
     sidebar: Rc<Sidebar>,
     shelf: Rc<ShelfPanel>,
+    /// Terminal embutido, embaixo ou à direita das abas (F4).
+    terminal: Rc<crate::terminal::TerminalPanel>,
     palette: Rc<Palette>,
     search_entry: gtk::SearchEntry,
     /// Evita laço ao atualizar o campo de busca por código.
@@ -247,9 +250,17 @@ fn build_window(
     notebook.set_show_tabs(false);
     notebook.set_scrollable(true);
 
+    // Terminal embutido (F4): divide o espaço das abas com elas.
+    let terminal = crate::terminal::TerminalPanel::new(
+        &notebook,
+        crate::terminal::Side::from_id(&prefs.terminal_side),
+        prefs.terminal_height,
+        prefs.terminal_width,
+    );
+
     let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
     paned.pack1(&sidebar.widget, false, false);
-    paned.pack2(&notebook, true, false);
+    paned.pack2(&terminal.paned, true, false);
     paned.set_position(prefs.sidebar_width);
 
     // Prateleira à direita (Ctrl+Alt+B).
@@ -281,6 +292,7 @@ fn build_window(
         paned,
         sidebar: sidebar.clone(),
         shelf: shelf_panel,
+        terminal,
         palette,
         search_entry,
         syncing_search: Cell::new(false),
@@ -592,6 +604,7 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     panels.append(Some(tr!("Barra de status")), Some("win.show-statusbar"));
     panels.append(Some(tr!("Painel de pré-visualização")), Some("win.show-preview"));
     panels.append(Some(tr!("Prateleira")), Some("win.show-shelf"));
+    panels.append(Some(tr!("Terminal")), Some("win.terminal"));
     panels.append(Some(tr!("Tocar músicas ao selecionar")), Some("win.autoplay"));
     view_menu.append_section(None, &panels);
     let options_section = gio::Menu::new();
@@ -674,6 +687,30 @@ fn install_menubar_css() {
 }
 
 impl ColunasWindow {
+    /// Exibir → Terminal (F4). O estado do item no menu segue o painel; o
+    /// painel não reabre sozinho na próxima sessão (nenhum shell é iniciado
+    /// sem pedido).
+    fn setup_terminal(&self) {
+        let action = gio::SimpleAction::new_stateful("terminal", None, &false.to_variant());
+        let weak = self.me.clone();
+        action.connect_activate(move |_, _| {
+            let Some(this) = weak.upgrade() else { return };
+            let dir = this
+                .current_tab()
+                .and_then(|t| t.active_dir())
+                .unwrap_or_else(|| gio::File::for_path(glib::home_dir()));
+            this.terminal.toggle(&dir, this.parent());
+        });
+        self.window.add_action(&action);
+        self.terminal.connect_visible(move |shown| action.set_state(&shown.to_variant()));
+        let weak = self.me.clone();
+        self.terminal.connect_leave(move || {
+            if let Some(tab) = weak.upgrade().and_then(|w| w.current_tab()) {
+                tab.focus();
+            }
+        });
+    }
+
     fn parent(&self) -> Option<gtk::Window> {
         Some(self.window.clone().upcast())
     }
@@ -907,6 +944,16 @@ impl ColunasWindow {
     }
 
     fn setup_window_events(&self) {
+        // Com o foco no terminal embutido, as teclas são dele: Ctrl+Z,
+        // Ctrl+D, Ctrl+W... não podem virar Desfazer, Duplicar, Fechar aba.
+        // (Este sinal roda antes dos atalhos da janela.)
+        let weak = self.me.clone();
+        self.window.connect_key_press_event(move |win, event| {
+            weak.upgrade()
+                .and_then(|this| this.terminal.handle_key(win.upcast_ref(), event))
+                .unwrap_or(glib::Propagation::Proceed)
+        });
+
         // Esc fecha o Quick Look (o teclado fica na janela principal).
         let weak = self.me.clone();
         self.window.connect_key_press_event(move |_, event| {
@@ -944,6 +991,12 @@ impl ColunasWindow {
                     crate::jobs::confirm_close(win, pending);
                     return glib::Propagation::Stop;
                 }
+            }
+            // Um programa rodando no terminal embutido morreria junto. Vem
+            // depois das operações: a confirmação do terminal vale só para
+            // este fechamento e não pode ser gasta antes da outra pergunta.
+            if weak.upgrade().map(|this| this.terminal.ask_before_close(win)).unwrap_or(false) {
+                return glib::Propagation::Stop;
             }
             if let Some(this) = weak.upgrade() {
                 this.quicklook.close();
@@ -1003,6 +1056,10 @@ impl ColunasWindow {
             s.height = h;
         }
         s.sidebar_width = self.paned.position();
+        let (term_height, term_width) = self.terminal.sizes();
+        s.terminal_side = self.terminal.side().id().to_string();
+        s.terminal_height = term_height;
+        s.terminal_width = term_width;
         if let Some(tab) = self.current_tab() {
             s.view_mode = tab.mode().id().to_string();
         }
@@ -1215,6 +1272,7 @@ impl ColunasWindow {
             w.sidebar.widget.set_visible(on);
         });
         self.add_toggle("show-pathbar", |s| &mut s.show_pathbar, |w, _| w.apply_bars());
+        self.setup_terminal();
         self.add_toggle("show-statusbar", |s| &mut s.show_statusbar, |w, _| w.apply_bars());
         self.add_toggle("folder-sizes", |s| &mut s.folder_sizes, |w, on| {
             for tab in w.tabs.borrow().iter() {
@@ -1368,7 +1426,7 @@ impl ColunasWindow {
                 _ => tab.active_dir(),
             };
             if let Some(dir) = dir {
-                file_ops::open_terminal(w.parent(), &dir);
+                w.terminal.open_at(&dir, w.parent());
             }
         });
         self.add_gated("properties", Op::Properties, |w| {

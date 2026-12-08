@@ -48,6 +48,7 @@ mod tab;
 mod tags;
 mod tags_dialog;
 mod tags_manage;
+mod terminal;
 mod thumbnails;
 mod transition;
 mod trash;

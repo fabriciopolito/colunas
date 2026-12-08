@@ -73,6 +73,21 @@ fn groups() -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
             ],
         ),
         (
+            tr!("Terminal"),
+            vec![
+                (tr!("Mostrar ou ocultar o terminal"), "F4"),
+                (tr!("Copiar no terminal"), "<Control><Shift>c"),
+                (tr!("Colar no terminal"), "<Control><Shift>v"),
+                (tr!("Nova aba de terminal"), "<Control><Shift>t"),
+                (tr!("Fechar aba de terminal"), "<Control><Shift>w"),
+                (tr!("Próxima aba de terminal"), "<Control>Page_Down"),
+                (tr!("Aba de terminal anterior"), "<Control>Page_Up"),
+                (tr!("Aumentar o texto do terminal"), "<Control>plus <Control>equal"),
+                (tr!("Diminuir o texto do terminal"), "<Control>minus"),
+                (tr!("Texto do terminal no tamanho normal"), "<Control>0"),
+            ],
+        ),
+        (
             tr!("Etiquetas"),
             vec![
                 (tr!("Pôr ou tirar as etiquetas 1 a 7"), "<Control><Alt>1...7"),
