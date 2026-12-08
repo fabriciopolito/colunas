@@ -124,12 +124,19 @@ Zorin OS
 
 ## How it was made
 
-I built Colunas through *vibe coding*, with
-[Claude](https://claude.ai). The idea, the decisions and the way it works
-are mine: I chose what goes into the program, how each thing should behave,
-the shortcuts and the visual details, and I tested everything in my daily
-use. Claude helped me turn those ideas into Rust code. The result is the
-file manager I always wanted to use on Linux.
+I've always missed having a file manager on Linux that is lightweight, respects the desktop environment's visual identity, and, most importantly, offers a proper column view, making it possible to navigate through multiple directory levels quickly and intuitively without losing sight of the folder structure. I also wanted to bring advanced productivity features together in one place, without having to install several different applications.
+
+Colunas was born out of this need. From the beginning, my goal was to develop an application that is genuinely useful for everyday use: productive, intuitive, fast, reliable, and well integrated with the system. And, of course, macOS Finder was one of my main inspirations.
+
+I didn't want to create just another application with a nice-looking interface, but something that gives users the feeling that it truly belongs in the environment where it runs.
+
+That's why one of the key design decisions was to follow the system's GTK theme, allowing Colunas to naturally adapt to the appearance of each desktop environment rather than imposing its own visual identity. I believe a good Linux application doesn't need to stand out because of how it looks, but because of the quality of the experience it provides and how well it integrates with the rest of the system.
+
+I also believe in being transparent about the development process: Colunas is developed with the assistance of artificial intelligence, primarily Claude. I've never intended to hide that. On the contrary, I consider AI an important tool in the process, allowing me to dedicate more time to what I consider essential: evaluating decisions, testing features, identifying problems, and improving the user experience.
+
+Before arriving at the current implementation, I had already designed some screens and started developing the application on my own. However, I couldn't achieve the result I had envisioned at the time. Switching to Rust made it possible to build a much more suitable foundation for what I had in mind for the project, both in terms of performance and integration.
+
+There is still a lot of work ahead: improving the application, expanding testing across different distributions, preparing more installation packages, and improving the documentation. All of this is part of the project's ongoing evolution.
 
 ## Requirements
 

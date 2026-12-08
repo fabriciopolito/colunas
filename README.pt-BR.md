@@ -125,13 +125,19 @@ Zorin OS
 
 ## Como foi feito
 
-Eu fiz o Colunas com *vibe coding*, com o
-[Claude](https://claude.ai). A ideia, as
-decisões e o jeito de usar são meus: eu escolhi o que entra no programa,
-como cada coisa deve se comportar, os atalhos e os detalhes de aparência, e
-testei tudo no meu dia a dia. O Claude me ajudou a transformar essas ideias
-em código Rust. O resultado é o gerenciador de arquivos que eu sempre quis
-usar no Linux.
+Sempre senti falta, no Linux de um gerenciador de arquivos que fosse leve, respeitasse a identidade visual do ambiente gráfico e principalmente, oferecesse uma boa visualização em colunas, permitindo navegar por diferentes níveis de diretórios de forma rápida, intuitiva e sem perder de vista a estrutura das pastas. Também queria reunir recursos avançados de produtividade em um único lugar, sem a necessidade de instalar vários programas diferentes.
+
+Foi dessa necessidade que nasceu o Colunas. Desde o início, minha proposta foi desenvolver um aplicativo realmente útil para o dia a dia: produtivo, intuitivo, rápido, confiável e integrado ao sistema. E claro que, o Finder do macOS foi uma das minhas principais inspirações.
+
+Não queria criar apenas mais um aplicativo com uma aparência bonita, mas algo que transmitisse aquela sensação de que ele realmente pertence ao ambiente em que está sendo executado.
+
+Por isso uma das decisões fundamentais do projeto foi seguir o tema GTK do sistema, permitindo que o Colunas assuma naturalmente a aparência de cada ambiente gráfico, em vez de impor uma identidade visual própria. Acredito que um bom aplicativo Linux não precisa chamar atenção pela aparência, mas pela qualidade da experiência que proporciona e pela forma como se integra ao restante do sistema.
+
+Também faço questão de ser transparente sobre o processo de desenvolvimento: o Colunas é desenvolvido com assistência de inteligência artificial, principalmente do Claude. Nunca tive a intenção de esconder isso. Pelo contrário, considero a IA uma ferramenta importante no processo, que me permite dedicar mais tempo ao que considero essencial: avaliar decisões, testar funcionalidades, identificar problemas e aprimorar a experiência do usuário.
+
+Antes de chegar a implementação atual, já havia desenhado algumas telas e iniciado o desenvolvimento por conta própria. No entanto, não consegui alcançar o resultado que imaginava naquele momento. A mudança para Rust, permitiu construir uma base muito mais adequada ao que eu queria para o projeto, tanto em termos de desempenho quanto de integração.
+
+Ainda há muito trabalho pela frente: aprimorar o aplicativo, ampliar os testes em diferentes distribuições, preparar mais pacotes de instalação e melhorar a documentação, e isso faz parte da evolução do projeto.
 
 ## Requisitos
 
