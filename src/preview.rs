@@ -465,6 +465,8 @@ pub(crate) fn style_scheme(view: &sourceview4::View) -> Option<sourceview4::Styl
 const HOVER_TEXT_WIDTH: i32 = 900;
 /// A lista de arquivos (à esquerda do painel) nunca fica mais estreita que isso.
 const MIN_LIST_WIDTH: i32 = 260;
+/// Alargar menos que isso não vale o movimento o painel fica do jeito que tá mesmo
+const MIN_GAIN: i32 = 80;
 /// Duração da animação, em microssegundos.
 const HOVER_DURATION_US: i64 = 180_000;
 /// Quanto tempo o mouse precisa ficar sobre o texto para o painel alargar.
@@ -630,16 +632,25 @@ fn expand_for(frame: &gtk::Frame, panel: &gtk::Widget) {
         return;
     }
     let grow = HOVER_TEXT_WIDTH - frame_width;
-    start_open(frame);
     if let Some(paned) = paned {
         let original = paned.position();
         let target = (original - grow).max(MIN_LIST_WIDTH).min(original);
+        if original - target < MIN_GAIN {
+            return; // janela estreita, nenhum ganho
+        }
+        start_open(frame);
         EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Paned(paned.downgrade(), original, target)));
         animate_to(paned.upcast_ref(), target);
     } else {
         let (requested, _) = panel.size_request();
         let width = panel.allocated_width();
-        let target = width + grow;
+        // Nunca mais larga que a parte visível da fila de colunas
+        let visible = column_scroller(panel).map_or(i32::MAX, |s| s.hadjustment().page_size() as i32);
+        let target = (width + grow).min(visible);
+        if target - width < MIN_GAIN {
+            return;
+        }
+        start_open(frame);
         EXPANDED.with(|e| *e.borrow_mut() = Some(Expanded::Column(panel.downgrade(), requested, width, target)));
         animate_to(panel, target);
     }
@@ -670,14 +681,17 @@ fn start_open(frame: &gtk::Frame) {
 /// Colunas: rola a fila até o fim, para a pré-visualização alargada
 /// continuar inteira à vista.
 fn keep_column_in_view(panel: &gtk::Widget) {
-    if let Some(scroller) = panel
-        .parent()
-        .and_then(|row| row.ancestor(gtk::ScrolledWindow::static_type()))
-        .and_then(|w| w.downcast::<gtk::ScrolledWindow>().ok())
-    {
+    if let Some(scroller) = column_scroller(panel) {
         let adj = scroller.hadjustment();
         adj.set_value(adj.upper() - adj.page_size());
     }
+}
+
+fn column_scroller(panel: &gtk::Widget) -> Option<gtk::ScrolledWindow> {
+    panel
+        .parent()
+        .and_then(|row| row.ancestor(gtk::ScrolledWindow::static_type()))
+        .and_then(|w| w.downcast::<gtk::ScrolledWindow>().ok())
 }
 
 /// Volta suavemente à largura de antes. As medidas só são esquecidas
