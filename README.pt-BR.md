@@ -4,7 +4,7 @@
 
 > 🇺🇸 **Read in English: [README.md](README.md)**
 
-**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
+**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **terminal integrado** (F4) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
 
 **Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
 Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
@@ -15,7 +15,8 @@ painel de pré-visualização (fotos, código com cores de sintaxe, músicas,
 edição de arquivos de texto),
 pré-visualização rápida com a barra de espaço, paleta de comandos,
 renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
-arquivos, etiquetas coloridas, comprimir/extrair e desfazer/refazer.
+arquivos, etiquetas coloridas, comprimir/extrair, terminal integrado e
+desfazer/refazer.
 
 ## Vídeo de demonstração
 
@@ -28,6 +29,11 @@ https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
 
 ### Menu de contexto
 ![Menu de contexto com abrir, renomear, comparar, copiar, prateleira e propriedades](screenshots/0_navegacao_menu_contexto.png)
+
+### Terminal integrado
+![Terminal integrado embaixo dos arquivos, aberto com “Abrir no terminal”](screenshots/30_terminal_integrado_inferior.png)
+
+![Terminal integrado no lado direito da janela](screenshots/31_terminal_integrado_direita.png)
 
 ### Etiquetas
 ![Etiquetas](screenshots/20_etiquetas.png)
@@ -108,6 +114,15 @@ Kubuntu KDE
 ![Kubuntu KDE](screenshots/27_kubuntu.png)
 ![Kubuntu KDE](screenshots/28_kubuntu.png)
 
+CachyOS MATE
+![CachyOS MATE, com o terminal integrado e duas abas de terminal](screenshots/32_CachyOS_Mate.png)
+
+openSUSE KDE
+![openSUSE KDE](screenshots/33_Opensuse_KDE.png)
+
+Zorin OS
+![Zorin OS, com o terminal integrado e duas abas de terminal](screenshots/34_ZorinOS.png)
+
 ## Como foi feito
 
 Eu fiz o Colunas com *vibe coding*, com o
@@ -120,8 +135,11 @@ usar no Linux.
 
 ## Requisitos
 
-- Linux com GTK3. Feito e testado no **Linux Mint (Cinnamon)**; deve
-  funcionar em outras distribuições baseadas em Debian/Ubuntu.
+- Linux com GTK3. Feito e testado no **Linux Mint (Cinnamon)**, e roda
+  também no Ubuntu, Kubuntu (KDE), Manjaro (Xfce), CachyOS (MATE), openSUSE
+  (KDE) e Zorin OS (veja as capturas de tela acima). O script
+  `install-deps.sh`, abaixo, instala as dependências nas distribuições que
+  usam `apt`, `pacman` ou `zypper`.
 - Rust (instalado pelo rustup).
 - Bibliotecas de desenvolvimento do GTK3, GtkSourceView 4 e GStreamer.
 
@@ -129,23 +147,47 @@ usar no Linux.
 
 ### 1. Instalar as dependências (uma vez só)
 
-```bash
-sudo apt update
-sudo apt install build-essential pkg-config libgtk-3-dev libgtksourceview-4-dev libgstreamer1.0-dev curl
-```
-
-Instale o Rust pelo rustup (aceite a opção padrão, “1”):
+Baixe o script `install-deps.sh` e rode-o como usuário normal (ele chama o
+`sudo` quando precisa):
 
 ```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source "$HOME/.cargo/env"
+curl -fsSLO https://raw.githubusercontent.com/fabriciopolito/colunas/main/install-deps.sh
+sh install-deps.sh
 ```
 
-Opcional, para extrair 7z, rar e outros formatos:
+Sem `curl`? Use `wget https://raw.githubusercontent.com/fabriciopolito/colunas/main/install-deps.sh`. Se você já clonou o repositório, basta rodar
+`sh install-deps.sh` dentro da pasta `colunas`. Vale ler o script antes de
+rodar (`less install-deps.sh`).
 
-```bash
-sudo apt install file-roller p7zip-full
-```
+O que o script faz por você:
+
+- **Detecta a sua distribuição** e usa o gerenciador de pacotes dela: `apt`
+  (Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS), `pacman` (Arch, Manjaro,
+  CachyOS, EndeavourOS) ou `zypper` (openSUSE, GeckoLinux). Em outra
+  distribuição ele para e avisa, sem mudar nada.
+- **Instala só o que falta**: compilador e ferramentas de compilação,
+  `pkg-config`, `curl`, `git` e as bibliotecas de desenvolvimento do GTK3,
+  GtkSourceView 4 e GStreamer. Se tudo já estiver lá, não muda nada.
+- **Extras opcionais**: File Roller e suporte a 7z (para extrair 7z, rar e
+  outros formatos), Meld (o botão **Abrir no Meld** ao comparar arquivos) e
+  a biblioteca VTE (o terminal integrado; sem ela, “Abrir no terminal” abre
+  o terminal do sistema). Se algum deles não puder ser instalado, ele só
+  avisa: o Colunas funciona sem eles.
+- **Nas distribuições baseadas em Arch** ele precisa rodar `pacman -Syu`, uma
+  atualização completa do sistema (o Arch não aceita atualização parcial).
+  Se isso também atualizaria pacotes do Rust da distribuição, ele pergunta
+  antes.
+- **Confere as bibliotecas** com o `pkg-config` e para com uma mensagem clara
+  se alguma ainda estiver faltando.
+- **Rust:** se você já tem qualquer instalação do Rust (rustup, `rustc`/`cargo`
+  da distribuição, `~/.cargo` ou `~/.rustup`), ele **não mexe nela**: só
+  mostra as versões encontradas. Se não houver Rust, ele pergunta se deve
+  instalar Rust + Cargo pelo rustup (a resposta padrão é não). Para pular a
+  pergunta, use `sh install-deps.sh --instalar-rust` (instala) ou
+  `sh install-deps.sh --sem-rust` (não instala).
+
+Se o Rust acabou de ser instalado, rode `source "$HOME/.cargo/env"` (ou abra
+um terminal novo) antes de compilar.
 
 ### 2. Baixar o código
 
@@ -167,7 +209,7 @@ cargo run
 ```
 
 O script compila em modo release, instala o programa em `~/.local/bin/colunas`
-e cria o atalho no menu do Cinnamon (não precisa de `sudo`). Depois, procure
+e cria o atalho no menu (não precisa de `sudo`). Depois, procure
 por **Colunas** no menu ou rode `~/.local/bin/colunas`.
 
 Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo.
@@ -246,6 +288,20 @@ mostrando).
 | Painel de pré-visualização | Ctrl+Shift+P |
 | Barra lateral / de caminho / de status | Ctrl+Alt+S / Ctrl+Alt+P / Ctrl+/ |
 | Mostrar/esconder a Prateleira | Ctrl+Alt+B |
+| Mostrar/esconder o terminal integrado | F4 ou Exibir › Terminal |
+
+### Terminal integrado
+| Ação | Como |
+|---|---|
+| Abrir o terminal numa pasta | Menu de contexto › Abrir no terminal (numa pasta ou na área vazia), paleta, ou F4 |
+| Esconder / mostrar | F4 (dentro do terminal, só com o shell parado no prompt) ou o × do cabeçalho |
+| Embaixo / à direita | Botão no cabeçalho do terminal (arraste a divisória para mudar o tamanho) |
+| Nova aba / fechar aba | Ctrl+Shift+T / Ctrl+Shift+W (ou o × da aba) |
+| Próxima / anterior aba | Ctrl+PageDown / Ctrl+PageUp |
+| Copiar / Colar | Ctrl+Shift+C / Ctrl+Shift+V (ou botão direito) |
+| Aumentar / diminuir / texto normal | Ctrl++ / Ctrl+− / Ctrl+0 |
+| Inserir o caminho de um arquivo | Arraste o arquivo para o terminal |
+| Abrir em janela separada | Botão no cabeçalho do terminal |
 
 ## Recursos
 
@@ -333,6 +389,27 @@ gravado num arquivo temporário com as mesmas permissões, grupo, ACL e
 etiquetas do original e trocado de uma vez: se algo falhar no meio, o
 original fica intacto.
 
+**Terminal integrado (F4).** “Abrir no terminal” abre um terminal dentro da
+janela, embaixo dos arquivos ou à direita (o botão no cabeçalho troca o
+lado; arraste a divisória para mudar o tamanho; lado e tamanho ficam
+guardados), para rodar um comando rápido sem trocar de janela. É o mesmo
+motor do GNOME Terminal (VTE), rodando o seu shell com a fonte e as cores do
+perfil padrão do GNOME Terminal. Tem abas (Ctrl+Shift+T, Ctrl+Shift+W,
+Ctrl+PageUp/PageDown), copiar e colar (Ctrl+Shift+C / Ctrl+Shift+V ou botão
+direito), zoom do texto (Ctrl++ / Ctrl+− / Ctrl+0), e arrastar arquivos
+para ele digita os caminhos. F4 esconde e mostra sem fechar os shells;
+digitar `exit` fecha a aba.
+
+Ele foi feito com cuidado. Com o foco no terminal, todas as teclas vão para
+ele: Ctrl+Z, Ctrl+D ou Ctrl+W são do shell e nunca desfazem, duplicam ou
+fecham nada no Colunas. Nada é digitado num shell por conta própria: “Abrir
+no terminal” volta para uma aba que já está naquela pasta ou abre uma aba
+nova nela. Os caminhos arrastados entram entre aspas, sem Enter, e só no
+bash ou sh (nomes com quebra de linha ficam de fora). Fechar uma aba ou a
+janela com um programa rodando pergunta antes. Se o terminal integrado não
+conseguir abrir (sem a biblioteca VTE, shell inválido, sem PTY), o terminal
+do sistema abre na mesma pasta.
+
 **Músicas.** Arquivos MP3 (e outros formatos de áudio que o sistema toca)
 ganham um player no painel: tocar/pausar, parar (volta ao início), linha do
 tempo para avançar ou voltar e o tempo atual e total. A capa do álbum
@@ -349,7 +426,7 @@ quando os itens selecionados são arquivos comprimidos: zip, tar, tar.gz
 se o conteúdo for um item só, ele vai direto para a pasta, senão vai para
 uma pasta com o nome do arquivo (nada é substituído: se o nome já existir,
 ganha um número). Para 7z, rar e outros, o Colunas usa o Gerenciador de
-compactação do Mint (`sudo apt install file-roller p7zip-full`). As duas
+compactação do Mint (File Roller, instalado pelo `install-deps.sh`). As duas
 operações rodam em segundo plano, com barra de progresso e Cancelar, e
 Ctrl+Z manda o resultado para a Lixeira.
 
@@ -518,7 +595,8 @@ qualquer texto marcado que ainda não tenha tradução.
 O Colunas guarda em `~/.config/colunas/`:
 
 - `colunas.ini` — tamanho da janela, barra lateral, visualização padrão,
-  largura das colunas, painéis visíveis, arquivos ocultos, idioma;
+  largura das colunas, painéis visíveis, arquivos ocultos, idioma, lado e
+  tamanho do terminal integrado;
 - `pastas.ini` — a visualização escolhida em cada pasta;
 - `sessao.ini` — janelas e abas abertas (reabertas ao iniciar);
 - `frequentes.tsv` — pastas que você abriu, quantas vezes e quando (paleta);
@@ -552,6 +630,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/quicklook.rs` — pré-visualização rápida (barra de espaço)
 - `src/editor.rs` — editar textos: o que pode ser editado e o salvamento seguro
 - `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
+- `src/terminal.rs` — terminal integrado (VTE): painel, abas, teclas, soltar arquivos, plano B com o terminal do sistema
 - `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas

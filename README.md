@@ -4,7 +4,7 @@
 
 > 🇧🇷 **Leia em português (Brasil): [README.pt-BR.md](README.pt-BR.md)**
 
-**Quick Look** with the space bar · **edit text files** right from the preview, safely · **Shelf** · **compare and sync folders** · **file diff** · **batch rename** by example · **find duplicates** · **color tags** (the same ones Dolphin uses) · **copy queue** with pause and speed limit · **command palette** (Ctrl+P) · **SMB/SFTP/FTP/WebDAV** · undo everything with Ctrl+Z
+**Quick Look** with the space bar · **edit text files** right from the preview, safely · **Shelf** · **compare and sync folders** · **file diff** · **batch rename** by example · **find duplicates** · **color tags** (the same ones Dolphin uses) · **copy queue** with pause and speed limit · **command palette** (Ctrl+P) · **integrated terminal** (F4) · **SMB/SFTP/FTP/WebDAV** · undo everything with Ctrl+Z
 
 **Colunas** is a file manager for Linux, written in Rust with GTK3.
 It uses column (Miller column) navigation, where every folder you open
@@ -15,7 +15,7 @@ Besides columns, it has Icons, List and Gallery views, tabs, a preview
 pane (photos, syntax-highlighted code, music, text file editing), Quick
 Look with the space bar, a command palette, batch rename, folder
 comparison and sync, a Shelf for gathering files, color tags,
-compress/extract and undo/redo.
+compress/extract, an integrated terminal and undo/redo.
 
 ## Demo video
 
@@ -28,6 +28,11 @@ https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
 
 ### Context menu
 ![Context menu with open, rename, compare, copy, shelf and properties](screenshots/0_navegacao_menu_contexto.png)
+
+### Integrated terminal
+![Integrated terminal below the files, opened with “Open in Terminal”](screenshots/30_terminal_integrado_inferior.png)
+
+![Integrated terminal on the right side of the window](screenshots/31_terminal_integrado_direita.png)
 
 ### Tags
 ![Tags](screenshots/20_etiquetas.png)
@@ -108,6 +113,15 @@ Kubuntu KDE
 ![Kubuntu KDE](screenshots/27_kubuntu.png)
 ![Kubuntu KDE](screenshots/28_kubuntu.png)
 
+CachyOS MATE
+![CachyOS MATE, with the integrated terminal and two terminal tabs](screenshots/32_CachyOS_Mate.png)
+
+openSUSE KDE
+![openSUSE KDE](screenshots/33_Opensuse_KDE.png)
+
+Zorin OS
+![Zorin OS, with the integrated terminal and two terminal tabs](screenshots/34_ZorinOS.png)
+
 ## How it was made
 
 I built Colunas through *vibe coding*, with
@@ -119,8 +133,11 @@ file manager I always wanted to use on Linux.
 
 ## Requirements
 
-- Linux with GTK3. Built and tested on **Linux Mint (Cinnamon)**; it should
-  work on other Debian/Ubuntu-based distributions.
+- Linux with GTK3. Built and tested on **Linux Mint (Cinnamon)**, and it also
+  runs on Ubuntu, Kubuntu (KDE), Manjaro (Xfce), CachyOS (MATE), openSUSE
+  (KDE) and Zorin OS (see the screenshots above). The `install-deps.sh`
+  script below installs the dependencies on distributions that use `apt`,
+  `pacman` or `zypper`.
 - Rust (installed with rustup).
 - GTK3, GtkSourceView 4 and GStreamer development libraries.
 
@@ -128,23 +145,46 @@ file manager I always wanted to use on Linux.
 
 ### 1. Install the dependencies (only once)
 
-```bash
-sudo apt update
-sudo apt install build-essential pkg-config libgtk-3-dev libgtksourceview-4-dev libgstreamer1.0-dev curl
-```
-
-Install Rust with rustup (accept the default option, “1”):
+Download the `install-deps.sh` script and run it as your normal user (it
+calls `sudo` when it needs to):
 
 ```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-source "$HOME/.cargo/env"
+curl -fsSLO https://raw.githubusercontent.com/fabriciopolito/colunas/main/install-deps.sh
+sh install-deps.sh
 ```
 
-Optional, to extract 7z, rar and other formats:
+No `curl`? Use `wget https://raw.githubusercontent.com/fabriciopolito/colunas/main/install-deps.sh` instead. If you already cloned the repository,
+just run `sh install-deps.sh` inside the `colunas` folder. It's a good idea
+to read the script before running it (`less install-deps.sh`).
 
-```bash
-sudo apt install file-roller p7zip-full
-```
+What the script does for you:
+
+- **Detects your distribution** and uses its package manager: `apt`
+  (Debian, Ubuntu, Linux Mint, Zorin OS, Pop!_OS), `pacman` (Arch, Manjaro,
+  CachyOS, EndeavourOS) or `zypper` (openSUSE, GeckoLinux). On any other
+  distribution it stops and says so, without changing anything.
+- **Installs only what is missing**: compiler and build tools, `pkg-config`,
+  `curl`, `git` and the GTK3, GtkSourceView 4 and GStreamer development
+  libraries. If everything is already there, it changes nothing.
+- **Optional extras**: File Roller and 7z support (to extract 7z, rar and
+  other formats), Meld (the **Open in Meld** button when comparing files)
+  and the VTE library (the integrated terminal; without it, “Open in
+  Terminal” opens the system terminal). If one of them can't be installed,
+  it just warns: Colunas works without them.
+- **On Arch-based distributions** it has to run `pacman -Syu`, a full system
+  update (Arch doesn't support partial updates). If that would also update
+  Rust packages from your distribution, it asks first.
+- **Checks the libraries** with `pkg-config` and stops with a clear message if
+  any is still missing.
+- **Rust:** if you already have any Rust installation (rustup, your
+  distribution's `rustc`/`cargo`, `~/.cargo` or `~/.rustup`), it **does not
+  touch it**: it only shows the versions found. If there is no Rust, it asks
+  whether to install Rust + Cargo with rustup (the default answer is no).
+  To skip the question, use `sh install-deps.sh --instalar-rust` (install)
+  or `sh install-deps.sh --sem-rust` (don't install).
+
+The script's messages are in Portuguese. If Rust was just installed, run
+`source "$HOME/.cargo/env"` (or open a new terminal) before building.
 
 ### 2. Get the source code
 
@@ -166,7 +206,7 @@ cargo run
 ```
 
 The script builds in release mode, installs the program to
-`~/.local/bin/colunas` and creates the Cinnamon menu entry (no `sudo`
+`~/.local/bin/colunas` and creates the menu entry (no `sudo`
 needed). Then look for **Colunas** in the menu or run `~/.local/bin/colunas`.
 
 To update, get the new version (`git pull`) and run `./install.sh` again.
@@ -245,6 +285,20 @@ them).
 | Preview pane | Ctrl+Shift+P |
 | Sidebar / path bar / status bar | Ctrl+Alt+S / Ctrl+Alt+P / Ctrl+/ |
 | Show/hide the Shelf | Ctrl+Alt+B |
+| Show/hide the integrated terminal | F4 or View › Terminal |
+
+### Integrated terminal
+| Action | How |
+|---|---|
+| Open the terminal in a folder | Context menu › Open in Terminal (on a folder or on the empty area), palette, or F4 |
+| Hide / show | F4 (inside the terminal, only when the shell is at the prompt) or the × in its header |
+| Bottom / right side | Button in the terminal's header (drag the divider to resize) |
+| New tab / close tab | Ctrl+Shift+T / Ctrl+Shift+W (or the × on the tab) |
+| Next / previous tab | Ctrl+PageDown / Ctrl+PageUp |
+| Copy / Paste | Ctrl+Shift+C / Ctrl+Shift+V (or right-click) |
+| Larger / smaller / normal text | Ctrl++ / Ctrl+− / Ctrl+0 |
+| Insert a file's path | Drag the file onto the terminal |
+| Open in a separate window | Button in the terminal's header |
 
 ## Features
 
@@ -333,6 +387,27 @@ a temporary file with the same permissions, group, ACL and tags as the
 original and swapped in atomically: if something fails midway, the
 original stays intact.
 
+**Integrated terminal (F4).** “Open in Terminal” opens a terminal inside the
+window, below the files or on the right (the button in its header switches
+sides; drag the divider to resize; side and size are remembered), so you can
+run a quick command without switching windows. It is the same engine as
+GNOME Terminal (VTE), running your own shell with the font and colors of
+GNOME Terminal's default profile. It has tabs (Ctrl+Shift+T, Ctrl+Shift+W,
+Ctrl+PageUp/PageDown), copy and paste (Ctrl+Shift+C / Ctrl+Shift+V or
+right-click), text zoom (Ctrl++ / Ctrl+− / Ctrl+0), and dragging files onto
+it types their paths. F4 hides and shows it without closing the shells;
+typing `exit` closes the tab.
+
+It is careful by design. While the terminal has the focus, every key goes to
+it: Ctrl+Z, Ctrl+D or Ctrl+W belong to the shell and never undo, duplicate
+or close anything in Colunas. Nothing is ever typed into a shell on its own:
+“Open in Terminal” goes back to a tab already in that folder or opens a new
+tab there. Dragged paths are typed in quotes, without Enter, and only in
+bash or sh (names with line breaks are left out). Closing a tab or the
+window while a program is running asks first. If the integrated terminal
+can't start (missing VTE library, unusable shell, no PTY), the system
+terminal opens in the same folder instead.
+
 **Music.** MP3 files (and other audio formats the system can play) get a
 player in the pane: play/pause, stop (back to the start), a timeline to
 seek forward or back, and the current and total time. The album cover
@@ -349,7 +424,7 @@ the selected items are archives: zip, tar, tar.gz (tgz), tar.bz2, tar.xz,
 single item, it goes straight into the folder, otherwise it goes into a
 folder named after the archive (nothing is replaced: if the name already
 exists, a number is added). For 7z, rar and others, Colunas uses Mint's
-Archive Manager (`sudo apt install file-roller p7zip-full`). Both
+Archive Manager (File Roller, installed by `install-deps.sh`). Both
 operations run in the background, with a progress bar and Cancel, and
 Ctrl+Z sends the result to the Trash.
 
@@ -519,7 +594,7 @@ doesn't have a translation yet.
 Colunas stores in `~/.config/colunas/`:
 
 - `colunas.ini` — window size, sidebar, default view, column widths,
-  visible panes, hidden files, language;
+  visible panes, hidden files, language, integrated terminal side and size;
 - `pastas.ini` — the view chosen for each folder;
 - `sessao.ini` — open windows and tabs (reopened at startup);
 - `frequentes.tsv` — folders you opened, how many times and when (palette);
@@ -555,6 +630,7 @@ You can delete any of these files to go back to the defaults.
 - `src/quicklook.rs` — Quick Look (space bar)
 - `src/editor.rs` — text editing: what can be edited and safe saving
 - `src/editor_window.rs` — editor window (save, keep a copy, search, warning on close)
+- `src/terminal.rs` — integrated terminal (VTE): panel, tabs, keys, dropping files, fallback to the system terminal
 - `src/archive.rs` — compress (zip) and extract (zip, tar, gz, bz2, xz)
 - `src/batch_rename.rs` — rename several items from an example
 - `src/compare.rs` — compare and sync folders
