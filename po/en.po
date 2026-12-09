@@ -4072,3 +4072,69 @@ msgstr "Previous terminal tab"
 #: src/terminal.rs
 msgid "Soltar arquivos no terminal só funciona com bash ou sh."
 msgstr "Dropping files into the terminal only works with bash or sh."
+
+#: src/sysinfo.rs
+msgid "Sistema"
+msgstr "OS"
+
+#: src/sysinfo.rs
+msgid "Kernel"
+msgstr "Kernel"
+
+#: src/sysinfo.rs
+msgid "Tempo ligado"
+msgstr "Uptime"
+
+#: src/sysinfo.rs
+msgid "Ambiente"
+msgstr "Desktop"
+
+#: src/sysinfo.rs
+msgid "Tema"
+msgstr "Theme"
+
+#: src/sysinfo.rs
+msgid "Ícones"
+msgstr "Icons"
+
+#: src/sysinfo.rs
+msgid "Resolução"
+msgstr "Resolution"
+
+#: src/sysinfo.rs
+msgid "Shell"
+msgstr "Shell"
+
+#: src/sysinfo.rs
+msgid "Processador"
+msgstr "CPU"
+
+#: src/sysinfo.rs
+msgid "Placa de vídeo"
+msgstr "GPU"
+
+#: src/sysinfo.rs
+msgid "Memória"
+msgstr "Memory"
+
+#: src/sysinfo.rs
+msgid "Swap"
+msgstr "Swap"
+
+#: src/sysinfo.rs
+msgid "Disco (/)"
+msgstr "Disk (/)"
+
+#: src/sysinfo.rs
+msgid "{} dia"
+msgid_plural "{} dias"
+msgstr[0] "{} day"
+msgstr[1] "{} days"
+
+#: src/preview.rs
+msgid "Uso do disco"
+msgstr "Disk Usage"
+
+#: src/preview.rs
+msgid "Este computador"
+msgstr "This Computer"

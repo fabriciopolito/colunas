@@ -31,6 +31,14 @@ pub fn build_readonly(file: &gio::File, fast_info: &gio::FileInfo) -> gtk::Widge
 }
 
 fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> gtk::Widget {
+    // computer:/// e seus discos painel próprio (tipo e tamanho)
+    if file.uri() == COMPUTER_URI {
+        return build_computer_root();
+    }
+    if is_computer_item(file) {
+        let name = fast_info.display_name().to_string();
+        return build_computer(Some(file), fast_info.icon(), &name);
+    }
     let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
     scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     scrolled.set_shadow_type(gtk::ShadowType::None);
@@ -852,6 +860,134 @@ fn fit_text_preview(
     }
 }
 
+const COMPUTER_URI: &str = "computer:///";
+/// Tempo máximo esperando o uso de um disco (um local de rede travado não
+/// pode segurar as informações do computador).
+const DISK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Um item de computer:/// (disco, volume ou atalho), não a pasta.
+fn is_computer_item(file: &gio::File) -> bool {
+    file.uri_scheme().as_deref() == Some("computer")
+        && file.parent().is_some_and(|p| p.uri() == COMPUTER_URI)
+}
+
+/// Painel da própria pasta computer:/// (nada selecionado).
+pub fn build_computer_root() -> gtk::Widget {
+    let (name, icon) = util::special_place(COMPUTER_URI).unwrap_or(("", "computer"));
+    let icon: gio::Icon = gio::ThemedIcon::new(icon).upcast();
+    build_computer(None, Some(icon), name)
+}
+
+/// Painel de computer:///: ícone e nome; com um disco (`item`), o uso
+/// dele; e as informações do computador, no lugar de "Informações".
+/// Só lê: nada aqui monta, desmonta ou altera um disco.
+fn build_computer(item: Option<&gio::File>, icon: Option<gio::Icon>, name: &str) -> gtk::Widget {
+    let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
+    scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scrolled.set_shadow_type(gtk::ShadowType::None);
+    scrolled.set_size_request(280, -1);
+    scrolled.set_hexpand(true);
+    scrolled.set_vexpand(true);
+
+    let background = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    background.style_context().add_class("view");
+    background.set_vexpand(true);
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 6);
+    content.set_margin_top(CONTENT_MARGIN);
+    content.set_margin_bottom(CONTENT_MARGIN);
+    content.set_margin_start(CONTENT_MARGIN);
+    content.set_margin_end(CONTENT_MARGIN);
+    content.set_valign(gtk::Align::Start);
+    background.pack_start(&content, false, false, 0);
+    scrolled.add(&background);
+
+    let image = match icon {
+        Some(icon) => gtk::Image::from_gicon(&icon, gtk::IconSize::Dialog),
+        None => gtk::Image::from_icon_name(Some("drive-harddisk"), gtk::IconSize::Dialog),
+    };
+    image.set_pixel_size(128);
+    image.set_size_request(-1, 160);
+    image.set_halign(gtk::Align::Center);
+    content.pack_start(&image, false, false, 0);
+
+    let name_label = gtk::Label::new(None);
+    name_label.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(name)));
+    name_label.set_line_wrap(true);
+    name_label.set_line_wrap_mode(pango::WrapMode::WordChar);
+    name_label.set_justify(gtk::Justification::Center);
+    name_label.set_max_width_chars(30);
+    name_label.set_selectable(true);
+    name_label.set_margin_top(6);
+    content.pack_start(&name_label, false, false, 0);
+
+    let item = item.cloned();
+    let (content_w, name_w) = (content.downgrade(), name_label.downgrade());
+    // Começa já: a leitura do sistema corre junto com a do disco.
+    let system = crate::sysinfo::rows();
+    glib::MainContext::default().spawn_local(async move {
+        let disk = match &item {
+            Some(file) => glib::future_with_timeout(DISK_TIMEOUT, disk_rows(file))
+                .await
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        let system = system.await;
+        // O painel pode ter saído da tela enquanto lia.
+        let (Some(content), Some(name_label)) = (content_w.upgrade(), name_w.upgrade()) else {
+            return;
+        };
+        // O botão de copiar vai no título da primeira seção.
+        let mut copy = Some(copy_info_button(&content, &name_label));
+        if !disk.is_empty() {
+            add_section_with(&content, tr!("Uso do disco"), &disk, copy.take());
+        }
+        if !system.is_empty() {
+            add_section_with(&content, tr!("Este computador"), &system, copy.take());
+        }
+    });
+    scrolled.upcast()
+}
+
+/// Onde o disco está montado, sistema de arquivos e espaço (o mesmo que a
+/// janela de propriedades do disco mostra).
+async fn disk_rows(file: &gio::File) -> Vec<(String, String)> {
+    let Some(place) = crate::mountable::mounted_location(file).await else {
+        return vec![(tr!("Montado em").to_string(), tr!("Não montado").to_string())];
+    };
+    let mut rows = vec![(tr!("Montado em").to_string(), place.parse_name().to_string())];
+    let Ok(fs) = place
+        .query_filesystem_info_future(
+            "filesystem::size,filesystem::used,filesystem::free,filesystem::type",
+            glib::Priority::DEFAULT,
+        )
+        .await
+    else {
+        return rows;
+    };
+    if let Some(t) = fs.attribute_string("filesystem::type") {
+        rows.push((tr!("Sistema de arquivos").to_string(), t.to_string()));
+    }
+    let total = fs.attribute_uint64("filesystem::size");
+    if total == 0 {
+        return rows;
+    }
+    let free = fs.has_attribute("filesystem::free").then(|| fs.attribute_uint64("filesystem::free"));
+    let used = if fs.has_attribute("filesystem::used") {
+        Some(fs.attribute_uint64("filesystem::used"))
+    } else {
+        free.map(|f| total.saturating_sub(f))
+    };
+    let percent = |part: u64| format!("{} ({}%)", util::format_size(part), part.saturating_mul(100) / total);
+    rows.push((tr!("Capacidade").to_string(), util::format_size(total)));
+    if let Some(u) = used {
+        rows.push((tr!("Usado").to_string(), percent(u)));
+    }
+    if let Some(f) = free {
+        rows.push((tr!("Livre").to_string(), percent(f)));
+    }
+    rows
+}
+
 /// Nome dado aos títulos de seção, para o botão de copiar achá-los.
 const HEADING_NAME: &str = "preview-section-heading";
 
@@ -945,6 +1081,11 @@ pub(crate) fn push_grid_rows(out: &mut String, grid: &gtk::Grid) {
 
 /// Mais uma seção de informações no fim do painel (ex.: "Detalhes da foto").
 pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, String)]) {
+    add_section_with(content, title, rows, None);
+}
+
+/// Seção com, opcionalmente, um botão ao lado do título (o de copiar).
+fn add_section_with(content: &gtk::Box, title: &str, rows: &[(String, String)], button: Option<gtk::Button>) {
     let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
     separator.set_margin_top(12);
     separator.set_margin_bottom(6);
@@ -953,7 +1094,17 @@ pub(crate) fn add_section(content: &gtk::Box, title: &str, rows: &[(String, Stri
     heading.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(title)));
     heading.set_xalign(0.0);
     heading.set_widget_name(HEADING_NAME);
-    content.pack_start(&heading, false, false, 0);
+    match button {
+        // Como em "Informações": título e botão numa caixa (info_text
+        // acha o título dentro dela).
+        Some(button) => {
+            let header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            header.pack_start(&heading, true, true, 0);
+            header.pack_end(&button, false, false, 0);
+            content.pack_start(&header, false, false, 0);
+        }
+        None => content.pack_start(&heading, false, false, 0),
+    }
     let grid = gtk::Grid::new();
     grid.set_column_spacing(12);
     grid.set_row_spacing(4);
@@ -1109,4 +1260,19 @@ pub fn build_multi(items: &[crate::item_view::Selected]) -> gtk::Widget {
     content.pack_start(&detail, false, false, 0);
 
     scrolled.upcast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn itens_de_computer() {
+        assert!(is_computer_item(&gio::File::for_uri("computer:///Pen.drive")));
+        assert!(is_computer_item(&gio::File::for_uri("computer:///root.link")));
+        // A própria pasta tem painel à parte; outros lugares não contam.
+        assert!(!is_computer_item(&gio::File::for_uri(COMPUTER_URI)));
+        assert!(!is_computer_item(&gio::File::for_uri("network:///smb-root.mount")));
+        assert!(!is_computer_item(&gio::File::for_path("/home")));
+    }
 }

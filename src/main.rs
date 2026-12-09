@@ -44,6 +44,7 @@ mod preview;
 mod shelf;
 mod shortcuts;
 mod sidebar;
+mod sysinfo;
 mod tab;
 mod tags;
 mod tags_dialog;

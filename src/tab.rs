@@ -736,7 +736,16 @@ impl Tab {
         }
         *self.expected.borrow_mut() = self.current();
         match self.folder_view(self.mode.get()) {
-            Some(view) => view.reload(),
+            Some(view) => {
+                view.reload();
+                // O painel lateral de computer:/// mostra dados que mudam
+                // (tempo ligado, memória, discos): F5 refaz. Só ali: refazer
+                // o painel em outras pastas pararia, por exemplo, uma música
+                // tocando no preview.
+                if self.current().is_some_and(|d| d.uri() == "computer:///") {
+                    self.schedule_preview();
+                }
+            }
             None => self.columns.reload(),
         }
     }

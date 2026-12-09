@@ -740,7 +740,7 @@ impl ColumnView {
         if let Some(old) = self.tail.borrow_mut().take() {
             self.hbox.remove(&old);
         }
-        let widget = widget.unwrap_or_else(|| {
+        let widget = widget.or_else(|| self.system_info_tail()).unwrap_or_else(|| {
             // Espaço vazio com o mesmo fundo das listas.
             let filler = gtk::Box::new(gtk::Orientation::Vertical, 0);
             filler.style_context().add_class("view");
@@ -750,6 +750,21 @@ impl ColumnView {
         self.hbox.pack_start(&widget, true, true, 0);
         widget.show_all();
         *self.tail.borrow_mut() = Some(widget);
+    }
+
+    /// Painel de `computer:///` (informações do computador) no lugar do
+    /// espaço vazio: só com ela na última coluna, sem seleção, e com o
+    /// painel de pré-visualização ligado (Ctrl+Shift+P desliga os dois).
+    /// Igual ao que Ícones/Lista/Galeria mostram com nada selecionado.
+    fn system_info_tail(&self) -> Option<gtk::Widget> {
+        if !self.show_preview.get() {
+            return None;
+        }
+        let cols = self.columns.borrow();
+        let last = cols.last()?;
+        let is_computer = last.dir.uri() == "computer:///";
+        (is_computer && last.view.selection().count_selected_rows() == 0)
+            .then(preview::build_computer_root)
     }
 
     fn append_column(&self, dir: gio::File) -> Rc<Column> {
