@@ -621,12 +621,18 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
         (tr!("Voltar"), "win.back", None),
         (tr!("Avançar"), "win.forward", None),
     ]));
-    go_menu.append_section(None, &menu_section(&[
+    let places = menu_section(&[
         (tr!("Pasta pessoal"), "win.go-home", None),
         (tr!("Documentos"), "win.go-documents", None),
         (tr!("Downloads"), "win.go-downloads", None),
         (tr!("Área de trabalho"), "win.go-desktop", None),
-    ]));
+    ]);
+    // Computador (computer:///) antes da Pasta pessoal, com o mesmo nome da
+    // barra lateral: a mesma ação de Recentes e Lixeira (go-to-uri).
+    let computer = gio::MenuItem::new(Some(tr!("Computador")), None);
+    computer.set_action_and_target_value(Some("win.go-to-uri"), Some(&"computer:///".to_variant()));
+    places.prepend_item(&computer);
+    go_menu.append_section(None, &places);
     let section = gio::Menu::new();
     for (label, uri) in [(tr!("Recentes"), "recent:///"), (tr!("Lixeira"), "trash:///")] {
         let item = gio::MenuItem::new(Some(label), None);
