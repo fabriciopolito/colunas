@@ -410,6 +410,20 @@ impl FolderView {
 
     fn setup_gallery(&self) {
         let Some(g) = &self.gallery else { return };
+        // A roda sozinha anda a tira para os lados, igual a Shift+roda (a
+        // tira não tem barra vertical). Só existe na Galeria.
+        self.scrolled.add_events(gdk::EventMask::SCROLL_MASK | gdk::EventMask::SMOOTH_SCROLL_MASK);
+        self.scrolled.connect_scroll_event(|scrolled, event| {
+            let Some(dx) = strip_wheel_dx(event.state(), event.direction(), event.delta()) else {
+                return glib::Propagation::Proceed;
+            };
+            let adj = scrolled.hadjustment();
+            // Mesmo passo que o GTK usa na roda.
+            let unit = adj.page_size().powf(2.0 / 3.0);
+            let max = (adj.upper() - adj.page_size()).max(adj.lower());
+            adj.set_value((adj.value() + dx * unit).clamp(adj.lower(), max));
+            glib::Propagation::Stop
+        });
         let weak = self.me.clone();
         g.area.connect_draw(move |area, cr| {
             let Some(this) = weak.upgrade() else { return glib::Propagation::Proceed };
@@ -2461,6 +2475,27 @@ fn cached_size(file: &gio::File) -> Option<u64> {
     })
 }
 
+/// Roda sem modificadores sobre a tira da Galeria: quanto andar na
+/// horizontal (em passos de roda; negativo = para a esquerda). `None` deixa
+/// o GTK tratar como sempre (Shift+roda, Ctrl+roda, rolagem lateral do
+/// touchpad).
+fn strip_wheel_dx(state: gdk::ModifierType, direction: gdk::ScrollDirection, delta: (f64, f64)) -> Option<f64> {
+    let mods = state
+        & (gdk::ModifierType::CONTROL_MASK
+            | gdk::ModifierType::SHIFT_MASK
+            | gdk::ModifierType::MOD1_MASK
+            | gdk::ModifierType::SUPER_MASK);
+    if !mods.is_empty() {
+        return None;
+    }
+    match direction {
+        gdk::ScrollDirection::Up => Some(-1.0),
+        gdk::ScrollDirection::Down => Some(1.0),
+        gdk::ScrollDirection::Smooth if delta.0 == 0.0 && delta.1 != 0.0 => Some(delta.1),
+        _ => None,
+    }
+}
+
 /// Tira de miniaturas da Galeria (sem nomes, numa linha só).
 fn build_strip() -> (gtk::IconView, gtk::CellRendererPixbuf) {
     let strip = gtk::IconView::new();
@@ -2489,6 +2524,70 @@ fn build_strip() -> (gtk::IconView, gtk::CellRendererPixbuf) {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    /// Galeria: a roda sozinha anda a tira; com modificadores ou rolagem
+    /// lateral, fica com o GTK como antes.
+    #[test]
+    fn roda_na_tira_da_galeria() {
+        use gdk::ModifierType as M;
+        use gdk::ScrollDirection as D;
+        assert_eq!(strip_wheel_dx(M::empty(), D::Down, (0.0, 0.0)), Some(1.0));
+        assert_eq!(strip_wheel_dx(M::empty(), D::Up, (0.0, 0.0)), Some(-1.0));
+        assert_eq!(strip_wheel_dx(M::empty(), D::Smooth, (0.0, 0.5)), Some(0.5));
+        assert_eq!(strip_wheel_dx(M::empty(), D::Smooth, (0.3, 0.0)), None);
+        assert_eq!(strip_wheel_dx(M::empty(), D::Smooth, (0.3, 0.2)), None);
+        assert_eq!(strip_wheel_dx(M::empty(), D::Left, (0.0, 0.0)), None);
+        assert_eq!(strip_wheel_dx(M::SHIFT_MASK, D::Down, (0.0, 0.0)), None);
+        assert_eq!(strip_wheel_dx(M::CONTROL_MASK, D::Smooth, (0.0, 1.0)), None);
+        // Botões do mouse apertados não contam como modificador.
+        assert_eq!(strip_wheel_dx(M::BUTTON1_MASK, D::Down, (0.0, 0.0)), Some(1.0));
+    }
+
+    /// Galeria de verdade (precisa de tela; janela fora da tela): um giro da
+    /// roda, sem teclas, anda a tira para a direita e o contrário volta.
+    /// `cargo test galeria_roda_anda_a_tira -- --ignored`
+    #[test]
+    #[ignore = "precisa de display"]
+    fn galeria_roda_anda_a_tira() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let dir = std::env::temp_dir().join(format!("colunas-galeria-roda-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..60 {
+            std::fs::write(dir.join(format!("arquivo {i:02}.txt")), b"").unwrap();
+        }
+        let view = FolderView::new(Mode::Gallery);
+        let win = gtk::OffscreenWindow::new();
+        win.set_size_request(500, 400);
+        win.add(&view.widget);
+        win.show_all();
+        view.set_location(&gio::File::for_path(&dir), None);
+        let start = Instant::now();
+        while view.count.get() < 60 && start.elapsed() < Duration::from_secs(10) {
+            gtk::main_iteration_do(false);
+        }
+        settle();
+
+        let wheel = |direction: gdk::ffi::GdkScrollDirection| {
+            let mut ev = gdk::Event::new(gdk::EventType::Scroll);
+            unsafe {
+                let p = glib::translate::ToGlibPtrMut::<*mut gdk::ffi::GdkEvent>::to_glib_none_mut(&mut ev).0
+                    as *mut gdk::ffi::GdkEventScroll;
+                (*p).direction = direction;
+            }
+            view.scrolled.emit_by_name::<bool>("scroll-event", &[&ev])
+        };
+        let adj = view.scrolled.hadjustment();
+        assert!(adj.upper() > adj.page_size(), "a tira precisa ter o que rolar");
+        assert_eq!(adj.value(), 0.0);
+        assert!(wheel(gdk::ffi::GDK_SCROLL_DOWN), "a Galeria trata a roda");
+        let moved = adj.value();
+        assert!(moved > 0.0, "a roda para baixo anda a tira para a direita");
+        assert!(wheel(gdk::ffi::GDK_SCROLL_UP));
+        assert_eq!(adj.value(), 0.0, "a roda para cima volta");
+
+        unsafe { win.destroy() };
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// Roda o laço do GTK até ficar 45 ms sem nada pendente.
     fn settle() {
