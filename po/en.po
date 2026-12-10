@@ -4158,3 +4158,31 @@ msgstr "Date Modified (Oldest First)"
 #: src/item_view.rs
 msgid "Pastas primeiro"
 msgstr "Folders First"
+
+#: src/util.rs
+msgid "Não foi possível executar “{}”"
+msgstr "Couldn’t run “{}”"
+
+#: src/util.rs
+msgid "O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."
+msgstr "The file doesn’t have execute permission. To run it, check “Allow running as a program” in Properties › Permissions."
+
+#: src/util.rs
+msgid "O programa fechou logo ao abrir (código {})."
+msgstr "The program closed right after starting (code {})."
+
+#: src/util.rs
+msgid "O programa foi interrompido logo ao abrir."
+msgstr "The program was terminated right after starting."
+
+#: src/util.rs
+msgid "O arquivo não é um programa compatível com este computador."
+msgstr "The file isn’t a program compatible with this computer."
+
+#: src/util.rs
+msgid "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+msgstr "The system didn’t allow the program to run. The disk or folder it’s on may be mounted without execute permission."
+
+#: src/util.rs
+msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+msgstr "The file wasn’t found, or something the program needs to run is missing."

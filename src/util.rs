@@ -338,15 +338,203 @@ pub fn open_with_default_app(file: &gio::File, widget: &impl IsA<gtk::Widget>) {
     if let Some(recent) = gtk::RecentManager::default() {
         recent.add_item(&uri);
     }
+    let file = file.clone();
     glib::MainContext::default().spawn_local(async move {
-        if let Err(err) = gio::AppInfo::launch_default_for_uri_future(&uri, ctx.as_ref()).await {
-            show_error(
+        // Programa nativo com permissão de execução roda direto; o resto
+        // segue para o aplicativo padrão, como sempre. Se não der para ler
+        // o tipo, também vai para o aplicativo padrão.
+        let activation = match file
+            .query_info_future(
+                "standard::content-type,access::can-execute",
+                gio::FileQueryInfoFlags::NONE,
+                glib::Priority::DEFAULT,
+            )
+            .await
+        {
+            Ok(info) => {
+                let path = if file.is_native() { file.path() } else { None };
+                let content_type = info.content_type().unwrap_or_default();
+                let can_execute = info.boolean("access::can-execute");
+                match activation_for(path.as_deref(), &content_type, can_execute) {
+                    Activation::Run => Some(Ok(path.unwrap_or_default())),
+                    Activation::NoExecPermission => Some(Err(())),
+                    Activation::DefaultApp => None,
+                }
+            }
+            Err(_) => None,
+        };
+        match activation {
+            Some(Ok(path)) => {
+                let failure = match run_program(&path) {
+                    Ok(child) => gio::spawn_blocking(move || watch_start(child)).await.unwrap_or(None),
+                    Err(err) => Some(spawn_error_text(&err)),
+                };
+                if let Some(text) = failure {
+                    show_error(parent.as_ref(), &tr!("Não foi possível executar “{}”", name), &text);
+                }
+            }
+            Some(Err(())) => show_error(
                 parent.as_ref(),
-                &tr!("Não foi possível abrir “{}”", name),
-                err.message(),
-            );
+                &tr!("Não foi possível executar “{}”", name),
+                &tr!("O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."),
+            ),
+            None => {
+                if let Err(err) = gio::AppInfo::launch_default_for_uri_future(&uri, ctx.as_ref()).await {
+                    show_error(
+                        parent.as_ref(),
+                        &tr!("Não foi possível abrir “{}”", name),
+                        err.message(),
+                    );
+                }
+            }
         }
     });
+}
+
+/// Programas nativos (ELF e AppImage) que abrir executa direto quando têm
+/// permissão de execução: o "+x" é a confirmação. Scripts,
+/// textos, atalhos `.desktop` e bibliotecas (`x-sharedlib`) ficam de fora
+/// de propósito e seguem para o aplicativo padrão.
+const NATIVE_PROGRAM_TYPES: &[&str] = &[
+    "application/x-executable",
+    "application/x-pie-executable",
+    "application/vnd.appimage",
+    "application/x-iso9660-appimage",
+];
+
+/// Binários ELF: sem aplicativo padrão no sistema, então sem "+x" o melhor
+/// é explicar o que falta. O AppImage sem "+x" continua indo para o
+/// aplicativo padrão dele (Gear Lever etc.), com o aviso que ele mostrar.
+const ELF_TYPES: &[&str] = &["application/x-executable", "application/x-pie-executable"];
+
+#[derive(Debug, PartialEq)]
+enum Activation {
+    /// Executar o programa direto.
+    Run,
+    /// Binário sem permissão de execução: explicar como liberar.
+    NoExecPermission,
+    /// Abrir no aplicativo padrão (o comportamento de sempre).
+    DefaultApp,
+}
+
+/// O que fazer ao abrir um arquivo. `path` só vem para arquivos locais (no
+/// próprio disco); em servidores e locais virtuais nada é executado.
+fn activation_for(path: Option<&std::path::Path>, content_type: &str, can_execute: bool) -> Activation {
+    if !path.is_some_and(|p| p.is_absolute()) || !NATIVE_PROGRAM_TYPES.contains(&content_type) {
+        Activation::DefaultApp
+    } else if can_execute {
+        Activation::Run
+    } else if ELF_TYPES.contains(&content_type) {
+        Activation::NoExecPermission
+    } else {
+        Activation::DefaultApp
+    }
+}
+
+/// Inicia o programa solto do Colunas: caminho passado direto (sem shell,
+/// então espaços, acentos e símbolos no nome não importam), pasta de
+/// trabalho = a do arquivo, grupo de processos próprio (um Ctrl+C no
+/// terminal que abriu o Colunas não derruba o programa).
+fn run_program(path: &std::path::Path) -> std::io::Result<std::process::Child> {
+    use std::os::unix::process::CommandExt;
+    use std::process::Stdio;
+    let mut cmd = std::process::Command::new(path);
+    if let Some(dir) = path.parent() {
+        cmd.current_dir(dir);
+    }
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .process_group(0);
+    crate::i18n::prepare_command(&mut cmd);
+    cmd.spawn()
+}
+
+/// Quanto tempo esperar para ver se o programa fechou logo com erro.
+const START_WATCH: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Acompanha o início do programa (roda fora da interface). Se ele fechar
+/// com erro logo ao abrir (AppImage sem FUSE, faltando biblioteca...),
+/// devolve o texto para o usuário. Depois disso, o programa segue sozinho:
+/// uma thread recolhe o processo quando ele terminar (sem deixar zumbi) e
+/// outra continua lendo a saída de erro (para ele nunca travar escrevendo).
+fn watch_start(mut child: std::process::Child) -> Option<String> {
+    use std::io::Read;
+    use std::sync::{Arc, Mutex};
+    const KEEP: usize = 4096;
+    let tail = Arc::new(Mutex::new(Vec::<u8>::new()));
+    let reader = child.stderr.take().map(|mut stderr| {
+        let tail = tail.clone();
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 4096];
+            while let Ok(n) = stderr.read(&mut buf) {
+                if n == 0 {
+                    break;
+                }
+                let mut t = tail.lock().unwrap_or_else(|e| e.into_inner());
+                // Guarda só o final: é onde fica a explicação do erro.
+                t.extend_from_slice(&buf[..n]);
+                let excess = t.len().saturating_sub(KEEP);
+                t.drain(..excess);
+            }
+        })
+    });
+    let start = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if start.elapsed() < START_WATCH => {
+                std::thread::sleep(std::time::Duration::from_millis(50))
+            }
+            // Ainda rodando (ou sem como saber): está tudo bem.
+            _ => {
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                });
+                return None;
+            }
+        }
+    };
+    if status.success() {
+        return None;
+    }
+    // Fechou com erro: espera um instante pelo resto da mensagem dele. Se
+    // algum processo filho ficou com a saída aberta, não espera para sempre.
+    if let Some(reader) = reader {
+        let limit = std::time::Instant::now() + std::time::Duration::from_millis(500);
+        while !reader.is_finished() && std::time::Instant::now() < limit {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    let text = String::from_utf8_lossy(&tail.lock().unwrap_or_else(|e| e.into_inner())).trim().to_string();
+    let reason = match status.code() {
+        Some(code) => tr!("O programa fechou logo ao abrir (código {}).", code),
+        None => tr!("O programa foi interrompido logo ao abrir.").to_string(),
+    };
+    if text.is_empty() {
+        Some(reason)
+    } else {
+        // As últimas linhas costumam ser as que explicam o erro.
+        let lines: Vec<&str> = text.lines().collect();
+        let last = lines[lines.len().saturating_sub(8)..].join("\n");
+        Some(format!("{reason}\n\n{last}"))
+    }
+}
+
+/// Explica em palavras simples por que o programa não chegou a iniciar.
+fn spawn_error_text(err: &std::io::Error) -> String {
+    match err.raw_os_error() {
+        Some(libc::ENOEXEC) => tr!("O arquivo não é um programa compatível com este computador.").to_string(),
+        Some(libc::EACCES) | Some(libc::EPERM) => tr!(
+            "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+        )
+        .to_string(),
+        Some(libc::ENOENT) => tr!(
+            "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+        )
+        .to_string(),
+        _ => err.to_string(),
+    }
 }
 
 /// Ativa uma ação da janela ("win.copy", etc.) a partir de qualquer widget
@@ -523,6 +711,130 @@ pub fn stem_char_count(name: &str, is_dir: bool) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Só programa nativo, local e com "+x" roda direto. Scripts, textos,
+    /// bibliotecas e arquivos fora do disco seguem para o aplicativo padrão.
+    #[test]
+    fn decide_quando_executar() {
+        use std::path::Path;
+        let local = Some(Path::new("/home/u/meu programa ç.bin"));
+        let run = |ct: &str, x: bool| activation_for(local, ct, x);
+        assert_eq!(run("application/x-executable", true), Activation::Run);
+        assert_eq!(run("application/x-pie-executable", true), Activation::Run);
+        assert_eq!(run("application/vnd.appimage", true), Activation::Run);
+        assert_eq!(run("application/x-iso9660-appimage", true), Activation::Run);
+        // Sem "+x": binário explica, AppImage vai para o aplicativo padrão.
+        assert_eq!(run("application/x-executable", false), Activation::NoExecPermission);
+        assert_eq!(run("application/x-pie-executable", false), Activation::NoExecPermission);
+        assert_eq!(run("application/vnd.appimage", false), Activation::DefaultApp);
+        assert_eq!(run("application/x-iso9660-appimage", false), Activation::DefaultApp);
+        // Nada disso é executado, mesmo com "+x".
+        for ct in [
+            "application/x-shellscript",
+            "text/x-python",
+            "text/plain",
+            "application/x-desktop",
+            "application/x-sharedlib",
+            "application/octet-stream",
+            "application/pdf",
+            "",
+        ] {
+            assert_eq!(run(ct, true), Activation::DefaultApp, "{ct}");
+            assert_eq!(run(ct, false), Activation::DefaultApp, "{ct}");
+        }
+        // Fora do disco local (servidor, lixeira...) ou caminho relativo.
+        assert_eq!(activation_for(None, "application/x-executable", true), Activation::DefaultApp);
+        let rel = Some(Path::new("programa"));
+        assert_eq!(activation_for(rel, "application/x-executable", true), Activation::DefaultApp);
+    }
+
+    fn pasta_exec(nome: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-exec-{nome}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Um binário de verdade, com espaço, acento e símbolos no nome (e na
+    /// pasta): o GIO o reconhece como programa, ele roda na pasta dele e,
+    /// terminando bem, não gera mensagem nenhuma.
+    #[test]
+    fn executa_binario_com_nome_dificil() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = pasta_exec("nome difícil ç 'aspas' $x");
+        let bin = dir.join("meu programa é ç & (1) 'x'.bin");
+        std::fs::copy("/usr/bin/pwd", &bin).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let info = gio::File::for_path(&bin)
+            .query_info("standard::content-type,access::can-execute", gio::FileQueryInfoFlags::NONE, None::<&gio::Cancellable>)
+            .unwrap();
+        let ct = info.content_type().unwrap();
+        assert_eq!(activation_for(Some(&bin), &ct, info.boolean("access::can-execute")), Activation::Run, "{ct}");
+
+        // A pasta de trabalho é a do arquivo (o pwd confirma).
+        let out = std::process::Command::new(&bin).current_dir(&dir).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), dir.to_string_lossy());
+        let child = run_program(&bin).unwrap();
+        assert_eq!(watch_start(child), None);
+
+        // Sem "+x", não roda: o usuário recebe a explicação.
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let info = gio::File::for_path(&bin)
+            .query_info("standard::content-type,access::can-execute", gio::FileQueryInfoFlags::NONE, None::<&gio::Cancellable>)
+            .unwrap();
+        let ct = info.content_type().unwrap();
+        assert_eq!(activation_for(Some(&bin), &ct, info.boolean("access::can-execute")), Activation::NoExecPermission);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Script com "+x" não é executado ao abrir: vai para o aplicativo padrão.
+    #[test]
+    fn script_executavel_nao_roda() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = pasta_exec("script");
+        let sh = dir.join("rodar.sh");
+        std::fs::write(&sh, "#!/bin/sh\ntouch criado\n").unwrap();
+        std::fs::set_permissions(&sh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let info = gio::File::for_path(&sh)
+            .query_info("standard::content-type,access::can-execute", gio::FileQueryInfoFlags::NONE, None::<&gio::Cancellable>)
+            .unwrap();
+        assert!(info.boolean("access::can-execute"));
+        let ct = info.content_type().unwrap();
+        assert_eq!(activation_for(Some(&sh), &ct, true), Activation::DefaultApp, "{ct}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Programa que fecha logo com erro: a mensagem diz o código e mostra
+    /// o que ele escreveu (as últimas linhas). Programa que segue rodando
+    /// não gera mensagem.
+    #[test]
+    fn falha_ao_iniciar_vira_mensagem() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = pasta_exec("falha");
+        let prog = dir.join("quebra");
+        std::fs::write(&prog, "#!/bin/sh\necho 'dlopen(): error loading libfuse.so.2' >&2\nexit 127\n").unwrap();
+        std::fs::set_permissions(&prog, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let msg = watch_start(run_program(&prog).unwrap()).unwrap();
+        assert!(msg.contains("127"), "{msg}");
+        assert!(msg.contains("libfuse.so.2"), "{msg}");
+
+        let lento = dir.join("lento");
+        std::fs::write(&lento, "#!/bin/sh\nsleep 5\n").unwrap();
+        std::fs::set_permissions(&lento, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(watch_start(run_program(&lento).unwrap()), None);
+
+        // Não é um programa (texto com "+x", sem "#!"): erro claro, sem travar.
+        let falso = dir.join("falso.bin");
+        std::fs::write(&falso, "isto não é um programa").unwrap();
+        std::fs::set_permissions(&falso, std::fs::Permissions::from_mode(0o755)).unwrap();
+        match run_program(&falso) {
+            Err(err) => assert_eq!(err.raw_os_error(), Some(libc::ENOEXEC)),
+            // Alguns sistemas passam para o /bin/sh; então ele fecha com erro.
+            Ok(child) => assert!(watch_start(child).is_some()),
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// A seta de atalho só nos atalhos que funcionam; o ícone de baixo
     /// continua sendo o do destino.
