@@ -191,6 +191,9 @@ pub fn folder_allows(folder: Folder, op: Op) -> bool {
 pub enum Refusal {
     Item(Class),
     Folder(Folder),
+    /// Não há pasta aberta (resultados da busca, itens de uma etiqueta):
+    /// não há onde colar, criar ou abrir o terminal.
+    NoFolder,
 }
 
 /// A seleção e a pasta, já classificadas.
@@ -246,6 +249,8 @@ impl Context {
 
     /// `None` se pode; senão, o motivo. Sem itens selecionados, as
     /// operações sobre itens não são recusadas aqui (não há o que fazer).
+    /// Sem pasta aberta (busca, etiqueta), as operações que agem na pasta
+    /// são recusadas: não há pasta onde agir.
     pub fn refusal(&self, op: Op) -> Option<Refusal> {
         let items = || {
             self.items
@@ -253,10 +258,9 @@ impl Context {
                 .find(|(class, _)| !item_allows(*class, op))
                 .map(|(class, _)| Refusal::Item(*class))
         };
-        let folder = |op: Op| {
-            self.folder
-                .filter(|f| !folder_allows(*f, op))
-                .map(Refusal::Folder)
+        let folder = |op: Op| match self.folder {
+            None => Some(Refusal::NoFolder),
+            Some(f) => (!folder_allows(f, op)).then_some(Refusal::Folder(f)),
         };
         match op {
             Op::Paste | Op::NewFolder | Op::NewFile => folder(op),
@@ -266,7 +270,9 @@ impl Context {
                 [(_, true)] => items(),
                 _ => folder(op),
             },
-            Op::Compare if self.items.is_empty() => folder(op),
+            // Sem itens, comparar, copiar o caminho e as propriedades são
+            // da pasta aberta.
+            Op::Compare | Op::CopyPath | Op::Properties if self.items.is_empty() => folder(op),
             _ => items(),
         }
     }
@@ -340,6 +346,10 @@ pub fn reason(refusal: Refusal) -> &'static str {
         Refusal::Item(Class::Local) | Refusal::Folder(_) => {
             tr!("Não é possível criar nem colar itens neste local.")
         }
+        Refusal::NoFolder => tr!(
+            "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. \
+             Abra uma pasta para criar, colar ou ver as informações dela."
+        ),
     }
 }
 
@@ -681,9 +691,33 @@ mod tests {
         assert!(home.allows(Op::OpenTerminal));
         let file_in_trash = Context::of(vec![(Class::TrashItem, false)], Some(Folder::Trash));
         assert!(!file_in_trash.allows(Op::OpenTerminal));
-        // Busca: sem pasta aberta.
+        // Busca e etiquetas: sem pasta aberta, nada que precise de uma pasta
+        // (antes passava e a ação não fazia nada).
         let search = Context::of(vec![(Class::Local, false)], None);
-        assert!(search.allows(Op::Paste));
+        assert_eq!(search.refusal(Op::Paste), Some(Refusal::NoFolder));
+        assert_eq!(search.refusal(Op::MoveToNewFolder), Some(Refusal::NoFolder));
+        assert_eq!(search.refusal(Op::OpenTerminal), Some(Refusal::NoFolder));
+        // ...mas o que é sobre os itens continua valendo.
+        for op in [Op::Open, Op::Copy, Op::Cut, Op::Rename, Op::Trash, Op::CopyPath, Op::Properties, Op::Compare, Op::Tags] {
+            assert!(search.allows(op), "{op:?}");
+        }
+        let search_dir = Context::of(vec![(Class::Local, true)], None);
+        assert!(search_dir.allows(Op::OpenTerminal));
+        assert!(search_dir.allows(Op::NewInside));
+        // Clique no vazio dos resultados: nenhuma ação de pasta.
+        let empty = Context::of(vec![], None);
+        for op in [Op::Paste, Op::NewFolder, Op::NewFile, Op::OpenTerminal, Op::Compare, Op::CopyPath, Op::Properties] {
+            assert_eq!(empty.refusal(op), Some(Refusal::NoFolder), "{op:?}");
+        }
+        // Numa pasta comum, sem seleção, tudo isso continua valendo.
+        let folder = Context::of(vec![], Some(Folder::Local));
+        for op in [Op::Paste, Op::NewFolder, Op::NewFile, Op::OpenTerminal, Op::Compare, Op::CopyPath, Op::Properties] {
+            assert!(folder.allows(op), "{op:?}");
+        }
+        // Em computer:/// (sem colar), copiar o caminho e as propriedades continuam.
+        let virt = Context::of(vec![], Some(Folder::Virtual));
+        assert!(virt.allows(Op::CopyPath) && virt.allows(Op::Properties));
+        assert!(!virt.allows(Op::Paste));
     }
 
     #[test]

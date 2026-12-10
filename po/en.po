@@ -3734,6 +3734,10 @@ msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para
 msgstr "In Recent, each item is only a reference to the real file. To change the file, open the folder where it is."
 
 #: src/location.rs
+msgid "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. Abra uma pasta para criar, colar ou ver as informações dela."
+msgstr "Search results and the items of a tag are not in a single folder. Open a folder to create items in it, paste into it or see its information."
+
+#: src/location.rs
 msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
 msgstr "In the Trash, items can only be restored or deleted permanently."
 

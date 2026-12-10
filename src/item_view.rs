@@ -235,7 +235,10 @@ pub fn popup_context_menu(
         if can(Op::Paste) {
             section.append_item(&item(tr!("Colar"), "win.paste", Some("<Control>v"), "edit-paste-symbolic"));
         }
-        section.append_item(&item(tr!("Copiar caminho"), "win.copy-path", None, "edit-copy-symbolic"));
+        // Sem pasta aberta (busca, etiqueta), só sobra "Ordenar por".
+        if can(Op::CopyPath) {
+            section.append_item(&item(tr!("Copiar caminho"), "win.copy-path", None, "edit-copy-symbolic"));
+        }
         menu.append_section(None, &section);
         menu.append_section(None, &sort_section());
         let section = gio::Menu::new();
@@ -246,7 +249,9 @@ pub fn popup_context_menu(
             section.append_item(&item(tr!("Comparar esta pasta com…"), "win.compare-folders", None, "edit-find-replace-symbolic"));
             section.append_item(&item(tr!("Achar duplicados nesta pasta…"), "win.find-duplicates", None, "edit-copy-symbolic"));
         }
-        section.append_item(&item(tr!("Propriedades"), "win.properties", Some("<Control>i"), "document-properties-symbolic"));
+        if can(Op::Properties) {
+            section.append_item(&item(tr!("Propriedades"), "win.properties", Some("<Control>i"), "document-properties-symbolic"));
+        }
         menu.append_section(None, &section);
     } else {
         let section = gio::Menu::new();

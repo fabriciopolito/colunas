@@ -115,6 +115,28 @@ impl PathBar {
         out
     }
 
+    /// Mostra um texto só, sem caminho e sem clique (ex.: "Etiqueta: Fotos",
+    /// que não é uma pasta). `set_location` volta ao caminho.
+    pub fn set_label(&self, icon: &gtk::Image, text: &str) {
+        for child in self.hbox.children() {
+            self.hbox.remove(&child);
+        }
+        let content = gtk::Box::new(gtk::Orientation::Horizontal, 4);
+        // Mesmo recuo do texto dentro dos botões do caminho.
+        content.set_margin_start(8);
+        content.set_margin_end(8);
+        content.set_margin_top(4);
+        content.set_margin_bottom(4);
+        content.pack_start(icon, false, false, 0);
+        let label = gtk::Label::new(None);
+        label.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(text)));
+        label.set_ellipsize(pango::EllipsizeMode::Middle);
+        label.set_max_width_chars(40);
+        content.pack_start(&label, false, false, 0);
+        self.hbox.pack_start(&content, false, false, 0);
+        self.hbox.show_all();
+    }
+
     pub fn set_location(&self, location: &gio::File) {
         for child in self.hbox.children() {
             self.hbox.remove(&child);

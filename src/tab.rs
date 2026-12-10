@@ -649,6 +649,11 @@ impl Tab {
         let sel = self.selection();
         match sel.len() {
             0 => {
+                // Nada selecionado numa etiqueta: painel vazio (a pasta
+                // guardada para Voltar não é o que está na tela).
+                if self.tag_view.borrow().is_some() {
+                    return;
+                }
                 // Nada selecionado: mostra a própria pasta.
                 let Some(dir) = self.current() else { return };
                 let holder = self.preview_holder.clone();
@@ -918,9 +923,7 @@ impl Tab {
     /// filtros da barra. Só com filtros (sem texto) também busca.
     pub fn search(&self, query: &str) {
         // Buscar sai da etiqueta (a busca é na pasta atual).
-        if self.tag_view.borrow_mut().take().is_some() {
-            self.label.set_text(&self.title());
-        }
+        self.leave_tag();
         let query = query.trim().to_string();
         let criteria = self.filters.criteria(&query);
         if criteria.is_empty() {
@@ -1028,6 +1031,9 @@ impl Tab {
         self.stack.set_visible_child_name("search");
         self.search_view.begin_results();
         self.label.set_text(&self.title());
+        self.show_tag_in_pathbar(name);
+        // O painel não mostra mais a pasta anterior (ver `update_preview`).
+        self.schedule_preview();
         self.status.set_text(&tr!("Procurando itens com a etiqueta “{}”…", name));
         self.emit_state_changed();
 
@@ -1087,12 +1093,35 @@ impl Tab {
         self.stop_search();
     }
 
+    /// Sai da etiqueta, se estiver numa: a orelha, a barra de caminho e o
+    /// painel voltam a mostrar a pasta.
+    fn leave_tag(&self) {
+        if self.tag_view.borrow_mut().take().is_none() {
+            return;
+        }
+        self.label.set_text(&self.title());
+        if let Some(dir) = self.current() {
+            self.pathbar.set_location(&dir);
+        }
+        self.schedule_preview();
+    }
+
+    /// Barra de caminho na etiqueta: o nome dela, com a cor (não é uma pasta,
+    /// então não há caminho nem onde clicar). Voltar volta para a pasta.
+    fn show_tag_in_pathbar(&self, name: &str) {
+        let scale = self.widget.scale_factor();
+        let color = crate::tags::all().into_iter().find(|t| t.name == name).map(|t| t.color);
+        let icon = match color.and_then(|c| crate::tags::dot_surface(c, 16, scale, (0.55, 0.55, 0.58))) {
+            Some(dot) => gtk::Image::from_surface(Some(&dot)),
+            None => gtk::Image::from_icon_name(Some("folder-saved-search-symbolic"), gtk::IconSize::Menu),
+        };
+        self.pathbar.set_label(&icon, &self.title());
+    }
+
     /// Para de mostrar resultados (a barra de filtros continua como está).
     fn stop_search(&self) {
         self.search_gen.set(self.search_gen.get() + 1);
-        if self.tag_view.borrow_mut().take().is_some() {
-            self.label.set_text(&self.title());
-        }
+        self.leave_tag();
         if !self.searching.replace(false) {
             return;
         }
