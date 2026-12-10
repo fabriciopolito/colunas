@@ -1785,7 +1785,19 @@ mod tests {
             .filter_map(|e| e.ok()?.file_name().to_str()?.parse::<u64>().ok()).max().unwrap();
         let tight = libc::rlimit { rlim_cur: highest.max(open_fds) + 1, rlim_max: old.rlim_max };
         unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &tight) };
+        // O limite só barra descritores acima do maior aberto. Se uma thread
+        // do GLib fechou um descritor mais baixo, sobra um buraco e o
+        // /dev/ptmx abriria nele. Ocupamos todos os livres até o limite
+        // (o teste falhava às vezes na suíte completa por causa disso).
+        let mut fillers = Vec::new();
+        while fillers.len() < 100_000 {
+            match std::fs::File::open("/dev/null") {
+                Ok(f) => fillers.push(f),
+                Err(_) => break,
+            }
+        }
         panel.open_at(&gio::File::for_path(&target), None);
+        drop(fillers);
         unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &old) };
         pump_until(|| !fallbacks.borrow().is_empty(), 5);
         pump_until(|| false, 1);
