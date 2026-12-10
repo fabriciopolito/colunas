@@ -609,6 +609,7 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     panels.append(Some(tr!("Tocar músicas ao selecionar")), Some("win.autoplay"));
     view_menu.append_section(None, &panels);
     let options_section = gio::Menu::new();
+    options_section.append_submenu(Some(tr!("Ordenar por")), &crate::item_view::sort_submenu());
     options_section.append(Some(tr!("Arquivos ocultos")), Some("win.show-hidden"));
     options_section.append(Some(tr!("Calcular tamanho das pastas")), Some("win.folder-sizes"));
     options_section.append(Some(tr!("Ícones no menu de contexto")), Some("win.menu-icons"));
@@ -748,6 +749,7 @@ impl ColunasWindow {
             tab.set_show_preview(prefs.show_preview);
             tab.set_bars_visible(prefs.show_pathbar, prefs.show_statusbar);
             tab.set_folder_sizes(prefs.folder_sizes);
+            tab.set_folders_first(prefs.folders_first);
         }
 
         // O rodapé da Prateleira acompanha a altura das barras de baixo.
@@ -1119,6 +1121,7 @@ impl ColunasWindow {
                     crate::item_view::trim_left_margin(m);
                     // Enquanto o menu está aberto, o que não vale aqui fica cinza.
                     if let Some(this) = weak.upgrade() {
+                        this.sync_sort_action();
                         this.sync_gated(true);
                     }
                 });
@@ -1160,6 +1163,22 @@ impl ColunasWindow {
                 f(w);
             }
         });
+    }
+
+    /// Marca no submenu "Ordenar por" a ordem da pasta ativa (nenhuma, numa
+    /// ordem só do cabeçalho) e o desativa onde não há pasta (busca).
+    fn sync_sort_action(&self) {
+        let Some(action) = self
+            .window
+            .lookup_action("sort-by")
+            .and_then(|a| a.downcast::<gio::SimpleAction>().ok())
+        else {
+            return;
+        };
+        let choice = self.current_tab().and_then(|tab| tab.sort_choice());
+        action.set_enabled(choice.is_some());
+        let id = choice.flatten().map(|by| by.id()).unwrap_or("");
+        action.set_state(&id.to_variant());
     }
 
     /// Liga só as ações que valem agora (`true`, enquanto um menu da barra
@@ -1268,6 +1287,30 @@ impl ColunasWindow {
             }
         });
         self.window.add_action(&show_hidden);
+
+        // ---- Ordenar por (pasta ativa) e Pastas primeiro (todas) ----
+        let sort_by = gio::SimpleAction::new_stateful(
+            "sort-by",
+            Some(glib::VariantTy::STRING),
+            &crate::listing::SortBy::Name.id().to_variant(),
+        );
+        let weak = self.me.clone();
+        sort_by.connect_activate(move |action, param| {
+            let Some(id) = param.and_then(|p| p.get::<String>()) else { return };
+            let Some(by) = crate::listing::SortBy::from_id(&id) else { return };
+            action.set_state(&id.to_variant());
+            if let Some(tab) = weak.upgrade().and_then(|this| this.current_tab()) {
+                tab.set_sort(by);
+            }
+        });
+        self.window.add_action(&sort_by);
+        // Chamada pelo menu de fundo antes de abrir (ver `sync_sort_action`).
+        self.add_action("sync-sort", |w| w.sync_sort_action());
+        self.add_toggle("folders-first", |s| &mut s.folders_first, |w, on| {
+            for tab in w.tabs.borrow().iter() {
+                tab.set_folders_first(on);
+            }
+        });
 
         // ---- Menu Exibir: painéis e barras ----
         self.add_toggle("show-preview", |s| &mut s.show_preview, |w, on| {

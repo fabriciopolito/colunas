@@ -750,6 +750,42 @@ impl Tab {
         }
     }
 
+    // ------------------------------------------------------------------
+    // Ordenação
+    // ------------------------------------------------------------------
+
+    /// Ordem da pasta ativa, para o submenu "Ordenar por". `None`: não há
+    /// pasta (busca, etiqueta) e o submenu fica desativado. `Some(None)`:
+    /// ordem só do cabeçalho ("Origem"), nenhuma opção marcada.
+    pub fn sort_choice(&self) -> Option<Option<crate::listing::SortBy>> {
+        if self.searching.get() || self.tag_view.borrow().is_some() {
+            return None;
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.sort_choice(),
+            None => self.columns.active_dir().map(|dir| Some(crate::listing::saved_sort(&dir))),
+        }
+    }
+
+    /// Ordem escolhida no submenu, para a pasta ativa.
+    pub fn set_sort(&self, by: crate::listing::SortBy) {
+        if self.sort_choice().is_none() {
+            return;
+        }
+        match self.folder_view(self.mode.get()) {
+            Some(view) => view.choose_sort(by),
+            None => self.columns.set_active_sort(by),
+        }
+    }
+
+    /// "Pastas primeiro" vale em todos os modos (e na busca).
+    pub fn set_folders_first(&self, on: bool) {
+        self.columns.set_folders_first(on);
+        for view in [&self.list, &self.icons, &self.gallery, &self.search_view] {
+            view.set_folders_first(on);
+        }
+    }
+
     /// Calcular o tamanho das pastas na Lista.
     pub fn set_folder_sizes(&self, on: bool) {
         self.list.set_compute_sizes(on);

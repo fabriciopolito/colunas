@@ -68,15 +68,173 @@ pub async fn list_directory(
     Ok(out)
 }
 
-/// Pastas antes de arquivos, depois ordem natural pelo nome.
-pub fn sort_entries(entries: &mut [gio::FileInfo]) {
-    entries.sort_by(|a, b| {
-        let a_dir = is_dir(a);
-        let b_dir = is_dir(b);
-        b_dir
-            .cmp(&a_dir)
-            .then_with(|| util::natural_cmp(&a.display_name(), &b.display_name()))
-    });
+// ----------------------------------------------------------------------
+// Ordenação (a mesma em Colunas, Lista, Ícones e Galeria)
+// ----------------------------------------------------------------------
+
+/// Como os itens de uma pasta são ordenados. Só muda a exibição.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SortBy {
+    /// Ordem natural do nome (o padrão).
+    #[default]
+    Name,
+    /// Pela descrição do tipo ("Imagem PNG", "Documento PDF"...).
+    Type,
+    /// Maiores primeiro.
+    Size,
+    /// Data de modificação, mais recentes primeiro.
+    MtimeNewest,
+    /// Data de modificação, mais antigos primeiro.
+    MtimeOldest,
+}
+
+impl SortBy {
+    pub const ALL: [SortBy; 5] =
+        [SortBy::Name, SortBy::Type, SortBy::Size, SortBy::MtimeNewest, SortBy::MtimeOldest];
+
+    /// Identificador gravado em pastas.ini e usado nas ações do menu.
+    pub fn id(self) -> &'static str {
+        match self {
+            SortBy::Name => "name",
+            SortBy::Type => "type",
+            SortBy::Size => "size",
+            SortBy::MtimeNewest => "mtime-desc",
+            SortBy::MtimeOldest => "mtime-asc",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<SortBy> {
+        SortBy::ALL.into_iter().find(|s| s.id() == id)
+    }
+}
+
+/// O que a comparação precisa saber de um item. `key` é
+/// `util::natural_key` do nome exibido; `size` e `mtime` são `None` quando
+/// não puderam ser lidos.
+#[derive(Clone, Copy, Debug)]
+pub struct SortFields<'a> {
+    pub is_dir: bool,
+    pub key: &'a str,
+    pub name: &'a str,
+    pub size: Option<i64>,
+    pub mtime: Option<i64>,
+    pub kind: &'a str,
+}
+
+/// Compara dois valores que podem faltar: quem não tem valor vai para o
+/// fim, nas duas direções.
+fn cmp_value(a: Option<i64>, b: Option<i64>, largest_first: bool) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    match (a, b) {
+        (Some(x), Some(y)) if largest_first => y.cmp(&x),
+        (Some(x), Some(y)) => x.cmp(&y),
+        (Some(_), None) => Ordering::Less,
+        (None, Some(_)) => Ordering::Greater,
+        (None, None) => Ordering::Equal,
+    }
+}
+
+/// A função única de ordenação de todas as visualizações.
+///
+/// - `folders_first`: pastas antes dos arquivos, em qualquer critério.
+/// - Tamanho: o das pastas não conta (é calculado depois, à parte). Com
+///   `folders_first` desligado, as pastas vão para o fim, por nome.
+/// - Sem data ou tamanho: fim, nas duas direções.
+/// - Empate: ordem natural do nome e, por último, os bytes do nome.
+pub fn compare(a: &SortFields, b: &SortFields, by: SortBy, folders_first: bool) -> std::cmp::Ordering {
+    if folders_first && a.is_dir != b.is_dir {
+        return b.is_dir.cmp(&a.is_dir);
+    }
+    let tie = || a.key.cmp(b.key).then_with(|| a.name.as_bytes().cmp(b.name.as_bytes()));
+    match by {
+        SortBy::Name => tie(),
+        SortBy::Type => util::natural_cmp(a.kind, b.kind).then_with(tie),
+        SortBy::Size => {
+            let size = |f: &SortFields| if f.is_dir { None } else { f.size };
+            // Arquivos com tamanho, arquivos sem tamanho, pastas.
+            a.is_dir
+                .cmp(&b.is_dir)
+                .then_with(|| cmp_value(size(a), size(b), true))
+                .then_with(tie)
+        }
+        SortBy::MtimeNewest => cmp_value(a.mtime, b.mtime, true).then_with(tie),
+        SortBy::MtimeOldest => cmp_value(a.mtime, b.mtime, false).then_with(tie),
+    }
+}
+
+/// Ordem de uma pasta sem escolha do usuário: Nome; em Recentes, a data
+/// (mais recentes primeiro), como sempre foi.
+pub fn default_sort(dir: &gio::File) -> SortBy {
+    if is_recent(dir) {
+        SortBy::MtimeNewest
+    } else {
+        SortBy::Name
+    }
+}
+
+/// Ordem lembrada para a pasta (ou a padrão dela).
+pub fn saved_sort(dir: &gio::File) -> SortBy {
+    crate::settings::folder_sort(&dir.uri()).unwrap_or_else(|| default_sort(dir))
+}
+
+/// Lembra a ordem escolhida para a pasta (vale em todos os modos).
+pub fn remember_sort(dir: &gio::File, by: SortBy) {
+    crate::settings::set_folder_sort(&dir.uri(), by, default_sort(dir));
+}
+
+/// Tamanho lido do item; `None` se o GIO não informou.
+pub fn info_size(info: &gio::FileInfo) -> Option<i64> {
+    info.has_attribute("standard::size").then(|| info.size())
+}
+
+/// Data de modificação (segundos); `None` se não houver.
+pub fn info_mtime(info: &gio::FileInfo) -> Option<i64> {
+    info.modification_date_time().map(|d| d.to_unix())
+}
+
+/// Campos de ordenação de um item, guardados (para ordenar listas de
+/// `FileInfo`, como as colunas).
+struct OwnedFields {
+    is_dir: bool,
+    key: String,
+    name: String,
+    size: Option<i64>,
+    mtime: Option<i64>,
+    kind: String,
+}
+
+impl OwnedFields {
+    fn new(info: &gio::FileInfo, by: SortBy) -> Self {
+        let name = info.display_name().to_string();
+        Self {
+            is_dir: is_dir(info),
+            key: util::natural_key(&name),
+            name,
+            size: info_size(info),
+            mtime: info_mtime(info),
+            // A descrição do tipo só é calculada quando é usada.
+            kind: if by == SortBy::Type { util::type_description(info) } else { String::new() },
+        }
+    }
+
+    fn fields(&self) -> SortFields<'_> {
+        SortFields {
+            is_dir: self.is_dir,
+            key: &self.key,
+            name: &self.name,
+            size: self.size,
+            mtime: self.mtime,
+            kind: &self.kind,
+        }
+    }
+}
+
+/// Ordena itens lidos de uma pasta (modo Colunas).
+pub fn sort_entries(entries: &mut Vec<gio::FileInfo>, by: SortBy, folders_first: bool) {
+    let mut keyed: Vec<(OwnedFields, gio::FileInfo)> =
+        entries.drain(..).map(|info| (OwnedFields::new(&info, by), info)).collect();
+    keyed.sort_by(|(a, _), (b, _)| compare(&a.fields(), &b.fields(), by, folders_first));
+    entries.extend(keyed.into_iter().map(|(_, info)| info));
 }
 
 pub fn is_dir(info: &gio::FileInfo) -> bool {
@@ -194,6 +352,173 @@ mod tests {
         info.set_name("abc123");
         info.set_attribute_string("standard::target-uri", target);
         Selected::in_dir(&gio::File::for_uri("recent:///"), info)
+    }
+
+    /// Item de teste: (nome, é pasta, tamanho, data, tipo).
+    type Item = (&'static str, bool, Option<i64>, Option<i64>, &'static str);
+
+    fn ordenar(items: &[Item], by: SortBy, folders_first: bool) -> Vec<&'static str> {
+        let keys: Vec<String> = items.iter().map(|i| util::natural_key(i.0)).collect();
+        let mut idx: Vec<usize> = (0..items.len()).collect();
+        let f = |i: usize| SortFields {
+            is_dir: items[i].1,
+            key: &keys[i],
+            name: items[i].0,
+            size: items[i].2,
+            mtime: items[i].3,
+            kind: items[i].4,
+        };
+        idx.sort_by(|&a, &b| compare(&f(a), &f(b), by, folders_first));
+        idx.into_iter().map(|i| items[i].0).collect()
+    }
+
+    const ITENS: &[Item] = &[
+        ("zeta", true, None, Some(300), "Pasta"),
+        ("Alfa", true, None, Some(100), "Pasta"),
+        ("b.txt", false, Some(50), Some(200), "Texto"),
+        ("a.png", false, Some(900), Some(50), "Imagem PNG"),
+        ("c.pdf", false, Some(900), None, "Documento PDF"),
+        ("quebrado", false, None, None, "Arquivo"),
+    ];
+
+    #[test]
+    fn ordem_por_nome_com_pastas_primeiro_e_a_de_hoje() {
+        assert_eq!(
+            ordenar(ITENS, SortBy::Name, true),
+            ["Alfa", "zeta", "a.png", "b.txt", "c.pdf", "quebrado"]
+        );
+        assert_eq!(
+            ordenar(ITENS, SortBy::Name, false),
+            ["a.png", "Alfa", "b.txt", "c.pdf", "quebrado", "zeta"]
+        );
+    }
+
+    #[test]
+    fn ordem_por_nome_igual_a_de_antes() {
+        // A ordem antiga das colunas: pastas, depois natural_cmp.
+        let nomes = [
+            "arquivo10", "Arquivo2", "arquivo1", "Ácaro", "abacate", "zebra", "a0010", "a9",
+            "foto 1.jpg", "foto 10.jpg", "foto 2.jpg", "Ñandu", "ação", "acao", "🎵 música",
+            "#notas", ".oculto", "nome com  espaços", "x", "X",
+        ];
+        let mut antiga: Vec<&str> = nomes.to_vec();
+        antiga.sort_by(|a, b| util::natural_cmp(a, b));
+        let items: Vec<Item> = nomes.iter().map(|n| (*n, false, None, None, "")).collect();
+        assert_eq!(ordenar(&items, SortBy::Name, true), antiga);
+    }
+
+    #[test]
+    fn ordem_por_tamanho() {
+        // Pastas primeiro: pastas por nome, depois maiores; sem tamanho no fim.
+        assert_eq!(
+            ordenar(ITENS, SortBy::Size, true),
+            ["Alfa", "zeta", "a.png", "c.pdf", "b.txt", "quebrado"]
+        );
+        // Misturado: pastas no fim, por nome.
+        assert_eq!(
+            ordenar(ITENS, SortBy::Size, false),
+            ["a.png", "c.pdf", "b.txt", "quebrado", "Alfa", "zeta"]
+        );
+        // O tamanho calculado de uma pasta não muda o lugar dela.
+        let mut com_tamanho = ITENS.to_vec();
+        com_tamanho[0].2 = Some(1_000_000);
+        assert_eq!(ordenar(&com_tamanho, SortBy::Size, false), ordenar(ITENS, SortBy::Size, false));
+        assert_eq!(ordenar(&com_tamanho, SortBy::Size, true), ordenar(ITENS, SortBy::Size, true));
+    }
+
+    #[test]
+    fn ordem_por_data_sem_data_no_fim_nas_duas_direcoes() {
+        assert_eq!(
+            ordenar(ITENS, SortBy::MtimeNewest, true),
+            ["zeta", "Alfa", "b.txt", "a.png", "c.pdf", "quebrado"]
+        );
+        assert_eq!(
+            ordenar(ITENS, SortBy::MtimeOldest, true),
+            ["Alfa", "zeta", "a.png", "b.txt", "c.pdf", "quebrado"]
+        );
+        assert_eq!(
+            ordenar(ITENS, SortBy::MtimeNewest, false),
+            ["zeta", "b.txt", "Alfa", "a.png", "c.pdf", "quebrado"]
+        );
+        assert_eq!(
+            ordenar(ITENS, SortBy::MtimeOldest, false),
+            ["a.png", "Alfa", "b.txt", "zeta", "c.pdf", "quebrado"]
+        );
+    }
+
+    #[test]
+    fn ordem_por_tipo() {
+        assert_eq!(
+            ordenar(ITENS, SortBy::Type, true),
+            ["Alfa", "zeta", "quebrado", "c.pdf", "a.png", "b.txt"]
+        );
+        assert_eq!(
+            ordenar(ITENS, SortBy::Type, false),
+            ["quebrado", "c.pdf", "a.png", "Alfa", "zeta", "b.txt"]
+        );
+    }
+
+    #[test]
+    fn empate_decidido_pelos_bytes_do_nome() {
+        // "x" e "X" têm a mesma chave natural: o desempate é fixo, em
+        // qualquer ordem de entrada.
+        let a: &[Item] = &[("x", false, Some(1), Some(1), "T"), ("X", false, Some(1), Some(1), "T")];
+        let b: &[Item] = &[("X", false, Some(1), Some(1), "T"), ("x", false, Some(1), Some(1), "T")];
+        for by in SortBy::ALL {
+            for ff in [true, false] {
+                assert_eq!(ordenar(a, by, ff), ["X", "x"]);
+                assert_eq!(ordenar(b, by, ff), ["X", "x"]);
+            }
+        }
+    }
+
+    #[test]
+    fn pasta_vazia_e_um_item() {
+        for by in SortBy::ALL {
+            assert!(ordenar(&[], by, true).is_empty());
+            assert_eq!(ordenar(&ITENS[5..], by, false), ["quebrado"]);
+        }
+    }
+
+    #[test]
+    fn ordem_padrao_da_pasta() {
+        assert_eq!(default_sort(&gio::File::for_uri("recent:///")), SortBy::MtimeNewest);
+        assert_eq!(default_sort(&gio::File::for_path("/home")), SortBy::Name);
+        assert_eq!(default_sort(&gio::File::for_uri("sftp://servidor/pasta")), SortBy::Name);
+    }
+
+    #[test]
+    fn ordena_file_infos_sem_atributos() {
+        // Item sem tamanho nem data (como um atalho quebrado ou sem
+        // permissão): não dá erro e vai para o fim.
+        let novo = |name: &str, size: Option<i64>, secs: Option<i64>, dir: bool| {
+            let info = gio::FileInfo::new();
+            info.set_name(name);
+            info.set_display_name(name);
+            info.set_file_type(if dir { gio::FileType::Directory } else { gio::FileType::Regular });
+            if let Some(s) = size {
+                info.set_size(s);
+            }
+            if let Some(t) = secs {
+                info.set_modification_date_time(&glib::DateTime::from_unix_utc(t).unwrap());
+            }
+            info
+        };
+        let mut v = vec![
+            novo("sem nada", None, None, false),
+            novo("grande", Some(10), Some(5), false),
+            novo("pasta", None, Some(1), true),
+            novo("pequeno", Some(1), Some(9), false),
+        ];
+        let nomes = |v: &Vec<gio::FileInfo>| v.iter().map(|i| i.display_name().to_string()).collect::<Vec<_>>();
+        sort_entries(&mut v, SortBy::Size, true);
+        assert_eq!(nomes(&v), ["pasta", "grande", "pequeno", "sem nada"]);
+        sort_entries(&mut v, SortBy::MtimeOldest, false);
+        assert_eq!(nomes(&v), ["pasta", "grande", "pequeno", "sem nada"]);
+        sort_entries(&mut v, SortBy::MtimeNewest, false);
+        assert_eq!(nomes(&v), ["pequeno", "grande", "pasta", "sem nada"]);
+        sort_entries(&mut v, SortBy::Name, true);
+        assert_eq!(nomes(&v), ["pasta", "grande", "pequeno", "sem nada"]);
     }
 
     #[test]

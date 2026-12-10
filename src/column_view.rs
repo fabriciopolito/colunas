@@ -310,6 +310,8 @@ pub struct ColumnView {
     /// Último elemento à direita: painel de pré-visualização ou espaço vazio.
     tail: RefCell<Option<gtk::Widget>>,
     show_hidden: Cell<bool>,
+    /// Pastas antes dos arquivos (preferência geral).
+    folders_first: Cell<bool>,
     scroll_generation: Cell<u64>,
     location_changed: RefCell<Option<LocationCallback>>,
     /// Nomes a selecionar, um por coluna nova, para reconstruir um caminho
@@ -356,6 +358,7 @@ impl ColumnView {
             columns: RefCell::new(Vec::new()),
             tail: RefCell::new(None),
             show_hidden: Cell::new(false),
+            folders_first: Cell::new(true),
             scroll_generation: Cell::new(0),
             location_changed: RefCell::new(None),
             pending_path: RefCell::new(VecDeque::new()),
@@ -692,6 +695,63 @@ impl ColumnView {
         if self.show_hidden.replace(show) != show {
             self.reload();
         }
+    }
+
+    /// Ordem escolhida para a pasta da coluna ativa: gravada e aplicada só
+    /// nela (as outras colunas são outras pastas).
+    pub fn set_active_sort(&self, by: listing::SortBy) {
+        let Some(col) = self.active_column() else { return };
+        listing::remember_sort(&col.dir, by);
+        self.resort_column(&col);
+    }
+
+    /// "Pastas primeiro" vale para todas as colunas.
+    pub fn set_folders_first(&self, on: bool) {
+        if self.folders_first.replace(on) == on {
+            return;
+        }
+        let columns: Vec<Rc<Column>> = self.columns.borrow().clone();
+        for col in &columns {
+            // Só colunas que ainda estão abertas (por segurança: reordenar
+            // uma coluna não deveria fechar as seguintes, mas se fechar, as
+            // que saíram ficam de fora).
+            if self.columns.borrow().iter().any(|c| Rc::ptr_eq(c, col)) {
+                self.resort_column(col);
+            }
+        }
+    }
+
+    /// Reordena uma coluna sem ler a pasta de novo (os itens já estão na
+    /// memória: rápido também em pastas de rede), mantendo a seleção e a
+    /// rolagem, como ao atualizar a coluna.
+    fn resort_column(&self, col: &Rc<Column>) {
+        // Carregando: a ordem certa vale quando terminar. Renomeando: vale
+        // na atualização que vem depois de renomear.
+        if !col.loaded.get() || col.text_renderer.is_editable() {
+            return;
+        }
+        let mut entries: Vec<gio::FileInfo> = Vec::new();
+        col.store.foreach(|model, _, iter| {
+            if let Ok(info) = model.value(iter, COL_INFO as i32).get::<gio::FileInfo>() {
+                entries.push(info);
+            }
+            false
+        });
+        if entries.is_empty() {
+            return; // pasta vazia ou com erro: nada a ordenar
+        }
+        let keep = col.selected_names();
+        let scroll = col.scrolled.vadjustment().value();
+        listing::sort_entries(&mut entries, listing::saved_sort(&col.dir), self.folders_first.get());
+        col.suppress.set(true);
+        populate(col, &entries);
+        load_row_thumbnails(col);
+        let found = col.select_names(&keep);
+        if !found {
+            col.scrolled.vadjustment().set_value(scroll);
+        }
+        col.suppress.set(false);
+        self.on_selection_changed(col.depth);
     }
 
     /// Lê de novo todas as colunas, mantendo o caminho selecionado.
@@ -1281,7 +1341,8 @@ impl ColumnView {
             col.suppress.set(true);
             match result {
                 Ok(mut entries) => {
-                    listing::sort_entries(&mut entries);
+                    // A ordem é lida agora (pode ter mudado durante a leitura).
+                    listing::sort_entries(&mut entries, listing::saved_sort(&dir), this.folders_first.get());
                     populate(&col, &entries);
                     load_row_thumbnails(&col);
                 }
@@ -1325,7 +1386,9 @@ impl ColumnView {
             };
             match result {
                 Ok(mut entries) => {
-                    listing::sort_entries(&mut entries);
+                    // A ordem é lida agora (pode ter mudado durante a leitura).
+                    let folders_first = weak_self.upgrade().map(|t| t.folders_first.get()).unwrap_or(true);
+                    listing::sort_entries(&mut entries, listing::saved_sort(&dir), folders_first);
                     col.suppress.set(true);
                     populate(&col, &entries);
                     col.suppress.set(false);

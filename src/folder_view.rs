@@ -38,9 +38,9 @@ const COL_LOCATION: u32 = 11; // pasta onde está (resultados da busca)
 const COL_SENSITIVE: u32 = 12; // falso para itens ocultos (aparecem esmaecidos)
 const COL_DUMMY: u32 = 13; // linha provisória "Carregando…" dentro de pastas fechadas
 const COL_SORTKEY: u32 = 14; // chave de ordenação natural pré-calculada (rápida)
-/// Ordenação pela coluna "Origem" (site do download). Não é uma coluna
-/// guardada: o site é lido do FileInfo.
-const SORT_ORIGIN: u32 = 100;
+
+/// Em COL_MTIME e COL_SIZE: valor que não pôde ser lido (vai para o fim).
+const NO_VALUE: i64 = i64::MIN;
 
 const TYPEAHEAD_TIMEOUT_US: i64 = 1_000_000;
 const ICON_THUMB_SIZE: i32 = 64;
@@ -76,6 +76,33 @@ struct Gallery {
     generation: Cell<u64>,
 }
 
+/// Ordem atual de uma visualização: uma das ordens do menu (gravada por
+/// pasta) ou uma ordem só do cabeçalho, que não é gravada ("Origem" em
+/// Downloads, "Local" na busca).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ViewSort {
+    By(listing::SortBy),
+    Origin,
+    Location,
+}
+
+/// Colunas clicáveis do cabeçalho da Lista.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Header {
+    Name,
+    Location,
+    Mtime,
+    Size,
+    Type,
+    Origin,
+}
+
+/// Lido pela função de ordenação do modelo a cada comparação.
+struct SortState {
+    by: Cell<ViewSort>,
+    folders_first: Cell<bool>,
+}
+
 type LoadedCallback = Rc<dyn Fn(&gio::File, usize)>;
 type NavigateCallback = Rc<dyn Fn(gio::File, Option<String>)>;
 type RenameCallback = Rc<dyn Fn(gio::File, String)>;
@@ -89,6 +116,9 @@ pub struct FolderView {
     tree: Option<gtk::TreeView>,
     icons: Option<gtk::IconView>,
     name_column: Option<gtk::TreeViewColumn>,
+    /// Colunas clicáveis do cabeçalho (só na Lista e na busca).
+    headers: Vec<(gtk::TreeViewColumn, Header)>,
+    sort: Rc<SortState>,
     /// Bolinhas das etiquetas na Lista (largura fixa, igual em todas as linhas).
     list_dots: Option<gtk::CellRendererPixbuf>,
     text_renderer: gtk::CellRendererText,
@@ -167,7 +197,12 @@ impl FolderView {
             glib::Type::BOOL,
             glib::Type::STRING,
         ]);
-        install_sort_funcs(&store);
+        let sort = Rc::new(SortState {
+            by: Cell::new(ViewSort::By(listing::SortBy::Name)),
+            folders_first: Cell::new(true),
+        });
+        install_sort_func(&store, sort.clone());
+        // Sempre esta coluna, sempre crescente: a ordem de verdade está em `sort`.
         store.set_sort_column_id(gtk::SortColumn::Index(COL_NAME), gtk::SortType::Ascending);
 
         let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
@@ -176,10 +211,12 @@ impl FolderView {
         scrolled.set_vexpand(true);
 
         let text_renderer = gtk::CellRendererText::new();
+        let mut headers = Vec::new();
         let (tree, icons, name_column, list_dots) = match mode {
             Mode::List | Mode::Search => {
                 scrolled.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
-                let (tree, name_column, dots) = build_list(&store, &text_renderer, mode == Mode::Search);
+                let (tree, name_column, dots, cols) = build_list(&store, &text_renderer, mode == Mode::Search);
+                headers = cols;
                 scrolled.add(&tree);
                 (Some(tree), None, Some(name_column), Some(dots))
             }
@@ -254,6 +291,8 @@ impl FolderView {
             tree,
             icons,
             name_column,
+            headers,
+            sort,
             list_dots,
             text_renderer,
             renaming_dir: Rc::new(Cell::new(false)),
@@ -285,6 +324,16 @@ impl FolderView {
             me: me.clone(),
         });
         view.connect_signals();
+        for (column, header) in &view.headers {
+            let weak = view.me.clone();
+            let header = *header;
+            column.connect_clicked(move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.on_header_clicked(header);
+                }
+            });
+        }
+        view.update_sort_indicators();
         // Etiquetas mudadas pelo Colunas: atualiza a linha na hora e faz o
         // GTK medir de novo (na grade de Ícones o item pode ficar mais alto).
         let weak = view.me.clone();
@@ -438,6 +487,8 @@ impl FolderView {
     pub fn ensure_location(&self, dir: &gio::File, select: Option<String>) {
         let same = self.location().map(|d| d.equal(dir)).unwrap_or(false);
         if same && !self.stale.get() && select.is_none() {
+            // A ordem pode ter sido trocada em outro modo desde a última vez.
+            self.adopt_saved_sort(dir, true);
             let cb = self.loaded.borrow().clone();
             if let Some(cb) = cb {
                 cb(dir, self.count.get());
@@ -472,28 +523,18 @@ impl FolderView {
 
     /// Mostra uma pasta. `select` é o nome do item a selecionar no fim.
     pub fn set_location(&self, dir: &gio::File, select: Option<String>) {
-        // Recentes: os mais novos primeiro. Ao sair dela, volta para o nome.
-        let was_recent = self.location().map(|d| listing::is_recent(&d)).unwrap_or(false);
-        if listing::is_recent(dir) {
-            self.store.set_sort_column_id(gtk::SortColumn::Index(COL_MTIME), gtk::SortType::Descending);
-        } else if was_recent {
-            self.store.set_sort_column_id(gtk::SortColumn::Index(COL_NAME), gtk::SortType::Ascending);
+        // Outra pasta: vale a ordem lembrada dela (a ordem por "Origem", só
+        // do cabeçalho, fica para trás). As linhas antigas saem logo abaixo.
+        let same = self.location().is_some_and(|d| d.equal(dir));
+        if !same {
+            self.sort.by.set(ViewSort::By(listing::saved_sort(dir)));
+            self.update_sort_indicators();
         }
-        // Coluna "Origem": só em Downloads. Fora dela, se a lista estava
-        // ordenada por origem, volta para o nome.
-        if let Some(tree) = &self.tree {
-            let downloads = is_downloads(dir);
-            for column in tree.columns() {
-                if column.sort_column_id() == SORT_ORIGIN as i32 {
-                    column.set_visible(downloads);
-                }
-            }
-            let by_origin = matches!(
-                self.store.sort_column_id(),
-                Some((gtk::SortColumn::Index(SORT_ORIGIN), _))
-            );
-            if by_origin && !downloads {
-                self.store.set_sort_column_id(gtk::SortColumn::Index(COL_NAME), gtk::SortType::Ascending);
+        // Coluna "Origem": só em Downloads.
+        let downloads = is_downloads(dir);
+        for (column, header) in &self.headers {
+            if *header == Header::Origin {
+                column.set_visible(downloads);
             }
         }
         *self.dir.borrow_mut() = Some(dir.clone());
@@ -535,6 +576,9 @@ impl FolderView {
 
     fn load(&self, select: Option<Vec<String>>, keep_selection: bool, then_rename: bool) {
         let Some(dir) = self.location() else { return };
+        // Ao ler de novo (F5, mudança no disco), adota a ordem gravada, que
+        // pode ter sido trocada em outra aba. As linhas novas já entram nela.
+        self.adopt_saved_sort(&dir, false);
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
         self.stale.set(false);
@@ -686,7 +730,7 @@ impl FolderView {
             let is_dir = listing::is_dir(info);
             let icon = util::item_icon(info);
             let mtime_dt = info.modification_date_time();
-            let mtime = mtime_dt.as_ref().map(|d| d.to_unix()).unwrap_or(0);
+            let mtime = mtime_dt.as_ref().map(|d| d.to_unix()).unwrap_or(NO_VALUE);
             let mtime_text = mtime_dt
                 .as_ref()
                 .map(util::format_date_short)
@@ -699,7 +743,8 @@ impl FolderView {
                     None => (-1i64, "—".to_string()),
                 }
             } else {
-                (info.size(), util::format_size(info.size().max(0) as u64))
+                let size = listing::info_size(info).unwrap_or(NO_VALUE);
+                (size, util::format_size(info.size().max(0) as u64))
             };
             let type_text = util::type_description(info);
             let location = file
@@ -999,6 +1044,122 @@ impl FolderView {
             });
         });
         self.expanded_monitors.borrow_mut().insert(uri, monitor);
+    }
+
+    // ------------------------------------------------------------------
+    // Ordenação
+    // ------------------------------------------------------------------
+
+    /// Clique no cabeçalho da Lista: as mesmas ordens do menu, gravadas
+    /// por pasta. "Modificado em" alterna entre recentes e antigos.
+    fn on_header_clicked(&self, header: Header) {
+        use listing::SortBy;
+        let current = self.sort.by.get();
+        let sort = match header {
+            Header::Name => ViewSort::By(SortBy::Name),
+            Header::Type => ViewSort::By(SortBy::Type),
+            Header::Size => ViewSort::By(SortBy::Size),
+            Header::Mtime if current == ViewSort::By(SortBy::MtimeNewest) => ViewSort::By(SortBy::MtimeOldest),
+            Header::Mtime => ViewSort::By(SortBy::MtimeNewest),
+            Header::Origin => ViewSort::Origin,
+            Header::Location => ViewSort::Location,
+        };
+        self.set_sort(sort, true);
+    }
+
+    /// Ordem atual, para o submenu "Ordenar por": `None` sem pasta aberta;
+    /// `Some(None)` numa ordem só do cabeçalho (nenhuma opção marcada).
+    pub fn sort_choice(&self) -> Option<Option<listing::SortBy>> {
+        self.location()?;
+        Some(match self.sort.by.get() {
+            ViewSort::By(by) => Some(by),
+            ViewSort::Origin | ViewSort::Location => None,
+        })
+    }
+
+    /// Ordem escolhida no submenu "Ordenar por" (gravada para a pasta).
+    pub fn choose_sort(&self, by: listing::SortBy) {
+        if self.location().is_some() {
+            self.set_sort(ViewSort::By(by), true);
+        }
+    }
+
+    /// "Pastas primeiro" (preferência geral): reordena na hora.
+    pub fn set_folders_first(&self, on: bool) {
+        if self.sort.folders_first.replace(on) != on {
+            self.resort();
+        }
+    }
+
+    /// Troca a ordem e reordena na hora. `remember`: grava a escolha da
+    /// pasta (nunca na busca, nem para as ordens só do cabeçalho).
+    fn set_sort(&self, sort: ViewSort, remember: bool) {
+        if self.sort.by.replace(sort) != sort {
+            self.update_sort_indicators();
+            self.resort();
+        }
+        if remember && self.mode != Mode::Search {
+            if let (ViewSort::By(by), Some(dir)) = (sort, self.location()) {
+                listing::remember_sort(&dir, by);
+            }
+        }
+    }
+
+    /// Passa a usar a ordem gravada da pasta, a menos que esteja numa
+    /// ordem só do cabeçalho ("Origem"), que vale até sair da pasta.
+    fn adopt_saved_sort(&self, dir: &gio::File, resort: bool) {
+        if !matches!(self.sort.by.get(), ViewSort::By(_)) {
+            return;
+        }
+        let sort = ViewSort::By(listing::saved_sort(dir));
+        if resort {
+            self.set_sort(sort, false);
+        } else if self.sort.by.replace(sort) != sort {
+            self.update_sort_indicators();
+        }
+    }
+
+    /// Reordena as linhas que já estão na tela, mantendo a seleção (o GTK
+    /// a acompanha) e a rolagem: com algo selecionado, ele continua à vista.
+    fn resort(&self) {
+        // Durante a busca a ordem está suspensa: vale quando ela terminar.
+        let Some((column, order)) = self.store.sort_column_id() else { return };
+        let scroll = self.scrolled.vadjustment().value();
+        self.store.set_unsorted();
+        self.store.set_sort_column_id(column, order);
+        match self.selected_paths().first() {
+            Some(path) => {
+                if let Some(t) = &self.tree {
+                    t.scroll_to_cell(Some(path), None::<&gtk::TreeViewColumn>, false, 0.0, 0.0);
+                }
+                if let Some(i) = &self.icons {
+                    i.scroll_to_path(path, false, 0.0, 0.0);
+                }
+            }
+            None => self.scrolled.vadjustment().set_value(scroll),
+        }
+    }
+
+    /// Setinha no cabeçalho da coluna que dá a ordem atual.
+    fn update_sort_indicators(&self) {
+        use gtk::SortType::{Ascending, Descending};
+        use listing::SortBy;
+        let current = self.sort.by.get();
+        for (column, header) in &self.headers {
+            let order = match (header, current) {
+                (Header::Name, ViewSort::By(SortBy::Name)) => Some(Ascending),
+                (Header::Type, ViewSort::By(SortBy::Type)) => Some(Ascending),
+                (Header::Size, ViewSort::By(SortBy::Size)) => Some(Descending),
+                (Header::Mtime, ViewSort::By(SortBy::MtimeNewest)) => Some(Descending),
+                (Header::Mtime, ViewSort::By(SortBy::MtimeOldest)) => Some(Ascending),
+                (Header::Origin, ViewSort::Origin) | (Header::Location, ViewSort::Location) => Some(Ascending),
+                _ => None,
+            };
+            column.set_sort_indicator(order.is_some());
+            if let Some(order) = order {
+                column.set_sort_order(order);
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1652,56 +1813,81 @@ impl FolderView {
     }
 }
 
-/// Funções de ordenação: pastas sempre antes de arquivos (inclusive em ordem
-/// decrescente), e desempate pelo nome em ordem natural.
-fn install_sort_funcs(store: &gtk::TreeStore) {
-    for column in [COL_NAME, COL_MTIME, COL_SIZE, COL_TYPE_TEXT, COL_LOCATION, SORT_ORIGIN] {
-        store.set_sort_func(gtk::SortColumn::Index(column), move |model, a, b| {
+/// A função de ordenação do modelo: usa a ordem atual da visualização e a
+/// comparação única de `listing::compare` (a mesma do modo Colunas).
+fn install_sort_func(store: &gtk::TreeStore, state: Rc<SortState>) {
+    store.set_sort_func(gtk::SortColumn::Index(COL_NAME), move |model, a, b| {
+        let folders_first = state.folders_first.get();
+        let by_name = || compare_rows(model, a, b, listing::SortBy::Name, folders_first);
+        let folders = || {
             let a_dir: bool = get_value(model, a, COL_IS_DIR);
             let b_dir: bool = get_value(model, b, COL_IS_DIR);
-            let descending = model
-                .dynamic_cast_ref::<gtk::TreeSortable>()
-                .and_then(|s| s.sort_column_id())
-                .map(|(_, order)| order == gtk::SortType::Descending)
-                .unwrap_or(false);
-            if a_dir != b_dir {
-                let ord = b_dir.cmp(&a_dir);
-                // O GTK inverte o resultado na ordem decrescente; desfazemos
-                // isso para as pastas continuarem em cima.
-                return if descending { ord.reverse() } else { ord };
+            if folders_first { b_dir.cmp(&a_dir) } else { std::cmp::Ordering::Equal }
+        };
+        match state.by.get() {
+            ViewSort::By(by) => compare_rows(model, a, b, by, folders_first),
+            ViewSort::Origin => {
+                let x = origin_of(model, a);
+                let y = origin_of(model, b);
+                // Sem origem vai para o fim.
+                folders()
+                    .then_with(|| x.is_empty().cmp(&y.is_empty()))
+                    .then_with(|| x.cmp(&y))
+                    .then_with(by_name)
             }
-            let by_name = || {
-                let (va, vb) = (model.value(a, COL_SORTKEY as i32), model.value(b, COL_SORTKEY as i32));
-                let ka: &str = va.get().unwrap_or("");
-                let kb: &str = vb.get().unwrap_or("");
-                ka.cmp(kb)
-            };
-            match column {
-                COL_MTIME => {
-                    let x: i64 = get_value(model, a, COL_MTIME);
-                    let y: i64 = get_value(model, b, COL_MTIME);
-                    x.cmp(&y).then_with(by_name)
-                }
-                COL_SIZE => {
-                    let x: i64 = get_value(model, a, COL_SIZE);
-                    let y: i64 = get_value(model, b, COL_SIZE);
-                    x.cmp(&y).then_with(by_name)
-                }
-                SORT_ORIGIN => {
-                    let x = origin_of(model, a);
-                    let y = origin_of(model, b);
-                    // Sem origem vai para o fim.
-                    x.is_empty().cmp(&y.is_empty()).then_with(|| x.cmp(&y)).then_with(by_name)
-                }
-                COL_TYPE_TEXT | COL_LOCATION => {
-                    let x: String = get_value(model, a, column);
-                    let y: String = get_value(model, b, column);
-                    util::natural_cmp(&x, &y).then_with(by_name)
-                }
-                _ => by_name(),
+            ViewSort::Location => {
+                let x: String = get_value(model, a, COL_LOCATION);
+                let y: String = get_value(model, b, COL_LOCATION);
+                folders().then_with(|| util::natural_cmp(&x, &y)).then_with(by_name)
             }
-        });
+        }
+    });
+}
+
+/// Valores de uma linha usados na comparação.
+struct RowSort {
+    is_dir: bool,
+    key: glib::Value,
+    name: glib::Value,
+    size: i64,
+    mtime: i64,
+    kind: Option<glib::Value>,
+}
+
+impl RowSort {
+    fn read(model: &gtk::TreeModel, iter: &gtk::TreeIter, with_kind: bool) -> Self {
+        Self {
+            is_dir: get_value(model, iter, COL_IS_DIR),
+            key: model.value(iter, COL_SORTKEY as i32),
+            name: model.value(iter, COL_NAME as i32),
+            size: model.value(iter, COL_SIZE as i32).get().unwrap_or(NO_VALUE),
+            mtime: model.value(iter, COL_MTIME as i32).get().unwrap_or(NO_VALUE),
+            kind: with_kind.then(|| model.value(iter, COL_TYPE_TEXT as i32)),
+        }
     }
+
+    fn fields(&self) -> listing::SortFields<'_> {
+        listing::SortFields {
+            is_dir: self.is_dir,
+            key: self.key.get().unwrap_or(""),
+            name: self.name.get().unwrap_or(""),
+            size: (self.size != NO_VALUE).then_some(self.size),
+            mtime: (self.mtime != NO_VALUE).then_some(self.mtime),
+            kind: self.kind.as_ref().and_then(|v| v.get().ok()).unwrap_or(""),
+        }
+    }
+}
+
+fn compare_rows(
+    model: &gtk::TreeModel,
+    a: &gtk::TreeIter,
+    b: &gtk::TreeIter,
+    by: listing::SortBy,
+    folders_first: bool,
+) -> std::cmp::Ordering {
+    let with_kind = by == listing::SortBy::Type;
+    let (ra, rb) = (RowSort::read(model, a, with_kind), RowSort::read(model, b, with_kind));
+    listing::compare(&ra.fields(), &rb.fields(), by, folders_first)
 }
 
 /// Site de origem da linha (lido do FileInfo; "" se não houver).
@@ -1721,13 +1907,15 @@ fn is_downloads(dir: &gio::File) -> bool {
     dir.equal(&downloads) || dir.has_prefix(&downloads)
 }
 
-fn text_column(title: &str, text_col: u32, sort_col: u32, width: i32, xalign: f32) -> gtk::TreeViewColumn {
+/// Coluna de texto. O clique no título é tratado por `on_header_clicked`
+/// (não pela ordenação automática do GTK).
+fn text_column(title: &str, text_col: u32, width: i32, xalign: f32) -> gtk::TreeViewColumn {
     let column = gtk::TreeViewColumn::new();
     column.set_title(title);
     column.set_sizing(gtk::TreeViewColumnSizing::Fixed);
     column.set_fixed_width(width);
     column.set_resizable(true);
-    column.set_sort_column_id(sort_col as i32);
+    column.set_clickable(true);
     let renderer = gtk::CellRendererText::new();
     renderer.set_property("ellipsize", pango::EllipsizeMode::End);
     renderer.set_xalign(xalign);
@@ -1742,7 +1930,7 @@ fn build_list(
     store: &gtk::TreeStore,
     text: &gtk::CellRendererText,
     with_location: bool,
-) -> (gtk::TreeView, gtk::TreeViewColumn, gtk::CellRendererPixbuf) {
+) -> (gtk::TreeView, gtk::TreeViewColumn, gtk::CellRendererPixbuf, Vec<(gtk::TreeViewColumn, Header)>) {
     let tree = gtk::TreeView::with_model(store);
     tree.set_headers_visible(true);
     tree.set_headers_clickable(true);
@@ -1758,7 +1946,7 @@ fn build_list(
     name.set_fixed_width(320);
     name.set_expand(true);
     name.set_resizable(true);
-    name.set_sort_column_id(COL_NAME as i32);
+    name.set_clickable(true);
     let icon = gtk::CellRendererPixbuf::new();
     icon.set_padding(4, 3);
     icon.set_fixed_size(ROW_ICON_SIZE + 8, ROW_ICON_SIZE + 6);
@@ -1773,12 +1961,21 @@ fn build_list(
     CellLayoutExt::set_cell_data_func(&name, &dots, Some(Box::new(dots_data_func)));
     tree.append_column(&name);
 
+    let mut headers = vec![(name.clone(), Header::Name)];
     if with_location {
-        tree.append_column(&text_column(tr!("Local"), COL_LOCATION, COL_LOCATION, 240, 0.0));
+        let location = text_column(tr!("Local"), COL_LOCATION, 240, 0.0);
+        tree.append_column(&location);
+        headers.push((location, Header::Location));
     }
-    tree.append_column(&text_column(tr!("Modificado em"), COL_MTIME_TEXT, COL_MTIME, 160, 0.0));
-    tree.append_column(&text_column(tr!("Tamanho"), COL_SIZE_TEXT, COL_SIZE, 100, 1.0));
-    tree.append_column(&text_column(tr!("Tipo"), COL_TYPE_TEXT, COL_TYPE_TEXT, 180, 0.0));
+    for (title, col, width, xalign, header) in [
+        (tr!("Modificado em"), COL_MTIME_TEXT, 160, 0.0, Header::Mtime),
+        (tr!("Tamanho"), COL_SIZE_TEXT, 100, 1.0, Header::Size),
+        (tr!("Tipo"), COL_TYPE_TEXT, 180, 0.0, Header::Type),
+    ] {
+        let column = text_column(title, col, width, xalign);
+        tree.append_column(&column);
+        headers.push((column, header));
+    }
 
     // Origem: site de onde o arquivo foi baixado (só em Downloads).
     let origin = gtk::TreeViewColumn::new();
@@ -1786,7 +1983,7 @@ fn build_list(
     origin.set_sizing(gtk::TreeViewColumnSizing::Fixed);
     origin.set_fixed_width(170);
     origin.set_resizable(true);
-    origin.set_sort_column_id(SORT_ORIGIN as i32);
+    origin.set_clickable(true);
     let renderer = gtk::CellRendererText::new();
     renderer.set_property("ellipsize", pango::EllipsizeMode::End);
     renderer.set_padding(6, 0);
@@ -1807,7 +2004,8 @@ fn build_list(
     origin.set_visible(false);
     // Logo depois do Nome: em Downloads é a informação mais útil.
     tree.insert_column(&origin, 1);
-    (tree, name, dots)
+    headers.push((origin, Header::Origin));
+    (tree, name, dots, headers)
 }
 
 fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::IconView {

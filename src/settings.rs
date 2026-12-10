@@ -14,6 +14,8 @@ pub struct Settings {
     pub sidebar_width: i32,
     pub view_mode: String,
     pub show_hidden: bool,
+    /// Pastas antes dos arquivos, em qualquer ordem (vale para todas as pastas).
+    pub folders_first: bool,
     pub column_width: i32,
     pub show_preview: bool,
     pub show_sidebar: bool,
@@ -40,6 +42,7 @@ impl Default for Settings {
             sidebar_width: 200,
             view_mode: "columns".to_string(),
             show_hidden: false,
+            folders_first: true,
             column_width: 230,
             show_preview: true,
             show_sidebar: true,
@@ -77,6 +80,7 @@ pub fn load() -> Settings {
         }
     }
     s.show_hidden = file.boolean("visualizacao", "mostrar-ocultos").unwrap_or(false);
+    s.folders_first = file.boolean("visualizacao", "pastas-primeiro").unwrap_or(true);
     s.column_width = int("visualizacao", "largura-colunas", s.column_width).clamp(120, 800);
     let flag = |key: &str| file.boolean("exibir", key).unwrap_or(true);
     s.show_preview = flag("pre-visualizacao");
@@ -136,6 +140,7 @@ pub fn save(s: &Settings) {
     file.set_integer("janela", "barra-lateral", s.sidebar_width);
     file.set_string("visualizacao", "modo", &s.view_mode);
     file.set_boolean("visualizacao", "mostrar-ocultos", s.show_hidden);
+    file.set_boolean("visualizacao", "pastas-primeiro", s.folders_first);
     file.set_integer("visualizacao", "largura-colunas", s.column_width);
     file.set_boolean("exibir", "pre-visualizacao", s.show_preview);
     file.set_boolean("exibir", "barra-lateral", s.show_sidebar);
@@ -239,6 +244,77 @@ pub fn set_folder_view(uri: &str, mode: &str) {
 }
 
 // ----------------------------------------------------------------------
+// Ordem lembrada por pasta (pastas.ini, seção [ordem])
+// ----------------------------------------------------------------------
+
+const SORT_GROUP: &str = "ordem";
+
+thread_local! {
+    /// Cópia na memória da seção [ordem], lida uma vez: cada coluna aberta
+    /// consulta a ordem da sua pasta, sem ler o arquivo de novo.
+    static SORT_CACHE: std::cell::RefCell<Option<std::collections::HashMap<String, crate::listing::SortBy>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Ordens gravadas no arquivo (chave MD5 → ordem). Valores que não
+/// reconhecemos são ignorados (a pasta fica em Nome).
+fn sort_map_from(file: &glib::KeyFile) -> std::collections::HashMap<String, crate::listing::SortBy> {
+    let mut map = std::collections::HashMap::new();
+    if let Ok(keys) = file.keys(SORT_GROUP) {
+        for key in keys.iter() {
+            let by = file.string(SORT_GROUP, key).ok().and_then(|v| crate::listing::SortBy::from_id(v.as_str()));
+            if let Some(by) = by {
+                map.insert(key.to_string(), by);
+            }
+        }
+    }
+    map
+}
+
+/// Grava a ordem de uma chave no arquivo, ou apaga a chave se a ordem for
+/// a padrão da pasta (Nome; em Recentes, a data).
+fn put_sort(file: &glib::KeyFile, key: &str, by: crate::listing::SortBy, default: crate::listing::SortBy) {
+    if by == default {
+        let _ = file.remove_key(SORT_GROUP, key);
+    } else {
+        file.set_string(SORT_GROUP, key, by.id());
+    }
+}
+
+/// Ordem que o usuário escolheu para esta pasta (`None`: nunca escolheu).
+pub fn folder_sort(uri: &str) -> Option<crate::listing::SortBy> {
+    let key = folder_key(uri);
+    SORT_CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let map = cache.get_or_insert_with(|| {
+            let file = glib::KeyFile::new();
+            let _ = file.load_from_file(folders_path(), glib::KeyFileFlags::NONE);
+            sort_map_from(&file)
+        });
+        map.get(&key).copied()
+    })
+}
+
+/// Lembra a ordem desta pasta. A ordem padrão da pasta apaga a escolha.
+pub fn set_folder_sort(uri: &str, by: crate::listing::SortBy, default: crate::listing::SortBy) {
+    let key = folder_key(uri);
+    if key.is_empty() {
+        return;
+    }
+    let file = glib::KeyFile::new();
+    let _ = file.load_from_file(folders_path(), glib::KeyFileFlags::NONE);
+    put_sort(&file, &key, by, default);
+    let p = folders_path();
+    if let Some(dir) = p.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = file.save_to_file(&p);
+    // A cópia na memória passa a refletir o arquivo (inclusive o que outra
+    // parte do programa gravou nele).
+    SORT_CACHE.with(|cache| *cache.borrow_mut() = Some(sort_map_from(&file)));
+}
+
+// ----------------------------------------------------------------------
 // Sessão: janelas e abas abertas (~/.config/colunas/sessao.ini)
 // ----------------------------------------------------------------------
 
@@ -339,6 +415,51 @@ mod tests {
         let file = glib::KeyFile::new();
         file.load_from_data(text, glib::KeyFileFlags::NONE).unwrap();
         file
+    }
+
+    #[test]
+    fn ordem_por_pasta_lida_e_gravada() {
+        use crate::listing::SortBy;
+        let file = keyfile("[pastas]\nabc=list\n[ordem]\nk1=size\nk2=mtime-asc\nk3=bobagem\nk4=\n");
+        let map = sort_map_from(&file);
+        assert_eq!(map.get("k1"), Some(&SortBy::Size));
+        assert_eq!(map.get("k2"), Some(&SortBy::MtimeOldest));
+        // Valor desconhecido ou vazio: como se não houvesse escolha (Nome).
+        assert_eq!(map.get("k3"), None);
+        assert_eq!(map.get("k4"), None);
+        assert_eq!(map.len(), 2);
+
+        // Nome apaga a chave; as outras pastas e a seção [pastas] ficam.
+        put_sort(&file, "k1", SortBy::Name, SortBy::Name);
+        put_sort(&file, "k5", SortBy::Type, SortBy::Name);
+        let map = sort_map_from(&file);
+        assert_eq!(map.get("k1"), None);
+        assert_eq!(map.get("k2"), Some(&SortBy::MtimeOldest));
+        assert_eq!(map.get("k5"), Some(&SortBy::Type));
+        assert_eq!(file.string("pastas", "abc").unwrap(), "list");
+        // Apagar uma chave que não existe não dá erro.
+        put_sort(&file, "nenhuma", SortBy::Name, SortBy::Name);
+        // Pasta cujo padrão é a data (Recentes): Nome fica gravado, e a
+        // data (o padrão) apaga a chave.
+        put_sort(&file, "rec", SortBy::Name, SortBy::MtimeNewest);
+        assert_eq!(sort_map_from(&file).get("rec"), Some(&SortBy::Name));
+        put_sort(&file, "rec", SortBy::MtimeNewest, SortBy::MtimeNewest);
+        assert_eq!(sort_map_from(&file).get("rec"), None);
+    }
+
+    #[test]
+    fn ids_da_ordem_vao_e_voltam() {
+        use crate::listing::SortBy;
+        for by in SortBy::ALL {
+            assert_eq!(SortBy::from_id(by.id()), Some(by));
+        }
+        assert_eq!(SortBy::from_id(""), None);
+        assert_eq!(SortBy::default(), SortBy::Name);
+    }
+
+    #[test]
+    fn pastas_primeiro_ligado_por_padrao() {
+        assert!(Settings::default().folders_first);
     }
 
     #[test]

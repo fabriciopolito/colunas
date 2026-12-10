@@ -4138,3 +4138,23 @@ msgstr "Disk Usage"
 #: src/preview.rs
 msgid "Este computador"
 msgstr "This Computer"
+
+#: src/item_view.rs
+msgid "Ordenar por"
+msgstr "Sort By"
+
+#: src/item_view.rs
+msgid "Tamanho (maiores primeiro)"
+msgstr "Size (Largest First)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais recentes primeiro)"
+msgstr "Date Modified (Newest First)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais antigos primeiro)"
+msgstr "Date Modified (Oldest First)"
+
+#: src/item_view.rs
+msgid "Pastas primeiro"
+msgstr "Folders First"

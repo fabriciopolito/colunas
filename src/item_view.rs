@@ -143,6 +143,38 @@ pub fn trim_left_margin(menu: &gtk::Menu) {
     }
 }
 
+/// Submenu "Ordenar por" (menu Exibir e menu de fundo). As opções valem
+/// para a pasta ativa; "Pastas primeiro" vale para todas as pastas.
+pub fn sort_submenu() -> gio::Menu {
+    use crate::listing::SortBy;
+    let options = gio::Menu::new();
+    for (label, by) in [
+        (tr!("Nome"), SortBy::Name),
+        (tr!("Tipo"), SortBy::Type),
+        (tr!("Tamanho (maiores primeiro)"), SortBy::Size),
+        (tr!("Data de modificação (mais recentes primeiro)"), SortBy::MtimeNewest),
+        (tr!("Data de modificação (mais antigos primeiro)"), SortBy::MtimeOldest),
+    ] {
+        options.append(Some(label), Some(&format!("win.sort-by::{}", by.id())));
+    }
+    let folders = gio::Menu::new();
+    folders.append(Some(tr!("Pastas primeiro")), Some("win.folders-first"));
+    let menu = gio::Menu::new();
+    menu.append_section(None, &options);
+    menu.append_section(None, &folders);
+    menu
+}
+
+/// Seção do menu de fundo com o submenu "Ordenar por".
+fn sort_section() -> gio::Menu {
+    let section = gio::Menu::new();
+    section.append_item(&with_icon(
+        gio::MenuItem::new_submenu(Some(tr!("Ordenar por")), &sort_submenu()),
+        "view-sort-ascending-symbolic",
+    ));
+    section
+}
+
 /// Mostra o menu de contexto. Com itens selecionados, mostra as ações
 /// sobre eles; clicando no vazio, as ações da pasta.
 pub fn popup_context_menu(
@@ -151,6 +183,10 @@ pub fn popup_context_menu(
     selection: &[Selected],
     location: Option<&gio::File>,
 ) {
+    // Clique no vazio: o submenu "Ordenar por" mostra a ordem desta pasta.
+    if selection.is_empty() {
+        util::activate_action(widget, "sync-sort", None);
+    }
     let menu = gio::Menu::new();
     // O que vale para estes itens e esta pasta (a mesma regra dos atalhos
     // e da paleta): só entra no menu o que pode ser feito aqui.
@@ -183,6 +219,9 @@ pub fn popup_context_menu(
         let section = gio::Menu::new();
         section.append_item(&item(tr!("Esvaziar Lixeira…"), "win.empty-trash", Some("<Control><Shift>Delete"), "user-trash-full-symbolic"));
         menu.append_section(None, &section);
+        if selection.is_empty() {
+            menu.append_section(None, &sort_section());
+        }
     } else if selection.is_empty() {
         let section = gio::Menu::new();
         if can(Op::NewFolder) {
@@ -198,6 +237,7 @@ pub fn popup_context_menu(
         }
         section.append_item(&item(tr!("Copiar caminho"), "win.copy-path", None, "edit-copy-symbolic"));
         menu.append_section(None, &section);
+        menu.append_section(None, &sort_section());
         let section = gio::Menu::new();
         if can(Op::OpenTerminal) {
             section.append_item(&item(tr!("Abrir no terminal"), "win.open-terminal", None, "utilities-terminal-symbolic"));
