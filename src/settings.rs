@@ -156,6 +156,32 @@ pub fn save(s: &Settings) {
     write(&file);
 }
 
+fn zoom_key(kind: crate::zoom::Kind) -> &'static str {
+    match kind {
+        crate::zoom::Kind::List => "lista",
+        crate::zoom::Kind::Columns => "colunas",
+        crate::zoom::Kind::Icons => "icones",
+    }
+}
+
+/// Zoom gravado de cada visualização (px do ícone, ainda não conferido).
+/// Arquivo ausente ou ilegível: nada gravado (o zoom usa o padrão).
+pub fn load_zoom() -> impl Fn(crate::zoom::Kind) -> Option<i32> {
+    let file = open_existing();
+    move |kind| file.integer("zoom", zoom_key(kind)).ok()
+}
+
+/// Grava o zoom; falhar ao gravar não muda nada na tela.
+pub fn save_zoom(kind: crate::zoom::Kind, px: i32) {
+    let file = open_existing();
+    if px == crate::zoom::default_level(kind) {
+        let _ = file.remove_key("zoom", zoom_key(kind));
+    } else {
+        file.set_integer("zoom", zoom_key(kind), px);
+    }
+    write(&file);
+}
+
 /// Limite de velocidade das operações de arquivo (bytes por segundo; 0 = sem limite).
 pub fn load_speed_limit() -> u64 {
     open_existing()

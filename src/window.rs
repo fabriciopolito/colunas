@@ -54,6 +54,10 @@ pub fn set_accels(app: &gtk::Application) {
         ("win.show-statusbar", &["<Control>slash"]),
         ("win.terminal", &["F4"]),
         ("win.refresh", &["F5"]),
+        // Zoom da listagem (com o foco no terminal, estas teclas são dele).
+        ("win.zoom-in", &["<Control>plus", "<Control>equal", "<Control>KP_Add"]),
+        ("win.zoom-out", &["<Control>minus", "<Control>KP_Subtract"]),
+        ("win.zoom-reset", &["<Control>0", "<Control>KP_0"]),
         ("win.undo", &["<Control>z"]),
         ("win.redo", &["<Control><Shift>z", "<Control>y"]),
         ("win.empty-trash", &["<Control><Shift>Delete"]),
@@ -599,6 +603,12 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     view_section.append(Some(tr!("Como colunas")), Some("win.view-mode::columns"));
     view_section.append(Some(tr!("Como galeria")), Some("win.view-mode::gallery"));
     view_menu.append_section(None, &view_section);
+    // Zoom do modo mostrado (os atalhos aparecem sozinhos ao lado).
+    let zoom_section = gio::Menu::new();
+    zoom_section.append(Some(tr!("Aumentar zoom")), Some("win.zoom-in"));
+    zoom_section.append(Some(tr!("Reduzir zoom")), Some("win.zoom-out"));
+    zoom_section.append(Some(tr!("Tamanho normal")), Some("win.zoom-reset"));
+    view_menu.append_section(None, &zoom_section);
     let panels = gio::Menu::new();
     panels.append(Some(tr!("Barra lateral")), Some("win.show-sidebar"));
     panels.append(Some(tr!("Barra de caminho")), Some("win.show-pathbar"));
@@ -865,6 +875,7 @@ impl ColunasWindow {
         self.back_action.set_enabled(tab.can_go_back());
         self.forward_action.set_enabled(tab.can_go_forward());
         self.view_mode_action.set_state(&tab.mode().id().to_variant());
+        self.sync_zoom_actions();
         // O campo de busca mostra a busca da aba atual.
         let query = tab.search_query();
         // Compara sem espaços nas pontas: assim um espaço recém-digitado
@@ -873,6 +884,18 @@ impl ColunasWindow {
             self.syncing_search.set(true);
             self.search_entry.set_text(&query);
             self.syncing_search.set(false);
+        }
+    }
+
+    /// Aumentar/Reduzir zoom e Tamanho normal ficam apagados quando não
+    /// mudariam nada: no maior/menor nível, já no normal, ou na Galeria.
+    fn sync_zoom_actions(&self) {
+        use crate::zoom::Step;
+        let kind = self.current_tab().and_then(|t| t.zoom_kind());
+        for (name, step) in [("zoom-in", Step::In), ("zoom-out", Step::Out), ("zoom-reset", Step::Reset)] {
+            if let Some(action) = self.window.lookup_action(name).and_then(|a| a.downcast::<gio::SimpleAction>().ok()) {
+                action.set_enabled(kind.is_some_and(|k| crate::zoom::can_step(k, step)));
+            }
         }
     }
 
@@ -1908,6 +1931,24 @@ impl ColunasWindow {
         });
         self.add_action("empty-trash", |w| file_ops::empty_trash(w.parent()));
         self.add_action("show-operations", |w| crate::jobs::show_window(w.parent()));
+        for (name, step) in [
+            ("zoom-in", crate::zoom::Step::In),
+            ("zoom-out", crate::zoom::Step::Out),
+            ("zoom-reset", crate::zoom::Step::Reset),
+        ] {
+            self.add_action(name, move |w| {
+                if let Some(tab) = w.current_tab() {
+                    tab.zoom(step);
+                }
+            });
+        }
+        // Nível mudou (nesta ou em outra janela): acende/apaga os itens.
+        let weak = self.me.clone();
+        crate::zoom::connect_changed(move |_| {
+            let Some(this) = weak.upgrade() else { return false };
+            this.sync_zoom_actions();
+            true
+        });
         // F5: recarrega a aba. Com o foco num campo de texto (renomeando um
         // item, digitando um caminho), não faz nada: recarregar a lista
         // desfaria a edição.

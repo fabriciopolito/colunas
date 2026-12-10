@@ -19,6 +19,7 @@ use crate::preview;
 use crate::render::{self, Palette};
 use crate::thumbnails;
 use crate::util;
+use crate::zoom;
 
 // Colunas do modelo (ListStore) de cada coluna.
 const COL_NAME: u32 = 0; // nome exibido
@@ -28,8 +29,6 @@ const COL_IS_DIR: u32 = 3; // é pasta?
 const COL_INFO: u32 = 4; // gio::FileInfo completo
 const COL_THUMB: u32 = 5; // miniatura pequena (fotos, vídeos, PDFs)
 
-/// Tamanho dos ícones/miniaturas nas linhas.
-const ROW_ICON_SIZE: i32 = 16;
 const MAX_ROW_THUMBNAILS: usize = 1000;
 
 const DEFAULT_COLUMN_WIDTH: i32 = 230;
@@ -74,6 +73,10 @@ struct Column {
     typeahead: RefCell<String>,
     typeahead_time: Cell<i64>,
     tree_column: gtk::TreeViewColumn,
+    /// Ícone ou miniatura de cada linha.
+    icon_renderer: gtk::CellRendererPixbuf,
+    /// Tamanho (px) do ícone/miniatura nesta coluna (zoom).
+    zoom_px: Cell<i32>,
     text_renderer: gtk::CellRendererText,
     /// Bolinhas das etiquetas (largura fixa, igual em todas as linhas).
     dots_renderer: gtk::CellRendererPixbuf,
@@ -95,6 +98,13 @@ struct Column {
 }
 
 impl Column {
+    /// Tamanho do ícone e altura da linha.
+    fn set_zoom_sizes(&self, px: i32) {
+        self.zoom_px.set(px);
+        self.icon_renderer.set_property("stock-size", zoom::stock_size(px));
+        self.icon_renderer.set_fixed_size(px + 12, px + 8);
+    }
+
     fn marked_paths(&self) -> Vec<gtk::TreePath> {
         self.marked.borrow().iter().filter_map(|r| r.path()).collect()
     }
@@ -289,7 +299,7 @@ impl Column {
             }
         }
         // ícone + seta + espaçamentos internos
-        let width = (max_text + 16 + 16 + 44).clamp(MIN_COLUMN_WIDTH, MAX_AUTO_WIDTH);
+        let width = (max_text + self.zoom_px.get() + 16 + 44).clamp(MIN_COLUMN_WIDTH, MAX_AUTO_WIDTH);
         self.set_width(width);
     }
 
@@ -335,6 +345,7 @@ pub struct ColumnView {
     palette: RefCell<Option<Rc<Palette>>>,
     /// Mostrar o painel de pré-visualização (Ctrl+Shift+P).
     show_preview: Cell<bool>,
+    zoom_requested: RefCell<Option<zoom::StepCallback>>,
     me: Weak<ColumnView>,
 }
 
@@ -372,6 +383,7 @@ impl ColumnView {
             width_changed: RefCell::new(None),
             palette: RefCell::new(None),
             show_preview: Cell::new(true),
+            zoom_requested: RefCell::new(None),
             me: me.clone(),
         });
         // Tema trocado (ex.: modo escuro): recalcula as cores.
@@ -396,7 +408,42 @@ impl ColumnView {
             }
             true
         });
+        // Zoom mudou: todas as colunas juntas.
+        let weak = view.me.clone();
+        zoom::connect_changed(move |kind| {
+            let Some(this) = weak.upgrade() else { return false };
+            if kind == zoom::Kind::Columns {
+                this.apply_zoom();
+            }
+            true
+        });
         view
+    }
+
+    /// Ctrl+roda numa coluna (a janela decide e pede o zoom).
+    pub fn connect_zoom_requested<F: Fn(zoom::Step) + 'static>(&self, f: F) {
+        *self.zoom_requested.borrow_mut() = Some(Rc::new(f));
+    }
+
+    /// Redesenha as colunas no tamanho novo, sem ler as pastas de novo.
+    /// Seleção e cursor ficam; o item do topo de cada coluna continua no topo.
+    fn apply_zoom(&self) {
+        let px = zoom::level(zoom::Kind::Columns);
+        let columns = self.columns.borrow().clone();
+        for col in columns {
+            if col.zoom_px.get() == px {
+                continue;
+            }
+            let top = col.view.visible_range().map(|(start, _)| start);
+            col.set_zoom_sizes(px);
+            // "Altura fixa" (rápida em pastas enormes): o GTK só mede de novo
+            // a altura das linhas quando o estilo muda.
+            col.view.emit_by_name::<()>("style-updated", &[]);
+            if let Some(path) = top {
+                col.view.scroll_to_cell(Some(&path), None::<&gtk::TreeViewColumn>, true, 0.0, 0.0);
+            }
+            load_row_thumbnails(&col);
+        }
     }
 
     fn palette(&self) -> Rc<Palette> {
@@ -876,7 +923,6 @@ impl ColumnView {
         // Linhas um pouco mais altas.
         let icon_renderer = gtk::CellRendererPixbuf::new();
         icon_renderer.set_padding(6, 4);
-        icon_renderer.set_fixed_size(ROW_ICON_SIZE + 12, ROW_ICON_SIZE + 8);
         CellLayoutExt::pack_start(&column, &icon_renderer, false);
 
         let text_renderer = gtk::CellRendererText::new();
@@ -901,6 +947,21 @@ impl ColumnView {
         scrolled.set_shadow_type(gtk::ShadowType::None);
         scrolled.set_vexpand(true);
         scrolled.add(&view);
+        // Ctrl+roda dá zoom; a roda sozinha continua rolando.
+        scrolled.add_events(gdk::EventMask::SCROLL_MASK | gdk::EventMask::SMOOTH_SCROLL_MASK);
+        let weak = self.me.clone();
+        scrolled.connect_scroll_event(move |_, event| {
+            let Some(step) = zoom::wheel_step(event) else {
+                return glib::Propagation::Proceed;
+            };
+            if let (Some(step), Some(this)) = (step, weak.upgrade()) {
+                let cb = this.zoom_requested.borrow().clone();
+                if let Some(cb) = cb {
+                    cb(step);
+                }
+            }
+            glib::Propagation::Stop
+        });
 
         // Mensagem para pastas vazias ou sem permissão.
         let message = gtk::Label::new(None);
@@ -940,6 +1001,8 @@ impl ColumnView {
             typeahead: RefCell::new(String::new()),
             typeahead_time: Cell::new(0),
             tree_column: column,
+            icon_renderer,
+            zoom_px: Cell::new(0),
             text_renderer,
             dots_renderer,
             renaming_dir: Rc::new(Cell::new(false)),
@@ -951,6 +1014,7 @@ impl ColumnView {
             marked: RefCell::new(Vec::new()),
         });
         col.set_width(width);
+        col.set_zoom_sizes(zoom::level(zoom::Kind::Columns));
         if let Some(name) = self.pending_path.borrow_mut().pop_front() {
             *col.pending_select.borrow_mut() = Some(PendingSelect::Name(name));
         }
@@ -1788,6 +1852,8 @@ fn refresh_row_tags(col: &Rc<Column>, file: &gio::File) {
 fn load_row_thumbnails(col: &Rc<Column>) {
     let generation = col.generation.get();
     let scale = col.view.scale_factor();
+    let px = col.zoom_px.get();
+    let max_thumbs = zoom::max_thumbnails(MAX_ROW_THUMBNAILS, px);
     let mut jobs = Vec::new();
     if let Some(iter) = col.store.iter_first() {
         loop {
@@ -1799,7 +1865,7 @@ fn load_row_thumbnails(col: &Rc<Column>) {
                     jobs.push((rowref, info));
                 }
             }
-            if jobs.len() >= MAX_ROW_THUMBNAILS || !col.store.iter_next(&iter) {
+            if jobs.len() >= max_thumbs || !col.store.iter_next(&iter) {
                 break;
             }
         }
@@ -1812,9 +1878,10 @@ fn load_row_thumbnails(col: &Rc<Column>) {
     glib::MainContext::default().spawn_local(async move {
         for (rowref, info) in jobs {
             let file = listing::child_file(&dir, &info);
-            let pb = thumbnails::preview_pixbuf(file, info, ROW_ICON_SIZE * scale).await;
+            let pb = thumbnails::preview_pixbuf(file, info, px * scale).await;
             let Some(col) = weak.upgrade() else { return };
-            if col.generation.get() != generation {
+            // Pasta lida de novo ou zoom mudado: outra leitura já começou.
+            if col.generation.get() != generation || col.zoom_px.get() != px {
                 return;
             }
             if let (Some(pb), Some(path)) = (pb, rowref.path()) {

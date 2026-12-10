@@ -57,6 +57,7 @@ mod undo;
 mod update_check;
 mod util;
 mod window;
+mod zoom;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};

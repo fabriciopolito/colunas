@@ -4190,3 +4190,27 @@ msgstr "The system didn’t allow the program to run. The disk or folder it’s 
 #: src/util.rs
 msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
 msgstr "The file wasn’t found, or something the program needs to run is missing."
+
+#: src/folder_view.rs
+msgid "Exibindo {} item…"
+msgid_plural "Exibindo {} itens…"
+msgstr[0] "Showing {} item…"
+msgstr[1] "Showing {} items…"
+
+#: src/folder_view.rs
+msgid "Ajustando {} item ao novo tamanho…"
+msgid_plural "Ajustando {} itens ao novo tamanho…"
+msgstr[0] "Resizing {} item…"
+msgstr[1] "Resizing {} items…"
+
+#: src/window.rs
+msgid "Aumentar zoom"
+msgstr "Zoom In"
+
+#: src/window.rs
+msgid "Reduzir zoom"
+msgstr "Zoom Out"
+
+#: src/window.rs
+msgid "Tamanho normal"
+msgstr "Normal Size"

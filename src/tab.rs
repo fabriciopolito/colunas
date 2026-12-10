@@ -320,6 +320,22 @@ impl Tab {
     }
 
     fn connect_views(&self) {
+        // Ctrl+roda em qualquer visualização: o mesmo caminho do Ctrl+mais/menos.
+        for view in [&self.list, &self.icons, &self.search_view] {
+            let weak = self.me.clone();
+            view.connect_zoom_requested(move |step| {
+                if let Some(this) = weak.upgrade() {
+                    this.zoom(step);
+                }
+            });
+        }
+        let weak = self.me.clone();
+        self.columns.connect_zoom_requested(move |step| {
+            if let Some(this) = weak.upgrade() {
+                this.zoom(step);
+            }
+        });
+
         // Barra de caminho
         let weak = self.me.clone();
         self.pathbar.connect_clicked(move |file| {
@@ -710,6 +726,37 @@ impl Tab {
         }
         self.focus();
         self.emit_state_changed();
+    }
+
+    /// Zoom da visualização mostrada (Ctrl+mais/menos/0, Ctrl+roda). Um
+    /// nível por visualização, o mesmo em todas as pastas; a Galeria não tem.
+    pub fn zoom(&self, step: crate::zoom::Step) {
+        // Renomeando um item ou digitando num campo: nada muda (como o F5).
+        let typing = self
+            .widget
+            .toplevel()
+            .and_then(|t| t.downcast::<gtk::Window>().ok())
+            .and_then(|w| w.focused_widget())
+            .is_some_and(|f| f.is::<gtk::Editable>());
+        if typing {
+            return;
+        }
+        let Some(kind) = self.zoom_kind() else { return };
+        crate::zoom::request(kind, step);
+    }
+
+    /// Zoom da visualização mostrada (`None` na Galeria, que não tem zoom).
+    pub fn zoom_kind(&self) -> Option<crate::zoom::Kind> {
+        use crate::zoom::Kind;
+        if self.searching.get() || self.tag_view.borrow().is_some() {
+            return Some(Kind::List);
+        }
+        match self.mode.get() {
+            ViewMode::List => Some(Kind::List),
+            ViewMode::Columns => Some(Kind::Columns),
+            ViewMode::Icons => Some(Kind::Icons),
+            ViewMode::Gallery => None,
+        }
     }
 
     pub fn set_show_hidden(&self, show: bool) {

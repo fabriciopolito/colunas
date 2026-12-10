@@ -968,6 +968,9 @@ pub fn set_cell_dots(cell: &gtk::CellRenderer, info: Option<&gio::FileInfo>, sca
 /// Margem de cada lado das bolinhas.
 const DOTS_PAD: i32 = 2;
 
+/// Altura da fileira de bolinhas (a imagem de `dots`).
+pub const DOTS_HEIGHT: i32 = (DOT + 2.0) as i32;
+
 /// Largura que as bolinhas de um item ocupam, com as margens (0 sem etiquetas).
 pub fn dots_width(info: &gio::FileInfo) -> i32 {
     let n = of_info(info).len().min(MAX_DOTS);
@@ -983,8 +986,8 @@ pub fn dots_width(info: &gio::FileInfo) -> i32 {
 /// as linhas, ajustada com `set_dots_width` conforme os itens. Essas listas
 /// usam "altura fixa" (rápidas em pastas enormes) e por isso o GTK não mede
 /// de novo uma linha que mudou: com a largura medida numa pasta sem
-/// etiquetas, a bolinha nova sairia cortada. Na grade de Ícones o GTK mede
-/// cada item, então a largura fica livre.
+/// etiquetas, a bolinha nova sairia cortada. Na grade (Ícones e Galeria) o
+/// tamanho também é fixo, ajustado pela visão (ver `DOTS_HEIGHT`).
 pub fn dots_renderer(fixed: bool) -> gtk::CellRendererPixbuf {
     let cell = gtk::CellRendererPixbuf::new();
     cell.set_padding(DOTS_PAD, 0);

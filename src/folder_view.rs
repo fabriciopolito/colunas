@@ -20,6 +20,7 @@ use crate::item_view::{self, Selected};
 use crate::listing;
 use crate::render;
 use crate::thumbnails;
+use crate::zoom;
 use crate::util;
 
 // Colunas do modelo.
@@ -46,6 +47,11 @@ const TYPEAHEAD_TIMEOUT_US: i64 = 1_000_000;
 const ICON_THUMB_SIZE: i32 = 64;
 const ROW_ICON_SIZE: i32 = 16;
 const MAX_THUMBNAILS: usize = 2000;
+/// A partir daqui, mostrar a pasta (ou mudar o zoom nos Ícones) leva tempo
+/// perceptível (Ícones: ~0,4 s com 5.000 itens; 1,7 s com 20.000): antes,
+/// um aviso aparece na tela, para a área nunca ficar vazia sem explicação
+/// (parecendo que os arquivos sumiram). Abaixo disso o aviso só piscaria.
+const BUSY_NOTICE_ITEMS: usize = 5000;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mode {
@@ -121,6 +127,9 @@ pub struct FolderView {
     sort: Rc<SortState>,
     /// Bolinhas das etiquetas na Lista (largura fixa, igual em todas as linhas).
     list_dots: Option<gtk::CellRendererPixbuf>,
+    /// Bolinhas nos Ícones e na Galeria: tamanho fixo, igual em todos os
+    /// itens (altura zero se nenhum item da pasta tem etiqueta).
+    grid_dots: Option<gtk::CellRendererPixbuf>,
     text_renderer: gtk::CellRendererText,
     renaming_dir: Rc<Cell<bool>>,
     message: gtk::Label,
@@ -158,6 +167,16 @@ pub struct FolderView {
     pending_updates: RefCell<HashMap<String, RowUpdate>>,
     updates_scheduled: Cell<bool>,
     gallery: Option<Gallery>,
+    /// Ícone/miniatura de cada item (Lista, busca e Ícones; a Galeria não tem zoom).
+    image_renderer: Option<gtk::CellRendererPixbuf>,
+    /// Aviso de trabalho demorado, por cima da lista.
+    busy: gtk::Box,
+    busy_label: gtk::Label,
+    /// Conta os zooms adiados (pasta grande): só o último é aplicado.
+    zoom_job: Cell<u64>,
+    /// Zoom aplicado (px do ícone).
+    zoom_px: Cell<i32>,
+    zoom_requested: RefCell<Option<zoom::StepCallback>>,
     me: Weak<FolderView>,
 }
 
@@ -210,29 +229,38 @@ impl FolderView {
         scrolled.set_hexpand(true);
         scrolled.set_vexpand(true);
 
-        let text_renderer = gtk::CellRendererText::new();
+        // Ícones: nome em até 3 linhas, com tamanho fixo (o GTK não precisa
+        // medir o texto de cada item; pastas enormes abrem rápido).
+        let text_renderer = if mode == Mode::Icons {
+            render::lines_text_renderer()
+        } else {
+            gtk::CellRendererText::new()
+        };
         let mut headers = Vec::new();
-        let (tree, icons, name_column, list_dots) = match mode {
+        let mut grid_dots = None;
+        let (tree, icons, name_column, list_dots, image_renderer) = match mode {
             Mode::List | Mode::Search => {
                 scrolled.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
-                let (tree, name_column, dots, cols) = build_list(&store, &text_renderer, mode == Mode::Search);
+                let (tree, name_column, icon, dots, cols) = build_list(&store, &text_renderer, mode == Mode::Search);
                 headers = cols;
                 scrolled.add(&tree);
-                (Some(tree), None, Some(name_column), Some(dots))
+                (Some(tree), None, Some(name_column), Some(dots), Some(icon))
             }
             Mode::Icons => {
                 scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-                let icons = build_icons(&store, &text_renderer);
+                let (icons, pixbuf, dots) = build_icons(&text_renderer);
+                grid_dots = Some(dots);
                 scrolled.add(&icons);
-                (None, Some(icons), None, None)
+                (None, Some(icons), None, None, Some(pixbuf))
             }
             Mode::Gallery => {
                 // A tira rola na horizontal.
                 scrolled.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Never);
                 scrolled.set_vexpand(false);
-                let strip = build_strip(&store);
+                let (strip, dots) = build_strip();
+                grid_dots = Some(dots);
                 scrolled.add(&strip);
-                (None, Some(strip), None, None)
+                (None, Some(strip), None, None, None)
             }
         };
 
@@ -284,6 +312,19 @@ impl FolderView {
         widget.add_overlay(&message);
         widget.set_overlay_pass_through(&message, true);
 
+        // Aviso de trabalho demorado ("Exibindo 50.000 itens…"), no estilo de
+        // notificação do tema (com fundo: fica legível por cima dos itens).
+        let busy_label = gtk::Label::new(None);
+        let busy = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        busy.style_context().add_class("app-notification");
+        busy.add(&busy_label);
+        busy.set_valign(gtk::Align::Center);
+        busy.set_halign(gtk::Align::Center);
+        busy_label.show();
+        busy.set_no_show_all(true);
+        widget.add_overlay(&busy);
+        widget.set_overlay_pass_through(&busy, true);
+
         let view = Rc::new_cyclic(|me| Self {
             widget,
             mode,
@@ -294,6 +335,7 @@ impl FolderView {
             headers,
             sort,
             list_dots,
+            grid_dots,
             text_renderer,
             renaming_dir: Rc::new(Cell::new(false)),
             message,
@@ -321,9 +363,18 @@ impl FolderView {
             pending_updates: RefCell::new(HashMap::new()),
             updates_scheduled: Cell::new(false),
             gallery,
+            image_renderer,
+            busy,
+            busy_label,
+            zoom_job: Cell::new(0),
+            zoom_px: Cell::new(0),
+            zoom_requested: RefCell::new(None),
             me: me.clone(),
         });
+        view.set_model_attached(true);
+        view.set_dots_width(0);
         view.connect_signals();
+        view.setup_zoom();
         for (column, header) in &view.headers {
             let weak = view.me.clone();
             let header = *header;
@@ -334,8 +385,8 @@ impl FolderView {
             });
         }
         view.update_sort_indicators();
-        // Etiquetas mudadas pelo Colunas: atualiza a linha na hora e faz o
-        // GTK medir de novo (na grade de Ícones o item pode ficar mais alto).
+        // Etiquetas mudadas pelo Colunas: atualiza a linha na hora e ajusta o
+        // espaço das bolinhas (a primeira etiqueta da pasta cria a fileira).
         let weak = view.me.clone();
         crate::tags::connect_changed(move |file, tags| {
             let Some(this) = weak.upgrade() else { return false };
@@ -516,8 +567,33 @@ impl FolderView {
         if let Some(t) = &self.tree {
             t.set_model(model);
         }
-        if let Some(i) = &self.icons {
-            i.set_model(model);
+        self.set_grid_attached(attached);
+    }
+
+    /// Grade (Ícones e Galeria). O GTK procura cada item da grade pela
+    /// posição, e o TreeStore acha a posição N percorrendo a lista desde o
+    /// começo: em pastas grandes o custo crescia com o quadrado dos itens
+    /// (20 000 itens: 42 s). O TreeModelFilter (sem filtrar nada) guarda as
+    /// posições; itens, ordem e posições continuam os mesmos do TreeStore.
+    fn set_grid_attached(&self, attached: bool) {
+        let Some(grid) = &self.icons else { return };
+        if attached {
+            grid.set_model(Some(&grid_index(&self.store)));
+        } else {
+            // A grade solta o índice e ele é destruído (deixa de receber os
+            // avisos do TreeStore: inserir e remover linhas fica barato).
+            grid.set_model(None::<&gtk::TreeModel>);
+        }
+    }
+
+    /// Faz a grade medir os itens de novo (o GTK não percebe sozinho quando
+    /// muda o tamanho fixo de um desenhista). Só pela API pública: mudar o
+    /// espaçamento interno faz a grade esquecer os tamanhos medidos.
+    fn relayout_grid(&self) {
+        if let Some(grid) = &self.icons {
+            let padding = grid.item_padding();
+            grid.set_item_padding(padding + 1);
+            grid.set_item_padding(padding);
         }
     }
 
@@ -538,6 +614,9 @@ impl FolderView {
             }
         }
         *self.dir.borrow_mut() = Some(dir.clone());
+        // A grade removeria os itens um a um (custo quadrático em pastas
+        // grandes); desligada, não vê a remoção. É ligada de novo em `load`.
+        self.set_grid_attached(false);
         self.store.clear();
         self.set_dots_width(0);
         self.count.set(0);
@@ -618,16 +697,33 @@ impl FolderView {
             if !alive() {
                 return;
             }
+            let total = result.as_ref().map(|e| e.len()).unwrap_or(0);
+            if total >= BUSY_NOTICE_ITEMS {
+                let Some(this) = weak.upgrade() else { return };
+                this.show_busy(&trn!(
+                    "Exibindo {} item…",
+                    "Exibindo {} itens…",
+                    total,
+                    crate::i18n::format_number(total as u64)
+                ));
+                let shown: gtk::Widget = this.widget.clone().upcast();
+                drop(this);
+                wait_painted(&shown).await;
+                if !alive() {
+                    return; // outra leitura começou; ela tira o aviso
+                }
+            }
             let Some(this) = weak.upgrade() else { return };
+            // Desligada da tela, a lista não processa linha a linha a
+            // remoção e a inserção.
+            this.set_model_attached(false);
             this.store.clear();
             this.set_dots_width(0);
             match result {
                 Ok(entries) => {
                     let items: Vec<(gio::File, gio::FileInfo)> =
                         entries.into_iter().map(|i| (listing::child_file(&dir, &i), i)).collect();
-                    this.set_model_attached(false);
                     this.insert_rows(None, &items);
-                    this.set_model_attached(true);
                     if items.is_empty() {
                         this.show_message(tr!("Pasta vazia"));
                     } else {
@@ -636,6 +732,9 @@ impl FolderView {
                 }
                 Err(err) => this.show_message(&listing::error_message(&err)),
             }
+            this.set_model_attached(true);
+            // Some no mesmo quadro em que os itens aparecem.
+            this.hide_busy();
             this.count.set(this.store.iter_n_children(None) as usize);
             if this.mode == Mode::Gallery {
                 // Uma linha só: tantas colunas quanto itens.
@@ -672,15 +771,30 @@ impl FolderView {
     /// e por isso o GTK não mede de novo uma linha que mudou. Ao mudar a
     /// largura, pede para medir a coluna Nome de novo.
     fn set_dots_width(&self, width: i32) {
-        let (Some(dots), Some(column)) = (&self.list_dots, &self.name_column) else { return };
-        if crate::tags::set_dots_width(dots, width) {
-            column.queue_resize();
+        if let (Some(dots), Some(column)) = (&self.list_dots, &self.name_column) {
+            if crate::tags::set_dots_width(dots, width) {
+                column.queue_resize();
+            }
         }
+        // Grade: o tamanho fixo poupa medir cada item. Sem etiquetas na
+        // pasta, altura zero (como antes); com alguma, todos reservam a fileira.
+        if let Some(dots) = &self.grid_dots {
+            let size = (width, if width > 0 { crate::tags::DOTS_HEIGHT } else { 0 });
+            if dots.fixed_size() != size {
+                dots.set_fixed_size(size.0, size.1);
+                self.relayout_grid();
+            }
+        }
+    }
+
+    /// Bolinhas com tamanho fixo desta visão (Lista ou grade).
+    fn fixed_dots(&self) -> Option<&gtk::CellRendererPixbuf> {
+        self.list_dots.as_ref().or(self.grid_dots.as_ref())
     }
 
     /// Recalcula a largura das bolinhas pelo item com mais etiquetas.
     fn fit_dots(&self) {
-        if self.list_dots.is_none() {
+        if self.fixed_dots().is_none() {
             return;
         }
         let mut width = 0;
@@ -691,6 +805,15 @@ impl FolderView {
             false
         });
         self.set_dots_width(width);
+    }
+
+    fn show_busy(&self, text: &str) {
+        self.busy_label.set_text(text);
+        self.busy.show();
+    }
+
+    fn hide_busy(&self) {
+        self.busy.hide();
     }
 
     fn show_message(&self, text: &str) {
@@ -716,17 +839,23 @@ impl FolderView {
     }
 
     fn insert_rows_unsorted(&self, parent: Option<&gtk::TreeIter>, items: &[(gio::File, gio::FileInfo)]) {
-        // Cada linha entra logo depois da anterior. (Acrescentar "no fim" faz
-        // o GTK percorrer a lista inteira a cada linha.)
+        // O TreeStore acha a posição de uma linha contando os irmãos desde o
+        // começo, e o GTK pede essa posição a cada linha inserida. Nível
+        // vazio (abrir uma pasta): cada linha entra na posição 0, de trás
+        // para a frente, já com os valores (um aviso só por linha, posição
+        // achada na hora). A ordem final é a mesma.
         let n = self.store.iter_n_children(parent);
+        let at_front = n == 0;
         let mut last: Option<gtk::TreeIter> = if n > 0 { self.store.iter_nth_child(parent, n - 1) } else { None };
         let sizes = self.compute_sizes.get() && self.mode == Mode::List;
         // Itens novos com mais etiquetas alargam o espaço das bolinhas.
         let dots = items.iter().map(|(_, info)| crate::tags::dots_width(info)).max().unwrap_or(0);
-        if dots > self.list_dots.as_ref().map(|c| c.fixed_size().0).unwrap_or(0) {
+        if dots > self.fixed_dots().map(|c| c.fixed_size().0).unwrap_or(0) {
             self.set_dots_width(dots);
         }
-        for (file, info) in items {
+        let ordered: Box<dyn Iterator<Item = &(gio::File, gio::FileInfo)>> =
+            if at_front { Box::new(items.iter().rev()) } else { Box::new(items.iter()) };
+        for (file, info) in ordered {
             let is_dir = listing::is_dir(info);
             let icon = util::item_icon(info);
             let mtime_dt = info.modification_date_time();
@@ -751,14 +880,7 @@ impl FolderView {
                 .parent()
                 .map(|p| p.parse_name().to_string())
                 .unwrap_or_default();
-            let iter = match &last {
-                Some(prev) => self.store.insert_after(parent, Some(prev)),
-                None => self.store.append(parent),
-            };
-            last = Some(iter.clone());
-            self.store.set(
-                &iter,
-                &[
+            let values: &[(u32, &dyn ToValue)] = &[
                     (COL_NAME, &info.display_name().to_string()),
                     (COL_ICON, &icon),
                     (COL_IS_DIR, &is_dir),
@@ -773,8 +895,18 @@ impl FolderView {
                     (COL_SENSITIVE, &!(info.is_hidden() || info.is_backup())),
                     (COL_DUMMY, &false),
                     (COL_SORTKEY, &util::natural_key(info.display_name().as_str())),
-                ],
-            );
+                ];
+            let iter = if at_front {
+                self.store.insert_with_values(parent, Some(0), values)
+            } else {
+                let iter = match &last {
+                    Some(prev) => self.store.insert_after(parent, Some(prev)),
+                    None => self.store.append(parent),
+                };
+                last = Some(iter);
+                self.store.set(&iter, values);
+                iter
+            };
             if is_dir && self.mode == Mode::List {
                 self.insert_dummy(&iter, file);
             }
@@ -1253,6 +1385,7 @@ impl FolderView {
         let mut thumbs = Vec::new();
         let mut folders = Vec::new();
         let sizes = self.compute_sizes.get() && self.mode == Mode::List;
+        let max_thumbs = zoom::max_thumbnails(MAX_THUMBNAILS, self.thumb_px());
         self.for_each_child(parent, |iter| {
             let is_dir: bool = get_value(&self.store, iter, COL_IS_DIR);
             if is_dir {
@@ -1261,43 +1394,15 @@ impl FolderView {
                 }
                 return;
             }
-            if thumbs.len() >= MAX_THUMBNAILS {
+            if thumbs.len() >= max_thumbs {
                 return;
             }
             let info: gio::FileInfo = get_value(&self.store, iter, COL_INFO);
-            let ct = util::content_type(&info).unwrap_or_default();
-            if ct.starts_with("image/") || ct.starts_with("video/") || ct == "application/pdf" {
+            if wants_thumbnail(&info) {
                 thumbs.push((get_value::<gio::File>(&self.store, iter, COL_FILE), info));
             }
         });
-
-        if !thumbs.is_empty() {
-            let weak = self.me.clone();
-            glib::MainContext::default().spawn_local(async move {
-                for (file, info) in thumbs {
-                    let Some(this) = weak.upgrade() else { return };
-                    if this.generation.get() != generation {
-                        return;
-                    }
-                    let size = match this.mode {
-                        Mode::Icons | Mode::Gallery => ICON_THUMB_SIZE,
-                        _ => ROW_ICON_SIZE,
-                    };
-                    let max = size * this.view_widget().scale_factor();
-                    drop(this);
-                    let uri = file.uri().to_string();
-                    let Some(pixbuf) = thumbnails::preview_pixbuf(file, info, max).await else {
-                        continue;
-                    };
-                    let Some(this) = weak.upgrade() else { return };
-                    if this.generation.get() != generation {
-                        return;
-                    }
-                    this.pending_updates.borrow_mut().entry(uri).or_default().thumb = Some(pixbuf);
-                    this.schedule_updates(generation);
-                }
-            });
-        }
+        self.load_thumbnails(generation, thumbs);
 
         if !folders.is_empty() {
             let weak = self.me.clone();
@@ -1329,6 +1434,214 @@ impl FolderView {
                 }
             });
         }
+    }
+
+    /// Lê as miniaturas, uma por vez, no tamanho do zoom atual. Para se a
+    /// pasta for lida de novo ou se o zoom mudar (outra leitura começa).
+    fn load_thumbnails(&self, generation: u64, thumbs: Vec<(gio::File, gio::FileInfo)>) {
+        if thumbs.is_empty() {
+            return;
+        }
+        let weak = self.me.clone();
+        let size = self.thumb_px();
+        glib::MainContext::default().spawn_local(async move {
+            for (file, info) in thumbs {
+                let Some(this) = weak.upgrade() else { return };
+                if this.generation.get() != generation || this.thumb_px() != size {
+                    return;
+                }
+                let max = size * this.view_widget().scale_factor();
+                drop(this);
+                let uri = file.uri().to_string();
+                let Some(pixbuf) = thumbnails::preview_pixbuf(file, info, max).await else {
+                    continue;
+                };
+                let Some(this) = weak.upgrade() else { return };
+                if this.generation.get() != generation || this.thumb_px() != size {
+                    return;
+                }
+                this.pending_updates.borrow_mut().entry(uri).or_default().thumb = Some(pixbuf);
+                this.schedule_updates(generation);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Zoom
+    // ------------------------------------------------------------------
+
+    fn zoom_kind(&self) -> Option<zoom::Kind> {
+        match self.mode {
+            Mode::List | Mode::Search => Some(zoom::Kind::List),
+            Mode::Icons => Some(zoom::Kind::Icons),
+            Mode::Gallery => None,
+        }
+    }
+
+    /// Lado (px) das miniaturas nesta visão.
+    fn thumb_px(&self) -> i32 {
+        match self.mode {
+            Mode::Gallery => ICON_THUMB_SIZE,
+            Mode::Icons => zoom::icon_cell(self.zoom_px.get()),
+            Mode::List | Mode::Search => self.zoom_px.get(),
+        }
+    }
+
+    /// Ctrl+roda nesta visão (a janela decide se pode e pede o zoom).
+    pub fn connect_zoom_requested<F: Fn(zoom::Step) + 'static>(&self, f: F) {
+        *self.zoom_requested.borrow_mut() = Some(Rc::new(f));
+    }
+
+    fn setup_zoom(&self) {
+        let Some(kind) = self.zoom_kind() else { return };
+        self.set_zoom_sizes(zoom::level(kind));
+        let weak = self.me.clone();
+        zoom::connect_changed(move |changed| {
+            let Some(this) = weak.upgrade() else { return false };
+            if Some(changed) == this.zoom_kind() {
+                this.apply_zoom();
+            }
+            true
+        });
+        if let (Mode::Icons, Some(icons)) = (self.mode, &self.icons) {
+            // Fonte do sistema trocada: a altura das 3 linhas muda.
+            let weak = self.me.clone();
+            icons.connect_style_updated(move |_| {
+                if let Some(this) = weak.upgrade() {
+                    this.set_zoom_sizes(this.zoom_px.get());
+                }
+            });
+            // Nome cortado com "…": passar o mouse mostra o nome inteiro.
+            icons.set_has_tooltip(true);
+            let text = self.text_renderer.clone();
+            icons.connect_query_tooltip(move |icons, x, y, keyboard, tooltip| {
+                let (mut x, mut y) = (x, y);
+                let Some((model, path, iter)) = icons.tooltip_context(&mut x, &mut y, keyboard) else {
+                    return false;
+                };
+                let name: String = get_value(&model, &iter, COL_NAME);
+                let (width, _) = text.fixed_size();
+                let (xpad, _) = text.padding();
+                if !render::name_layout(icons.upcast_ref(), &name, width - 2 * xpad).is_ellipsized() {
+                    return false;
+                }
+                tooltip.set_text(Some(&name));
+                icons.set_tooltip_item(tooltip, &path);
+                true
+            });
+        }
+        // Ctrl+roda dá zoom; a roda sozinha continua rolando.
+        self.scrolled.add_events(gdk::EventMask::SCROLL_MASK | gdk::EventMask::SMOOTH_SCROLL_MASK);
+        let weak = self.me.clone();
+        self.scrolled.connect_scroll_event(move |_, event| {
+            let Some(step) = zoom::wheel_step(event) else {
+                return glib::Propagation::Proceed;
+            };
+            if let (Some(step), Some(this)) = (step, weak.upgrade()) {
+                let cb = this.zoom_requested.borrow().clone();
+                if let Some(cb) = cb {
+                    cb(step);
+                }
+            }
+            glib::Propagation::Stop
+        });
+    }
+
+    /// Tamanho do ícone, da célula e (nos Ícones) da largura dos itens.
+    fn set_zoom_sizes(&self, px: i32) {
+        self.zoom_px.set(px);
+        let Some(cell) = &self.image_renderer else { return };
+        cell.set_property("stock-size", zoom::stock_size(px));
+        if self.mode == Mode::Icons {
+            let side = zoom::icon_cell(px);
+            cell.set_fixed_size(side, side);
+            let width = zoom::icon_item_width(px);
+            if let Some(icons) = &self.icons {
+                let (_, ypad) = self.text_renderer.padding();
+                let height = render::name_height(icons.upcast_ref()) + 2 * ypad;
+                self.text_renderer.set_fixed_size(width, height);
+                icons.set_item_width(width);
+            }
+            self.relayout_grid();
+        } else {
+            cell.set_fixed_size(px + 8, px + 6);
+        }
+    }
+
+    /// Nível mudou: redesenha no tamanho novo, sem ler a pasta de novo.
+    /// Seleção e cursor ficam; o item do topo continua no topo.
+    fn apply_zoom(&self) {
+        let job = self.zoom_job.get() + 1;
+        self.zoom_job.set(job);
+        // Ícones com muitos itens: a grade mede todos de novo (~1 s com
+        // 20.000). Primeiro o aviso aparece na tela, depois o zoom é aplicado.
+        // (Na Lista o zoom é imediato em qualquer tamanho.)
+        let n = self.count.get();
+        let changes = self.zoom_kind().is_some_and(|k| zoom::level(k) != self.zoom_px.get());
+        if changes && self.mode == Mode::Icons && n >= BUSY_NOTICE_ITEMS && self.widget.is_mapped() {
+            self.show_busy(&trn!(
+                "Ajustando {} item ao novo tamanho…",
+                "Ajustando {} itens ao novo tamanho…",
+                n,
+                crate::i18n::format_number(n as u64)
+            ));
+            let weak = self.me.clone();
+            let shown: gtk::Widget = self.widget.clone().upcast();
+            glib::MainContext::default().spawn_local(async move {
+                wait_painted(&shown).await;
+                let Some(this) = weak.upgrade() else { return };
+                if this.zoom_job.get() == job {
+                    this.apply_zoom_now();
+                    this.hide_busy();
+                }
+            });
+            return;
+        }
+        self.apply_zoom_now();
+    }
+
+    fn apply_zoom_now(&self) {
+        let Some(kind) = self.zoom_kind() else { return };
+        let px = zoom::level(kind);
+        if px == self.zoom_px.get() {
+            return;
+        }
+        let top = match (&self.tree, &self.icons) {
+            (Some(t), _) => t.visible_range().map(|(start, _)| start),
+            (_, Some(i)) => i.visible_range().map(|(start, _)| start),
+            _ => None,
+        };
+        self.set_zoom_sizes(px);
+        if let Some(tree) = &self.tree {
+            // A Lista usa "altura fixa" (rápida em pastas enormes): o GTK só
+            // mede de novo a altura das linhas quando o estilo muda.
+            tree.emit_by_name::<()>("style-updated", &[]);
+            if let Some(path) = &top {
+                tree.scroll_to_cell(Some(path), None::<&gtk::TreeViewColumn>, true, 0.0, 0.0);
+            }
+        }
+        if let (Some(icons), Some(path)) = (&self.icons, &top) {
+            icons.scroll_to_path(path, true, 0.0, 0.0);
+        }
+        self.reload_thumbnails();
+    }
+
+    /// Miniaturas no tamanho novo, lidas de novo do cache (não regeradas).
+    /// Até chegarem, as atuais continuam na tela (reduzidas se não couberem).
+    fn reload_thumbnails(&self) {
+        let max = zoom::max_thumbnails(MAX_THUMBNAILS, self.thumb_px());
+        let mut thumbs = Vec::new();
+        self.store.foreach(|model, _, iter| {
+            if get_value::<bool>(model, iter, COL_DUMMY) || get_value::<bool>(model, iter, COL_IS_DIR) {
+                return false;
+            }
+            let info: gio::FileInfo = get_value(model, iter, COL_INFO);
+            if wants_thumbnail(&info) {
+                thumbs.push((get_value::<gio::File>(model, iter, COL_FILE), info));
+            }
+            thumbs.len() >= max
+        });
+        self.load_thumbnails(self.generation.get(), thumbs);
     }
 
     /// Junta as atualizações prontas e aplica todas numa passada pela lista.
@@ -1930,7 +2243,13 @@ fn build_list(
     store: &gtk::TreeStore,
     text: &gtk::CellRendererText,
     with_location: bool,
-) -> (gtk::TreeView, gtk::TreeViewColumn, gtk::CellRendererPixbuf, Vec<(gtk::TreeViewColumn, Header)>) {
+) -> (
+    gtk::TreeView,
+    gtk::TreeViewColumn,
+    gtk::CellRendererPixbuf,
+    gtk::CellRendererPixbuf,
+    Vec<(gtk::TreeViewColumn, Header)>,
+) {
     let tree = gtk::TreeView::with_model(store);
     tree.set_headers_visible(true);
     tree.set_headers_clickable(true);
@@ -2005,11 +2324,11 @@ fn build_list(
     // Logo depois do Nome: em Downloads é a informação mais útil.
     tree.insert_column(&origin, 1);
     headers.push((origin, Header::Origin));
-    (tree, name, dots, headers)
+    (tree, name, icon, dots, headers)
 }
 
-fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::IconView {
-    let icons = gtk::IconView::with_model(store);
+fn build_icons(text: &gtk::CellRendererText) -> (gtk::IconView, gtk::CellRendererPixbuf, gtk::CellRendererPixbuf) {
+    let icons = gtk::IconView::new();
     icons.set_selection_mode(gtk::SelectionMode::Multiple);
     icons.set_item_orientation(gtk::Orientation::Vertical);
     icons.set_item_width(96);
@@ -2026,9 +2345,7 @@ fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::Ico
     CellLayoutExt::pack_start(&icons, &pixbuf, false);
     CellLayoutExt::set_cell_data_func(&icons, &pixbuf, Some(Box::new(image_data_func)));
 
-    text.set_property("wrap-mode", pango::WrapMode::WordChar);
-    text.set_property("wrap-width", 96);
-    text.set_property("alignment", pango::Alignment::Center);
+    // Quebra, "…" e centralização ficam no desenhista (render::name_layout).
     text.set_xalign(0.5);
     text.set_yalign(0.0);
     CellLayoutExt::pack_start(&icons, text, false);
@@ -2039,7 +2356,7 @@ fn build_icons(store: &gtk::TreeStore, text: &gtk::CellRendererText) -> gtk::Ico
     dots.set_xalign(0.5);
     CellLayoutExt::pack_start(&icons, &dots, false);
     CellLayoutExt::set_cell_data_func(&icons, &dots, Some(Box::new(dots_data_func)));
-    icons
+    (icons, pixbuf, dots)
 }
 
 /// Escala da tela (HiDPI) de uma lista ou grade.
@@ -2073,6 +2390,67 @@ fn image_data_func(layout: &gtk::CellLayout, cell: &gtk::CellRenderer, model: &g
     cell.set_property("sensitive", get_value::<bool>(model, iter, COL_SENSITIVE));
 }
 
+/// Índice de posições (TreeModelFilter sem filtro) por cima do TreeStore.
+/// Criado direto pelo GTK: o `TreeModelFilter::new` do gtk-rs 0.18 guarda
+/// uma referência a mais (`from_glib_none` numa função que já devolve a
+/// referência), e o índice nunca seria destruído: continuaria recebendo
+/// cada linha inserida no TreeStore (custo quadrático, acumulando a cada
+/// pasta aberta).
+fn grid_index(store: &gtk::TreeStore) -> gtk::TreeModel {
+    use glib::translate::{FromGlibPtrFull, ToGlibPtr};
+    // SAFETY: `gtk_tree_model_filter_new` devolve uma referência nova (transfer
+    // full), assumida aqui uma única vez; `store` é um GtkTreeModel válido.
+    unsafe {
+        gtk::TreeModel::from_glib_full(gtk::ffi::gtk_tree_model_filter_new(
+            store.upcast_ref::<gtk::TreeModel>().to_glib_none().0,
+            std::ptr::null_mut(),
+        ))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn indice_da_grade_nao_vaza() {
+    if gtk::init().is_err() {
+        return; // sem tela (DISPLAY): não há como criar objetos do GTK
+    }
+    let store = gtk::TreeStore::new(&[glib::Type::STRING]);
+    let index = grid_index(&store);
+    assert_eq!(index.ref_count(), 1, "só a nossa referência");
+    let weak = index.downgrade();
+    drop(index);
+    assert!(weak.upgrade().is_none(), "destruído ao soltar");
+}
+
+/// Espera o widget ser desenhado na tela (até 200 ms), para um aviso
+/// aparecer antes de um trabalho que segura a janela. Fora da tela (aba
+/// escondida), não espera.
+async fn wait_painted(widget: &gtk::Widget) {
+    if !widget.is_mapped() {
+        return;
+    }
+    let Some(clock) = widget.frame_clock() else { return };
+    let painted = Rc::new(Cell::new(false));
+    let flag = painted.clone();
+    let id = clock.connect_after_paint(move |_| flag.set(true));
+    widget.queue_draw();
+    for _ in 0..20 {
+        if painted.get() {
+            break;
+        }
+        glib::timeout_future(std::time::Duration::from_millis(10)).await;
+    }
+    clock.disconnect(id);
+    // Um respiro para o quadro chegar à tela.
+    glib::timeout_future(std::time::Duration::from_millis(10)).await;
+}
+
+/// Fotos, vídeos e PDFs ganham miniatura.
+fn wants_thumbnail(info: &gio::FileInfo) -> bool {
+    let ct = util::content_type(info).unwrap_or_default();
+    ct.starts_with("image/") || ct.starts_with("video/") || ct == "application/pdf"
+}
+
 /// Tamanho já calculado há pouco (evita recalcular a cada atualização).
 fn cached_size(file: &gio::File) -> Option<u64> {
     SIZE_CACHE.with(|c| {
@@ -2084,8 +2462,8 @@ fn cached_size(file: &gio::File) -> Option<u64> {
 }
 
 /// Tira de miniaturas da Galeria (sem nomes, numa linha só).
-fn build_strip(store: &gtk::TreeStore) -> gtk::IconView {
-    let strip = gtk::IconView::with_model(store);
+fn build_strip() -> (gtk::IconView, gtk::CellRendererPixbuf) {
+    let strip = gtk::IconView::new();
     strip.set_selection_mode(gtk::SelectionMode::Multiple);
     strip.set_item_orientation(gtk::Orientation::Vertical);
     strip.set_item_width(ICON_THUMB_SIZE + 8);
@@ -2104,5 +2482,119 @@ fn build_strip(store: &gtk::TreeStore) -> gtk::IconView {
     dots.set_xalign(0.5);
     CellLayoutExt::pack_start(&strip, &dots, false);
     CellLayoutExt::set_cell_data_func(&strip, &dots, Some(Box::new(dots_data_func)));
-    strip
+    (strip, dots)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    /// Roda o laço do GTK até ficar 45 ms sem nada pendente.
+    fn settle() {
+        let mut quiet = 0;
+        while quiet < 15 {
+            if gtk::events_pending() {
+                gtk::main_iteration_do(false);
+                quiet = 0;
+            } else {
+                quiet += 1;
+                std::thread::sleep(Duration::from_millis(3));
+            }
+        }
+    }
+
+    /// Medição (precisa de tela): abrir uma pasta existente, como o usuário.
+    /// `PASTA=/tmp/z20000 MODO=icones|lista|galeria cargo test --release abrir_pasta_grande -- --ignored --nocapture`
+    #[test]
+    #[ignore = "medição; precisa de display"]
+    fn abrir_pasta_grande() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let dir = std::path::PathBuf::from(std::env::var("PASTA").expect("PASTA=/caminho"));
+        let n = std::fs::read_dir(&dir).unwrap().count();
+        let mode = match std::env::var("MODO").as_deref() {
+            Ok("lista") => Mode::List,
+            Ok("galeria") => Mode::Gallery,
+            _ => Mode::Icons,
+        };
+        let view = FolderView::new(mode);
+        let win = gtk::OffscreenWindow::new();
+        win.set_size_request(1000, 700);
+        win.add(&view.widget);
+        win.show_all();
+        settle();
+        let start = Instant::now();
+        view.set_location(&gio::File::for_path(&dir), None);
+        while view.count.get() < n && start.elapsed() < Duration::from_secs(300) {
+            gtk::main_iteration_do(false);
+        }
+        win.queue_draw();
+        settle();
+        println!("ATUAL {:?} {n} itens: abrir {:?}", mode, start.elapsed().saturating_sub(Duration::from_millis(45)));
+        unsafe { win.destroy() };
+    }
+
+    /// Medição (precisa de tela): a grade de Ícones de verdade, numa janela
+    /// fora da tela, com uma pasta de nomes longos. Não grava preferências.
+    /// `COLUNAS_ITENS=50000 cargo test --release icones_pasta_grande -- --ignored --nocapture`
+    #[test]
+    #[ignore = "medição; precisa de display"]
+    fn icones_pasta_grande() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let n: usize = std::env::var("COLUNAS_ITENS").ok().and_then(|v| v.parse().ok()).unwrap_or(6000);
+        let dir = std::env::temp_dir().join(format!("colunas-icones-{}-{n}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for i in 0..n {
+            let name = format!("relatório financeiro trimestral versão final revisada {i}.txt");
+            std::fs::write(dir.join(name), b"").unwrap();
+        }
+
+        let view = FolderView::new(Mode::Icons);
+        let win = gtk::OffscreenWindow::new();
+        win.set_size_request(1000, 700);
+        win.add(&view.widget);
+        win.show_all();
+        settle();
+
+        // O aviso "Exibindo N itens…" tem de aparecer na tela (pastas grandes).
+        let notice_painted = Rc::new(Cell::new(false));
+        {
+            let (flag, busy) = (notice_painted.clone(), view.busy.clone());
+            view.busy.connect_draw(move |_, _| {
+                if busy.is_visible() {
+                    flag.set(true);
+                }
+                glib::Propagation::Proceed
+            });
+        }
+        let start = Instant::now();
+        view.set_location(&gio::File::for_path(&dir), None);
+        while view.count.get() < n && start.elapsed() < Duration::from_secs(120) {
+            gtk::main_iteration_do(false);
+        }
+        win.queue_draw();
+        settle();
+        let open = start.elapsed().saturating_sub(Duration::from_millis(45));
+
+        let mut steps = Vec::new();
+        for px in [128, 48] {
+            let t = Instant::now();
+            view.set_zoom_sizes(px);
+            win.queue_draw();
+            settle();
+            steps.push((px, t.elapsed().saturating_sub(Duration::from_millis(45))));
+        }
+        println!("Ícones, {n} itens: abrir {open:?}; passos de zoom {steps:?}");
+        assert_eq!(view.count.get(), n, "todos os itens na grade");
+        if n >= BUSY_NOTICE_ITEMS {
+            assert!(notice_painted.get(), "o aviso foi desenhado antes de inserir os itens");
+        }
+        assert!(!view.busy.is_visible(), "o aviso some quando os itens aparecem");
+        // Todos os nomes com a mesma altura (3 linhas), em qualquer nível.
+        let (_, h) = view.text_renderer.fixed_size();
+        assert!(h > 0);
+
+        unsafe { win.destroy() };
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
