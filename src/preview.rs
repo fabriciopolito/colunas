@@ -399,14 +399,14 @@ const CACHED_LANGUAGES: usize = 6;
 
 /// Caixa de texto com as cores de sintaxe certas para o arquivo. A
 /// linguagem vem do nome e do tipo (PHP, shell, Python, Rust, HTML,
-/// JSON...). Texto comum fica sem cores e sem números de linha.
+/// JSON...). Texto comum fica sem cores, mas com números de linha.
 fn highlighted_buffer(view: &sourceview4::View, name: &str, content_type: &str) -> sourceview4::Buffer {
     use sourceview4::prelude::*;
     let language = sourceview4::LanguageManager::default()
         .and_then(|m| m.guess_language(Some(name), Some(content_type)))
         .filter(|l| l.id().map(|id| id != "plain").unwrap_or(true));
     let is_code = language.is_some();
-    view.set_show_line_numbers(is_code);
+    view.set_show_line_numbers(true);
     let key = language.as_ref().and_then(|l| l.id()).map(|id| id.to_string()).unwrap_or_default();
 
     let cached = BUFFERS.with(|b| {
