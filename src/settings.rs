@@ -182,6 +182,70 @@ pub fn save_zoom(kind: crate::zoom::Kind, px: i32) {
     write(&file);
 }
 
+// ----------------------------------------------------------------------
+// Pasta ao iniciar (Editar, Ao iniciar, abrir)
+// ----------------------------------------------------------------------
+
+/// O que o Colunas abre ao iniciar.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Startup {
+    /// Reabre as janelas e abas da última vez (o padrão).
+    Session,
+    /// Pasta pessoal.
+    Home,
+    /// Uma pasta escolhida pelo usuário.
+    Folder,
+}
+
+impl Startup {
+    pub fn id(self) -> &'static str {
+        match self {
+            Startup::Session => "sessao",
+            Startup::Home => "pessoal",
+            Startup::Folder => "pasta",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        match id {
+            "sessao" => Some(Startup::Session),
+            "pessoal" => Some(Startup::Home),
+            "pasta" => Some(Startup::Folder),
+            _ => None,
+        }
+    }
+}
+
+/// Lê a escolha de `file`: o modo e o endereço (URI) da pasta escolhida,
+/// guardado mesmo com outro modo, para o seletor reabrir nela.
+fn startup_from(file: &glib::KeyFile) -> (Startup, Option<String>) {
+    let mode = file
+        .string("inicio", "abrir")
+        .ok()
+        .and_then(|id| Startup::from_id(&id))
+        .unwrap_or(Startup::Session);
+    let folder = file
+        .string("inicio", "pasta")
+        .ok()
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty());
+    (mode, folder)
+}
+
+pub fn load_startup() -> (Startup, Option<String>) {
+    startup_from(&open_existing())
+}
+
+/// Grava o modo; `folder` só troca a pasta guardada quando vem preenchido.
+pub fn save_startup(mode: Startup, folder: Option<&str>) {
+    let file = open_existing();
+    file.set_string("inicio", "abrir", mode.id());
+    if let Some(uri) = folder {
+        file.set_string("inicio", "pasta", uri);
+    }
+    write(&file);
+}
+
 /// Limite de velocidade das operações de arquivo (bytes por segundo; 0 = sem limite).
 pub fn load_speed_limit() -> u64 {
     open_existing()
@@ -441,6 +505,23 @@ mod tests {
         let file = glib::KeyFile::new();
         file.load_from_data(text, glib::KeyFileFlags::NONE).unwrap();
         file
+    }
+
+    #[test]
+    fn pasta_ao_iniciar() {
+        // Sem nada gravado (ou valor estranho): reabre a sessão, como antes.
+        assert_eq!(startup_from(&keyfile("")), (Startup::Session, None));
+        assert_eq!(startup_from(&keyfile("[inicio]\nabrir=xyz\n")).0, Startup::Session);
+        assert_eq!(startup_from(&keyfile("[inicio]\nabrir=pessoal\n")), (Startup::Home, None));
+        assert_eq!(
+            startup_from(&keyfile("[inicio]\nabrir=pasta\npasta=file:///tmp\n")),
+            (Startup::Folder, Some("file:///tmp".to_string()))
+        );
+        // Pasta vazia conta como nenhuma.
+        assert_eq!(startup_from(&keyfile("[inicio]\nabrir=pasta\npasta=\n")), (Startup::Folder, None));
+        for mode in [Startup::Session, Startup::Home, Startup::Folder] {
+            assert_eq!(Startup::from_id(mode.id()), Some(mode));
+        }
     }
 
     #[test]

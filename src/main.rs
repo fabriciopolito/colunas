@@ -86,15 +86,19 @@ fn main() -> glib::ExitCode {
         i18n::connect_changed(move || window::rebuild_all(&app));
     });
 
-    // Abrir pelo menu: uma janela na pasta pessoal.
-    // Na primeira vez reabre as janelas e abas da última sessão; depois
+    // Abrir pelo menu, conforme Editar → Ao iniciar, abrir. Com "Última
+    // sessão", na primeira vez reabre as janelas e abas da última vez; depois
     // (ex.: clicar de novo no menu), abre uma janela nova na pasta pessoal.
+    // Com "Pasta pessoal" ou "Outra pasta", toda janela nova abre nela.
     let first = std::cell::Cell::new(true);
     app.connect_activate(move |app| {
-        if first.replace(false) && window::restore_session(app) {
+        if first.replace(false)
+            && settings::load_startup().0 == settings::Startup::Session
+            && window::restore_session(app)
+        {
             return;
         }
-        window::build(app, None).present();
+        window::build(app, Some(window::startup_folder())).present();
     });
 
     // Abrir com uma pasta: `colunas ~/Documentos`

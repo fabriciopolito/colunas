@@ -117,6 +117,56 @@ thread_local! {
     /// Janelas abertas (para salvar a sessão ao fechar).
     static WINDOWS: RefCell<Vec<Weak<ColunasWindow>>> = const { RefCell::new(Vec::new()) };
     static SESSION_SAVE_PENDING: Cell<bool> = const { Cell::new(false) };
+    /// Seção de cada janela, em Editar → Ao iniciar, abrir, que mostra a
+    /// pasta escolhida (refeita quando a escolha muda).
+    static STARTUP_INFO: RefCell<Vec<glib::WeakRef<gio::Menu>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Pasta das janelas abertas pelo ícone do programa: a escolhida em
+/// "Ao iniciar, abrir", se ainda for uma pasta local que existe; senão,
+/// a pasta pessoal.
+pub fn startup_folder() -> gio::File {
+    let (mode, folder) = settings::load_startup();
+    if mode == settings::Startup::Folder {
+        if let Some(file) = folder.map(|uri| gio::File::for_uri(&uri)) {
+            let kind = file.query_file_type(gio::FileQueryInfoFlags::NONE, gio::Cancellable::NONE);
+            if file.is_native() && kind == gio::FileType::Directory {
+                return file;
+            }
+        }
+    }
+    gio::File::for_path(glib::home_dir())
+}
+
+/// Mostra a pasta escolhida abaixo das opções (só no modo "Outra pasta");
+/// clicar nela abre a pasta.
+fn fill_startup_info(info: &gio::Menu) {
+    info.remove_all();
+    let (mode, folder) = settings::load_startup();
+    let Some(uri) = folder.filter(|_| mode == settings::Startup::Folder) else { return };
+    // "_" no rótulo do menu vira atalho de teclado: dobrado, aparece como está.
+    let label = gio::File::for_uri(&uri).parse_name().replace('_', "__");
+    let item = gio::MenuItem::new(Some(&label), None);
+    item.set_action_and_target_value(Some("win.go-to-uri"), Some(&uri.to_variant()));
+    info.append_item(&item);
+}
+
+/// Grava a escolha e atualiza o menu de todas as janelas.
+fn set_startup(mode: settings::Startup, folder: Option<&str>) {
+    settings::save_startup(mode, folder);
+    WINDOWS.with(|list| {
+        for w in list.borrow().iter().filter_map(|w| w.upgrade()) {
+            if let Some(action) = w.window.lookup_action("startup").and_downcast::<gio::SimpleAction>() {
+                action.set_state(&mode.id().to_variant());
+            }
+        }
+    });
+    STARTUP_INFO.with(|list| {
+        list.borrow_mut().retain(|m| m.upgrade().is_some());
+        for menu in list.borrow().iter().filter_map(|m| m.upgrade()) {
+            fill_startup_info(&menu);
+        }
+    });
 }
 
 /// Salva a sessão um segundo depois da última mudança (assim ela sobrevive
@@ -592,6 +642,22 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     }
     let section = gio::Menu::new();
     section.append_submenu(Some(tr!("Idioma")), &language_menu);
+    // O que abrir ao iniciar o programa.
+    let startup_menu = gio::Menu::new();
+    let choices = gio::Menu::new();
+    for (label, mode) in [
+        (tr!("Última sessão"), settings::Startup::Session),
+        (tr!("Pasta pessoal"), settings::Startup::Home),
+        (tr!("Outra pasta…"), settings::Startup::Folder),
+    ] {
+        choices.append(Some(label), Some(&format!("win.startup::{}", mode.id())));
+    }
+    startup_menu.append_section(None, &choices);
+    let info = gio::Menu::new();
+    fill_startup_info(&info);
+    STARTUP_INFO.with(|list| list.borrow_mut().push(info.downgrade()));
+    startup_menu.append_section(None, &info);
+    section.append_submenu(Some(tr!("Ao iniciar, abrir")), &startup_menu);
     edit_menu.append_section(None, &section);
     bar.append_submenu(Some(tr!("_Editar")), &edit_menu);
 
@@ -1654,6 +1720,42 @@ impl ColunasWindow {
             glib::idle_add_local_once(move || crate::i18n::set_language(lang));
         });
         self.window.add_action(&language);
+
+        // Ao iniciar, abrir: última sessão, pasta pessoal ou uma pasta
+        // escolhida (sempre pelo seletor, mesmo já marcada, para trocar).
+        let startup = gio::SimpleAction::new_stateful(
+            "startup",
+            Some(glib::VariantTy::STRING),
+            &settings::load_startup().0.id().to_variant(),
+        );
+        let parent = self.window.clone();
+        startup.connect_activate(move |_, param| {
+            let Some(mode) = param.and_then(|p| p.str()).and_then(settings::Startup::from_id) else { return };
+            if mode != settings::Startup::Folder {
+                set_startup(mode, None);
+                return;
+            }
+            let chooser = gtk::FileChooserDialog::with_buttons(
+                Some(&tr!("Pasta ao iniciar")),
+                Some(&parent),
+                gtk::FileChooserAction::SelectFolder,
+                &[(tr!("Cancelar"), gtk::ResponseType::Cancel), (tr!("Escolher"), gtk::ResponseType::Accept)],
+            );
+            chooser.set_local_only(true);
+            let _ = chooser.set_current_folder_file(&startup_folder());
+            chooser.connect_response(|c, response| {
+                let chosen = c.file();
+                c.close();
+                if response != gtk::ResponseType::Accept {
+                    return;
+                }
+                // Só pasta local: é o que dá para conferir ao iniciar.
+                let Some(file) = chosen.filter(|f| f.is_native()) else { return };
+                set_startup(settings::Startup::Folder, Some(&file.uri()));
+            });
+            chooser.show();
+        });
+        self.window.add_action(&startup);
 
         // Comparar pastas: duas selecionadas → compara; uma (ou nenhuma,
         // usando a pasta aberta) → pergunta com qual comparar.

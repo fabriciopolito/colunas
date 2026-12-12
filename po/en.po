@@ -4262,3 +4262,19 @@ msgstr "SVG support (librsvg) is not installed."
 #: src/svg_preview.rs
 msgid "SVG grande demais para mostrar como imagem."
 msgstr "SVG too large to show as an image."
+
+#: src/window.rs
+msgid "Ao iniciar, abrir"
+msgstr "On startup, open"
+
+#: src/window.rs
+msgid "Última sessão"
+msgstr "Last session"
+
+#: src/window.rs
+msgid "Outra pasta…"
+msgstr "Other folder…"
+
+#: src/window.rs
+msgid "Pasta ao iniciar"
+msgstr "Startup folder"
