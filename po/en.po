@@ -3758,6 +3758,10 @@ msgid "Este local não aceita esta operação."
 msgstr "This location does not support this operation."
 
 #: src/location.rs
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente (Shift+Delete)."
+msgstr "This location has no Trash. To remove items, use Delete Permanently (Shift+Delete)."
+
+#: src/location.rs
 msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
 msgstr "Colunas does not know this kind of location and, for safety, does not change anything in it."
 

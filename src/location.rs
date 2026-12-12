@@ -168,7 +168,9 @@ pub fn item_allows(class: Class, op: Op) -> bool {
     match class {
         Class::Local => op != Restore,
         Class::Protected => read_only || matches!(op, Shelf | OpenTerminal | NewInside | Link | Permissions),
-        Class::Remote => !matches!(op, Restore | Tags | Hide),
+        // Servidores e aparelhos (sftp, smb, ftp...) não têm Lixeira: só
+        // "Excluir permanentemente".
+        Class::Remote => !matches!(op, Restore | Tags | Hide | Trash),
         Class::TrashItem => read_only || matches!(op, Delete | Restore),
         Class::TrashInner => read_only,
         Class::Recent => read_only || op == Shelf,
@@ -312,6 +314,17 @@ pub fn drag_decision(wanted: Option<TransferKind>, same_disk: bool, rights: Drag
 pub fn drop_refusal(dir: &gio::File) -> Option<Refusal> {
     let folder = folder_class(&scheme(dir));
     (!folder_allows(folder, Op::Paste)).then_some(Refusal::Folder(folder))
+}
+
+/// Como `reason`, mas sabendo qual operação foi recusada: "Mover para a
+/// Lixeira" num servidor ganha uma explicação própria.
+pub fn reason_for(refusal: Refusal, op: Op) -> &'static str {
+    match (refusal, op) {
+        (Refusal::Item(Class::Remote), Op::Trash) => tr!(
+            "Este local não tem Lixeira. Para apagar, use Excluir permanentemente (Shift+Delete)."
+        ),
+        _ => reason(refusal),
+    }
 }
 
 /// Explicação para o usuário de por que a operação não está disponível.
@@ -605,7 +618,8 @@ mod tests {
         }
         for op in DESTRUCTIVE {
             assert!(item_allows(Class::Local, *op), "{op:?}");
-            assert!(item_allows(Class::Remote, *op), "{op:?}");
+            // Servidores não têm Lixeira; o resto vale.
+            assert_eq!(item_allows(Class::Remote, *op), *op != Op::Trash, "{op:?}");
         }
         // Excluir permanentemente: na Lixeira sim (é o jeito de apagar de vez).
         assert!(item_allows(Class::TrashItem, Op::Delete));
@@ -652,6 +666,35 @@ mod tests {
         assert!(!item_allows(Class::Local, Restore));
         assert!(!item_allows(Class::Remote, Tags));
         assert!(!item_allows(Class::Remote, Hide));
+    }
+
+    #[test]
+    fn servidor_nao_tem_lixeira_so_excluir_de_vez() {
+        use gio::FileType as T;
+        // Todo esquema de servidor ou aparelho: sem Lixeira, com Excluir.
+        for scheme in REMOTE_SCHEMES {
+            for kind in [T::Regular, T::Directory] {
+                let class = classify(scheme, scheme, kind, false);
+                assert_eq!(class, Class::Remote, "{scheme}");
+                assert!(!item_allows(class, Op::Trash), "{scheme} não devia oferecer a Lixeira");
+                assert!(item_allows(class, Op::Delete), "{scheme} devia oferecer Excluir");
+            }
+        }
+        // Pastas deste computador continuam com a Lixeira, inclusive
+        // pendrives e discos montados em file://.
+        assert!(item_allows(classify("file", "file", T::Regular, false), Op::Trash));
+        assert!(item_allows(classify("file", "file", T::Directory, false), Op::Trash));
+
+        // A seleção recusa e explica com a mensagem própria.
+        let ctx = Context::of(vec![(Class::Remote, false)], Some(Folder::Remote));
+        let refusal = ctx.refusal(Op::Trash).expect("devia recusar");
+        assert_eq!(refusal, Refusal::Item(Class::Remote));
+        assert!(reason_for(refusal, Op::Trash).contains("Shift+Delete"));
+        assert!(ctx.allows(Op::Delete));
+        // As outras recusas de servidor seguem com a mensagem de antes.
+        assert_eq!(reason_for(refusal, Op::Tags), reason(refusal));
+        // Local: nada muda.
+        assert!(Context::of(vec![(Class::Local, false)], Some(Folder::Local)).allows(Op::Trash));
     }
 
     #[test]

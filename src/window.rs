@@ -1237,7 +1237,7 @@ impl ColunasWindow {
                 util::show_info(
                     self.parent().as_ref(),
                     tr!("Esta operação não está disponível aqui"),
-                    location::reason(refusal),
+                    location::reason_for(refusal, op),
                 );
                 false
             }
