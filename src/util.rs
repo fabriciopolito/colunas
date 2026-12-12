@@ -555,6 +555,24 @@ pub fn activate_action(widget: &impl IsA<gtk::Widget>, name: &str, param: Option
 }
 
 /// Janela que contém o widget (para usar como "pai" de diálogos).
+/// Liga uma opção de liga/desliga da janela (ex.: "show-hidden"), só se
+/// estiver desligada: ativar a ação alterna, e ela nunca deve desligar aqui.
+pub fn turn_on_toggle_action(widget: &impl IsA<gtk::Widget>, name: &str) {
+    let Some(window) = widget
+        .as_ref()
+        .toplevel()
+        .and_then(|w| w.downcast::<gtk::ApplicationWindow>().ok())
+    else {
+        return;
+    };
+    if let Some(action) = window.lookup_action(name) {
+        let on = action.state().and_then(|s| s.get::<bool>()).unwrap_or(true);
+        if !on && action.is_enabled() {
+            action.activate(None);
+        }
+    }
+}
+
 pub fn parent_window(widget: &impl IsA<gtk::Widget>) -> Option<gtk::Window> {
     widget
         .as_ref()

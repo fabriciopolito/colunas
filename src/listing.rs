@@ -265,6 +265,39 @@ pub fn read_dot_hidden(dir: &gio::File) -> std::collections::HashSet<String> {
         .unwrap_or_default()
 }
 
+/// Nome que a listagem esconde quando os ocultos estão desligados: começa
+/// com "." ou é cópia de segurança (termina com "~").
+fn hidden_by_name(name: &str) -> bool {
+    name.starts_with('.') || name.ends_with('~')
+}
+
+/// Algum passo de `path` (pastas do caminho ou o próprio item) seria
+/// escondido pela listagem? Vale o nome e o ".hidden" de cada pasta-mãe.
+/// Lê arquivos do disco: chamar fora da thread da interface.
+pub fn path_has_hidden_part(path: &std::path::Path) -> bool {
+    path.ancestors().any(|p| {
+        let (Some(name), Some(parent)) = (p.file_name(), p.parent()) else { return false };
+        let name = name.to_string_lossy();
+        hidden_by_name(&name)
+            || std::fs::read_to_string(parent.join(".hidden"))
+                .is_ok_and(|text| text.lines().any(|l| l.trim_end_matches('\r') == name))
+    })
+}
+
+/// Como `path_has_hidden_part`, só pelos nomes (sem ler nada): para locais
+/// remotos, onde ler o ".hidden" de cada pasta poderia demorar.
+pub fn names_have_hidden_part(file: &gio::File) -> bool {
+    let mut step = Some(file.clone());
+    while let Some(f) = step {
+        let parent = f.parent();
+        if parent.is_some() && hidden_by_name(&util::file_name(&f)) {
+            return true;
+        }
+        step = parent;
+    }
+    false
+}
+
 /// O arquivo correspondente a um item listado. Em "Recentes" cada item
 /// aponta para o arquivo verdadeiro, e é ele que queremos abrir, copiar etc.
 pub fn child_file(dir: &gio::File, info: &gio::FileInfo) -> gio::File {
@@ -538,5 +571,42 @@ mod tests {
         info.set_name("abc123");
         let orphan = Selected::in_dir(&gio::File::for_uri("recent:///"), info);
         assert!(recent_uris_to_forget(&[orphan]).is_empty());
+    }
+
+    #[test]
+    fn tem_parte_oculta_no_caminho() {
+        let base = std::env::temp_dir().join(format!("colunas-teste-ocultos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("normal/escondida/dentro")).unwrap();
+        std::fs::create_dir_all(base.join(".config/app")).unwrap();
+        std::fs::write(base.join("normal/.hidden"), "escondida\r\noutra\n").unwrap();
+
+        // Nada oculto no caminho.
+        assert!(!path_has_hidden_part(&base.join("normal")));
+        assert!(!path_has_hidden_part(&base.join("normal/arquivo.txt")));
+        // Começa com ".": a pasta, algo dentro dela ou um arquivo.
+        assert!(path_has_hidden_part(&base.join(".config")));
+        assert!(path_has_hidden_part(&base.join(".config/app")));
+        assert!(path_has_hidden_part(&base.join("normal/.bashrc")));
+        // Cópia de segurança.
+        assert!(path_has_hidden_part(&base.join("normal/notas.txt~")));
+        // Listada no ".hidden" da pasta-mãe (com fim de linha do Windows).
+        assert!(path_has_hidden_part(&base.join("normal/escondida")));
+        assert!(path_has_hidden_part(&base.join("normal/escondida/dentro")));
+        assert!(!path_has_hidden_part(&base.join("normal/escondid")));
+        // A raiz não tem nome: não conta.
+        assert!(!path_has_hidden_part(std::path::Path::new("/")));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn tem_parte_oculta_so_pelos_nomes_em_remotos() {
+        let f = |uri: &str| names_have_hidden_part(&gio::File::for_uri(uri));
+        assert!(!f("sftp://servidor/home/ana/docs"));
+        assert!(f("sftp://servidor/home/ana/.ssh"));
+        assert!(f("sftp://servidor/home/ana/.ssh/config"));
+        assert!(f("smb://servidor/pasta/rascunho~"));
+        assert!(!f("sftp://servidor/"));
     }
 }

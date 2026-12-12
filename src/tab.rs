@@ -1251,6 +1251,9 @@ impl Tab {
             let (weak, entry, pending) = (weak.clone(), entry.clone(), pending.clone());
             glib::MainContext::default().spawn_local(async move {
                 let result = crate::mountable::query_location(&file, entry.upcast_ref()).await;
+                // Caminho com parte oculta (ex.: ~/.config): com os ocultos
+                // desligados ela não apareceria, e o caminho pararia antes.
+                let hidden = result.is_ok() && has_hidden_part(&file).await;
                 pending.set(false);
                 let Some(this) = weak.upgrade() else { return };
                 // Digitou outro endereço enquanto esperava: este não vale mais.
@@ -1258,6 +1261,10 @@ impl Tab {
                     return;
                 }
                 use crate::mountable::LocationError;
+                if hidden {
+                    // Pela ação da janela: menu, abas e preferência juntos.
+                    util::turn_on_toggle_action(&this.widget, "show-hidden");
+                }
                 match result {
                     Ok(gio::FileType::Directory) => {
                         this.hide_location_entry();
@@ -1350,6 +1357,18 @@ fn update_status(label: &gtk::Label, dir: &gio::File, count: usize) {
 }
 
 /// "~/Documentos", "/etc", "sftp://servidor/pasta" → gio::File
+/// O endereço tem alguma parte que a listagem esconde? Local: nomes e
+/// ".hidden" de cada pasta, lidos fora da interface (um disco de rede
+/// montado não trava a janela). Remoto: só pelos nomes.
+async fn has_hidden_part(file: &gio::File) -> bool {
+    match file.path().filter(|_| file.is_native()) {
+        Some(path) => gio::spawn_blocking(move || crate::listing::path_has_hidden_part(&path))
+            .await
+            .unwrap_or(false),
+        None => crate::listing::names_have_hidden_part(file),
+    }
+}
+
 fn parse_location(text: &str) -> gio::File {
     let text = text.trim();
     let expanded = if text == "~" {
