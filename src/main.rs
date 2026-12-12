@@ -44,6 +44,7 @@ mod preview;
 mod shelf;
 mod shortcuts;
 mod sidebar;
+mod svg_preview;
 mod sysinfo;
 mod tab;
 mod tags;
@@ -65,6 +66,11 @@ use gtk::{gio, glib};
 const APP_ID: &str = "org.colunas.Colunas";
 
 fn main() -> glib::ExitCode {
+    // Processo filho que só desenha um SVG (ver svg_preview): sai antes de
+    // qualquer coisa do GTK.
+    if let Some(code) = svg_preview::child_main_if_requested() {
+        std::process::exit(code);
+    }
     // Idioma escolhido (antes do GTK, para os textos dele seguirem a escolha).
     i18n::init();
     let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::HANDLES_OPEN);

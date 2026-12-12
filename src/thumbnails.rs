@@ -175,6 +175,12 @@ pub async fn preview_pixbuf(file: gio::File, info: gio::FileInfo, max: i32) -> O
         .map(|s| PathBuf::from(s.as_str()));
     let local_path = file.path();
 
+    // SVG nunca é aberto aqui dentro: vem do cache ou é desenhado no
+    // processo filho seguro (svg_preview).
+    if crate::svg_preview::is_svg_type(&content_type) {
+        return svg_thumbnail(file, uri, mtime, extra, max).await;
+    }
+
     let raw = gio::spawn_blocking(move || {
         let pb = from_cache(&uri, mtime, extra, max).or_else(|| {
             let path = local_path?;
@@ -191,6 +197,43 @@ pub async fn preview_pixbuf(file: gio::File, info: gio::FileInfo, max: i32) -> O
     .flatten()?;
 
     Some(raw.into_pixbuf())
+}
+
+/// Miniatura de SVG: do cache (válida só se o MTime bate com o arquivo) ou
+/// desenhada com segurança e gravada no cache "large" (256 px), para a
+/// próxima vez sair na hora. Arquivo mudou = MTime novo = desenha de novo.
+async fn svg_thumbnail(
+    file: gio::File,
+    uri: String,
+    mtime: i64,
+    extra: Option<PathBuf>,
+    max: i32,
+) -> Option<Pixbuf> {
+    let cache_uri = uri.clone();
+    let cached = gio::spawn_blocking(move || {
+        from_cache(&cache_uri, mtime, extra, max).and_then(|pb| RawImage::from_pixbuf(&pb))
+    })
+    .await
+    .ok()
+    .flatten();
+    if let Some(raw) = cached {
+        return Some(raw.into_pixbuf());
+    }
+    // Como nas outras imagens: só gera de arquivos locais.
+    file.path()?;
+    let rendered = crate::svg_preview::render_file(&file, 256, 256, None).await.ok()?;
+    let raw = RawImage::from_pixbuf(&rendered.pixbuf)?;
+    let fitted = gio::spawn_blocking(move || {
+        let pb = raw.into_pixbuf();
+        if mtime != 0 {
+            save_to_cache(&pb, &uri, mtime);
+        }
+        RawImage::from_pixbuf(&fit(&pb, max))
+    })
+    .await
+    .ok()
+    .flatten()?;
+    Some(fitted.into_pixbuf())
 }
 
 /// Imagem grande (até `max` pixels no lado maior), lida numa thread e já

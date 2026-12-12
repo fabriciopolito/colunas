@@ -12,7 +12,7 @@ appears in a new column to the right, and it follows your desktop's look:
 the Linux theme, icons and colors.
 
 Besides columns, it has Icons, List and Gallery views, tabs, a preview
-pane (photos, syntax-highlighted code, music, text file editing), Quick
+pane (photos, SVG, syntax-highlighted code, music, text file editing), Quick
 Look with the space bar, a command palette, batch rename, folder
 comparison and sync, a Shelf for gathering files, color tags,
 compress/extract, an integrated terminal and undo/redo.
@@ -147,6 +147,10 @@ There is still a lot of work ahead: improving the application, expanding testing
   `pacman` or `zypper`.
 - Rust (installed with rustup).
 - GTK3, GtkSourceView 4 and GStreamer development libraries.
+- To see SVG as an image: the gdk-pixbuf SVG loader (librsvg), which almost
+  every desktop already has (`librsvg2-common` on Debian/Ubuntu/Mint,
+  `librsvg` on Arch/Manjaro, `gdk-pixbuf-loader-rsvg` on openSUSE). Without
+  it, SVG files are shown as code, with a notice.
 
 ## Installation
 
@@ -366,6 +370,27 @@ one matching the theme). The excerpt fills the free space in the pane, and
 the file information sits right below it. When you hover over the text,
 the pane smoothly widens until the text is 900 px wide (if the window has
 room), and goes back to its previous size when the mouse leaves.
+
+**SVG preview.** `.svg` and `.svgz` files appear in the pane as an image,
+on a checkerboard background (transparent drawings don't vanish in dark
+themes), keeping their aspect ratio and at the screen's resolution,
+including HiDPI. The **Image | Code** buttons at the top of the pane switch
+to the source code, with syntax highlighting; your last choice is kept
+until you close Colunas. The **Image Details** section shows the
+dimensions. Quick Look (Space), Gallery view and thumbnails also show the
+rendered SVG, and the thumbnail is redone when the file changes.
+
+Safety comes first: the SVG is rendered by librsvg in a separate process,
+with no browser engine and no JavaScript, and nothing is run, read from
+other files or fetched from the network. Before rendering, Colunas removes
+scripts, event attributes (`on*`), `foreignObject`, animations, external
+style sheets and any reference to another file or address (only images
+embedded in the SVG itself are kept); external XML entities are never read.
+Rendering has a 5-second deadline and a memory limit, and stops right away
+when you select another item. If the SVG is too large (over 8 MB), invalid,
+too complex (entities that multiply, circular `<use>`) or takes too long,
+the pane shows the code with a small notice; when something was removed,
+the notice says “Active or external parts of the SVG were ignored”.
 
 **Editing text files.** Text files get a pencil (**Edit file**) at the top
 corner of the text, in the preview pane. It opens the file in its own
@@ -635,6 +660,7 @@ You can delete any of these files to go back to the defaults.
 - `src/preview.rs` — preview pane
 - `src/audio.rs` — music player in the preview pane
 - `src/quicklook.rs` — Quick Look (space bar)
+- `src/svg_preview.rs` — SVG as an image, safely: cleanup, limits and rendering in a separate process
 - `src/editor.rs` — text editing: what can be edited and safe saving
 - `src/editor_window.rs` — editor window (save, keep a copy, search, warning on close)
 - `src/terminal.rs` — integrated terminal (VTE): panel, tabs, keys, dropping files, fallback to the system terminal
@@ -657,7 +683,7 @@ You can delete any of these files to go back to the defaults.
 - `src/history.rs` — operation history window
 - `src/dnd.rs` — drag and drop
 - `src/properties.rs` — Properties window
-- `src/thumbnails.rs` — thumbnails (freedesktop cache + generation with gdk-pixbuf)
+- `src/thumbnails.rs` — thumbnails (freedesktop cache + generation with gdk-pixbuf; SVG through `svg_preview.rs`)
 - `src/render.rs` — theme colors for the gray selection, the ">" arrow and thumbnails
 - `src/undo.rs` — undo/redo
 - `src/trash.rs` — Trash: restore and empty

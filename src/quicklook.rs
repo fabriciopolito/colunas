@@ -49,6 +49,25 @@ fn fit_image(w: i32, h: i32, aw: i32, ah: i32) -> Option<((i32, i32), (i32, i32)
     Some(((iw, ih), window))
 }
 
+/// A imagem no tamanho dela, centralizada, sobre fundo xadrez (como um
+/// gtk::Image, mas com o xadrez atrás só da área da imagem).
+fn checkered_image(pixbuf: &Pixbuf) -> gtk::DrawingArea {
+    use gtk::gdk::prelude::GdkContextExt;
+    let area = gtk::DrawingArea::new();
+    area.set_size_request(pixbuf.width(), pixbuf.height());
+    area.set_halign(gtk::Align::Center);
+    area.set_valign(gtk::Align::Center);
+    let pixbuf = pixbuf.clone();
+    area.connect_draw(move |_, cr| {
+        let (w, h) = (pixbuf.width() as f64, pixbuf.height() as f64);
+        preview::paint_checkerboard(cr, 0.0, 0.0, w, h);
+        cr.set_source_pixbuf(&pixbuf, 0.0, 0.0);
+        let _ = cr.paint();
+        glib::Propagation::Stop
+    });
+    area
+}
+
 /// Posição (canto superior esquerdo) que centraliza uma janela `size` na área
 /// útil `area` = (x, y, largura, altura). Se a janela for maior que a área,
 /// fica presa ao canto da área, para a barra de título não sumir da tela.
@@ -210,7 +229,8 @@ impl QuickLook {
     /// para caber no monitor. Sem a área do monitor, volta ao tamanho padrão.
     /// Com `center`, a janela vai para o meio da área útil (só quando o
     /// encaixe deu certo; no Wayland o pedido é ignorado sem erro).
-    fn show_fitted(&self, pb: Pixbuf, center: bool) {
+    /// Com `checkered`, a imagem fica sobre fundo xadrez (SVG transparente).
+    fn show_fitted(&self, pb: Pixbuf, center: bool, checkered: bool) {
         let (w, h) = (pb.width(), pb.height());
         let area = self.workarea();
         let fit = area.and_then(|(_, _, aw, ah)| fit_image(w, h, aw, ah));
@@ -235,7 +255,7 @@ impl QuickLook {
             pb
         };
         self.window.resize(window_size.0, window_size.1);
-        self.show_pixbuf(&pb);
+        self.show_pixbuf(&pb, checkered);
     }
 
     /// Sem prévia da imagem: painel de informações no tamanho padrão.
@@ -265,8 +285,12 @@ impl QuickLook {
         self.set_content(&spinner);
     }
 
-    fn show_pixbuf(&self, pixbuf: &Pixbuf) {
-        let image = gtk::Image::from_pixbuf(Some(pixbuf));
+    fn show_pixbuf(&self, pixbuf: &Pixbuf, checkered: bool) {
+        let image: gtk::Widget = if checkered {
+            checkered_image(pixbuf).upcast()
+        } else {
+            gtk::Image::from_pixbuf(Some(pixbuf)).upcast()
+        };
         let scrolled = gtk::ScrolledWindow::new(None::<&gtk::Adjustment>, None::<&gtk::Adjustment>);
         scrolled.set_policy(gtk::PolicyType::Automatic, gtk::PolicyType::Automatic);
         scrolled.add(&image);
@@ -278,6 +302,22 @@ impl QuickLook {
         self.show_loading();
         let Some(path) = item.file.path() else { return };
         let weak = self.me.clone();
+        let ct = crate::util::content_type(&item.info).unwrap_or_default();
+        if crate::svg_preview::is_svg_type(&ct) {
+            // SVG: processo filho seguro; recusado, o painel mostra o código.
+            glib::MainContext::default().spawn_local(async move {
+                let rendered = crate::svg_preview::render_file(&item.file, MAX_IMAGE, MAX_IMAGE, None).await;
+                let Some(this) = weak.upgrade() else { return };
+                if !this.still_current(generation) {
+                    return;
+                }
+                match rendered {
+                    Ok(r) => this.show_fitted(r.pixbuf, true, true),
+                    Err(_) => this.show_fallback(&item),
+                }
+            });
+            return;
+        }
         glib::MainContext::default().spawn_local(async move {
             let raw = gio::spawn_blocking(move || {
                 let (_, w, h) = Pixbuf::file_info(&path)?;
@@ -299,7 +339,7 @@ impl QuickLook {
             match raw {
                 Some((bytes, alpha, w, h, stride)) => {
                     let pb = Pixbuf::from_bytes(&bytes, gtk::gdk_pixbuf::Colorspace::Rgb, alpha, 8, w, h, stride);
-                    this.show_fitted(pb, true);
+                    this.show_fitted(pb, true, false);
                 }
                 None => this.show_fallback(&item),
             }
@@ -360,7 +400,7 @@ impl QuickLook {
                 return;
             }
             match pb {
-                Some(pb) => this.show_fitted(pb, false),
+                Some(pb) => this.show_fitted(pb, false, false),
                 None => this.show_fallback(&item),
             }
         });

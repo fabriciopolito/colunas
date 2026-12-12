@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="http://127.0.0.1:9/estilo.css" type="text/css"?>
+<!-- Nada aqui pode rodar, ser buscado ou lido. Deve aparecer só o quadrado
+     verde (o que é interno ao arquivo) e o aviso "Partes ativas ou externas
+     do SVG foram ignoradas". -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="100" height="100" viewBox="0 0 100 100" onload="alert('onload')">
+  <script type="text/javascript">document.querySelector('rect').setAttribute('fill','red')</script>
+  <style>@import url(http://127.0.0.1:9/a.css); @font-face { font-family: X; src: url(file:///etc/passwd) }</style>
+  <rect id="base" width="100" height="100" fill="#3c9a3c" onclick="alert('click')"/>
+  <image href="http://127.0.0.1:9/imagem.png" width="100" height="100"/>
+  <image xlink:href="file:///etc/passwd" width="100" height="100"/>
+  <image href="../../README.md" width="100" height="100"/>
+  <use xlink:href="outro-arquivo.svg#x"/>
+  <rect width="50" height="50" fill="url(http://127.0.0.1:9/grad.svg#g)"/>
+  <foreignObject width="100" height="100">
+    <iframe xmlns="http://www.w3.org/1999/xhtml" src="http://127.0.0.1:9/"/>
+  </foreignObject>
+  <a xlink:href="javascript:alert(1)"><circle cx="50" cy="50" r="10" fill="#ffffff"/></a>
+</svg>

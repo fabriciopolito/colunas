@@ -500,7 +500,10 @@ impl FolderView {
         }
         let weak = self.me.clone();
         glib::MainContext::default().spawn_local(async move {
-            let pb = if ct.starts_with("image/") && item.file.path().is_some() {
+            let pb = if crate::svg_preview::is_svg_type(&ct) {
+                // SVG: desenhado no processo filho seguro, na resolução da tela.
+                crate::svg_preview::render_file(&item.file, 2048, 2048, None).await.ok().map(|r| r.pixbuf)
+            } else if ct.starts_with("image/") && item.file.path().is_some() {
                 thumbnails::load_large(item.file.path().unwrap(), 2048).await
             } else {
                 thumbnails::preview_pixbuf(item.file.clone(), item.info.clone(), 512 * factor).await

@@ -4214,3 +4214,43 @@ msgstr "Zoom Out"
 #: src/window.rs
 msgid "Tamanho normal"
 msgstr "Normal Size"
+
+#: src/preview.rs
+msgid "Código"
+msgstr "Code"
+
+#: src/preview.rs
+msgid "Detalhes da imagem"
+msgstr "Image Details"
+
+#: src/preview.rs
+msgid "Partes ativas ou externas do SVG foram ignoradas."
+msgstr "Active or external parts of the SVG were ignored."
+
+#: src/svg_preview.rs
+msgid "Não foi possível desenhar o SVG."
+msgstr "Could not draw the SVG."
+
+#: src/svg_preview.rs
+msgid "O SVG demorou demais para ser desenhado."
+msgstr "The SVG took too long to draw."
+
+#: src/svg_preview.rs
+msgid "O SVG tem erros e não pôde ser mostrado como imagem."
+msgstr "The SVG has errors and could not be shown as an image."
+
+#: src/svg_preview.rs
+msgid "O SVG usa entidades XML não permitidas."
+msgstr "The SVG uses XML entities that are not allowed."
+
+#: src/svg_preview.rs
+msgid "O SVG é complexo demais (referências demais ou em ciclo)."
+msgstr "The SVG is too complex (too many or circular references)."
+
+#: src/svg_preview.rs
+msgid "O suporte a SVG (librsvg) não está instalado."
+msgstr "SVG support (librsvg) is not installed."
+
+#: src/svg_preview.rs
+msgid "SVG grande demais para mostrar como imagem."
+msgstr "SVG too large to show as an image."

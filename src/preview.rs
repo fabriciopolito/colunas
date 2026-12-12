@@ -236,6 +236,13 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     };
     fill(fast_info);
 
+    // Saindo do painel (outra seleção), o desenho de SVG em andamento para.
+    let cancel = gio::Cancellable::new();
+    scrolled.connect_destroy({
+        let cancel = cancel.clone();
+        move |_| cancel.cancel()
+    });
+
     // Parte assíncrona: informações completas, miniatura e texto.
     let file = file.clone();
     let content_box = content.clone();
@@ -266,9 +273,16 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
         }
 
         let content_type = util::content_type(&info).unwrap_or_default();
+        let is_svg = crate::svg_preview::is_svg(&content_type, &util::file_name(&file));
+
+        // SVG: imagem desenhada com segurança ou o código (ver show_svg).
+        if is_svg && info.file_type() == gio::FileType::Regular {
+            show_svg(SvgParts { file, content: content_box, icon: image, text_view, text_frame, cancel }).await;
+            return;
+        }
 
         // Fotos: dimensões e dados da câmera (EXIF).
-        if content_type.starts_with("image/") {
+        if content_type.starts_with("image/") && !is_svg {
             if let Some(path) = file.path() {
                 let rows = gio::spawn_blocking(move || crate::photo_info::read(&path))
                     .await
@@ -308,6 +322,268 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     });
 
     scrolled.upcast()
+}
+
+/// Lado do quadro de SVG no painel, em pixels lógicos (como as miniaturas).
+const SVG_BOX: i32 = PREVIEW_SIZE;
+
+/// Partes do painel que o SVG usa.
+struct SvgParts {
+    file: gio::File,
+    content: gtk::Box,
+    icon: gtk::Image,
+    text_view: sourceview4::View,
+    text_frame: gtk::Frame,
+    cancel: gio::Cancellable,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SvgState {
+    Idle,
+    Rendering,
+    Ready,
+    Failed,
+}
+
+struct SvgView {
+    parts: SvgParts,
+    has_code: bool,
+    area: gtk::DrawingArea,
+    notice: gtk::Label,
+    image_button: gtk::RadioButton,
+    code_button: gtk::RadioButton,
+    state: std::cell::Cell<SvgState>,
+    /// Bytes do arquivo até o desenho terminar (None se passou do limite).
+    raw: std::cell::RefCell<Option<Vec<u8>>>,
+    pixbuf: std::rc::Rc<std::cell::RefCell<Option<gtk::gdk_pixbuf::Pixbuf>>>,
+    /// Mudança feita pelo programa (volta automática ao código): não vale
+    /// como escolha do usuário.
+    quiet: std::cell::Cell<bool>,
+}
+
+/// SVG no painel: botões "Imagem | Código" (a escolha vale para a sessão),
+/// imagem sobre fundo xadrez e, se o desenho for recusado ou falhar, o
+/// código com um aviso discreto. O desenho roda fora do Colunas
+/// (svg_preview::render) e é feito só quando a imagem é pedida.
+async fn show_svg(parts: SvgParts) {
+    let (raw, over) = match crate::svg_preview::read_capped(&parts.file, crate::svg_preview::MAX_SOURCE_BYTES).await {
+        Ok(read) => read,
+        Err(_) => return, // fica o ícone
+    };
+
+    // Código: o mesmo visualizador de texto, com as cores de XML.
+    let (source, more) = crate::svg_preview::source_text(&raw, TEXT_SNIPPET_BYTES);
+    let snippet = snippet_from_bytes(&source, more || over);
+    let has_code = snippet.is_some();
+    if let Some(snippet) = snippet {
+        let name = util::file_name(&parts.file);
+        let buffer = highlighted_buffer(&parts.text_view, &name, "image/svg+xml");
+        parts.text_view.set_buffer(Some(&buffer));
+        buffer.set_text(&snippet);
+    }
+
+    let image_button = gtk::RadioButton::with_label(tr!("Imagem"));
+    let code_button = gtk::RadioButton::with_label_from_widget(&image_button, tr!("Código"));
+    let switch = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    switch.style_context().add_class("linked");
+    switch.set_halign(gtk::Align::Center);
+    switch.set_margin_bottom(6);
+    for button in [&image_button, &code_button] {
+        button.set_mode(false); // aparência de botão, sem a bolinha
+        button.set_focus_on_click(false);
+        switch.pack_start(button, false, false, 0);
+    }
+
+    let notice = gtk::Label::new(None);
+    notice.style_context().add_class("dim-label");
+    notice.set_line_wrap(true);
+    notice.set_justify(gtk::Justification::Center);
+    notice.set_max_width_chars(30);
+    notice.set_no_show_all(true);
+    notice.set_margin_bottom(6);
+
+    let area = gtk::DrawingArea::new();
+    area.set_hexpand(true);
+    area.set_no_show_all(true);
+    let pixbuf = std::rc::Rc::new(std::cell::RefCell::new(None::<gtk::gdk_pixbuf::Pixbuf>));
+    {
+        let pixbuf = pixbuf.clone();
+        area.connect_draw(move |area, cr| {
+            if let Some(pb) = pixbuf.borrow().as_ref() {
+                draw_svg_image(area, cr, pb);
+            }
+            glib::Propagation::Stop
+        });
+    }
+
+    let content = &parts.content;
+    content.pack_start(&switch, false, false, 0);
+    content.reorder_child(&switch, 0);
+    content.pack_start(&notice, false, false, 0);
+    content.reorder_child(&notice, 1);
+    content.pack_start(&area, false, false, 0);
+    // Logo depois do ícone (que vem depois do seletor e do aviso).
+    content.reorder_child(&area, 3);
+    switch.show_all();
+
+    let view = std::rc::Rc::new(SvgView {
+        parts,
+        has_code,
+        area,
+        notice,
+        image_button,
+        code_button: code_button.clone(),
+        state: std::cell::Cell::new(SvgState::Idle),
+        raw: std::cell::RefCell::new((!over).then_some(raw)),
+        pixbuf,
+        quiet: std::cell::Cell::new(false),
+    });
+
+    // O sinal guarda só uma referência fraca: o painel não fica vivo por ele.
+    let weak = std::rc::Rc::downgrade(&view);
+    code_button.connect_toggled(move |button| {
+        let Some(view) = weak.upgrade() else { return };
+        if view.quiet.get() {
+            return;
+        }
+        crate::svg_preview::set_prefers_code(button.is_active());
+        svg_show_mode(&view, button.is_active());
+    });
+
+    let code = crate::svg_preview::prefers_code();
+    view.quiet.set(true);
+    view.code_button.set_active(code);
+    view.quiet.set(false);
+    svg_show_mode(&view, code);
+    // Quem mantém a visão viva é o próprio quadro: o painel saiu (outra
+    // seleção), o sinal é solto e a visão vai junto.
+    let keep = view.clone();
+    view.area.connect_destroy(move |_| {
+        let _ = &keep;
+    });
+}
+
+fn svg_show_mode(view: &std::rc::Rc<SvgView>, code: bool) {
+    let p = &view.parts;
+    if code || view.state.get() == SvgState::Failed {
+        view.area.hide();
+        if view.has_code {
+            p.icon.hide();
+            p.text_frame.set_no_show_all(false);
+            p.text_frame.show_all();
+        } else {
+            p.icon.show();
+        }
+        return;
+    }
+    p.text_frame.hide();
+    match view.state.get() {
+        SvgState::Ready => {
+            p.icon.hide();
+            view.area.show();
+        }
+        SvgState::Idle => {
+            p.icon.show();
+            svg_start_render(view);
+        }
+        _ => p.icon.show(),
+    }
+}
+
+fn svg_start_render(view: &std::rc::Rc<SvgView>) {
+    let Some(raw) = view.raw.borrow().clone() else {
+        svg_fail(view, crate::svg_preview::Refusal::TooBig);
+        return;
+    };
+    view.state.set(SvgState::Rendering);
+    let scale = view.area.scale_factor().max(1);
+    let side = SVG_BOX * scale;
+    let cancel = view.parts.cancel.clone();
+    let weak = std::rc::Rc::downgrade(view);
+    glib::MainContext::default().spawn_local(async move {
+        let result = crate::svg_preview::render(raw, side, side, Some(cancel)).await;
+        let Some(view) = weak.upgrade() else { return };
+        match result {
+            Ok(r) => {
+                view.raw.borrow_mut().take();
+                let h = (r.pixbuf.height() + scale - 1) / scale;
+                view.area.set_size_request(-1, h);
+                *view.pixbuf.borrow_mut() = Some(r.pixbuf);
+                view.state.set(SvgState::Ready);
+                let (w, h) = r.intrinsic;
+                if w > 0 && h > 0 {
+                    let rows = [(tr!("Dimensões").to_string(), format!("{w} × {h} pixels"))];
+                    add_section(&view.parts.content, tr!("Detalhes da imagem"), &rows);
+                }
+                if r.removed > 0 {
+                    view.notice.set_text(tr!("Partes ativas ou externas do SVG foram ignoradas."));
+                    view.notice.show();
+                }
+                if !view.code_button.is_active() {
+                    svg_show_mode(&view, false);
+                }
+            }
+            Err(crate::svg_preview::Refusal::Cancelled) => {}
+            Err(refusal) => svg_fail(&view, refusal),
+        }
+    });
+}
+
+/// Não deu para desenhar: código (ou ícone) e um aviso; "Imagem" desativa.
+fn svg_fail(view: &std::rc::Rc<SvgView>, refusal: crate::svg_preview::Refusal) {
+    view.state.set(SvgState::Failed);
+    view.raw.borrow_mut().take();
+    view.notice.set_text(refusal.message());
+    view.notice.show();
+    view.image_button.set_sensitive(false);
+    view.quiet.set(true);
+    view.code_button.set_active(true);
+    view.quiet.set(false);
+    svg_show_mode(view, true);
+}
+
+/// Desenha a imagem centralizada, cabendo no quadro, sobre fundo xadrez
+/// (SVG transparente não some no tema escuro). Em telas HiDPI a imagem já
+/// vem na resolução do dispositivo: um pixel dela = um pixel da tela.
+fn draw_svg_image(area: &gtk::DrawingArea, cr: &gtk::cairo::Context, pb: &gtk::gdk_pixbuf::Pixbuf) {
+    use gtk::gdk::prelude::GdkContextExt;
+    let scale = area.scale_factor().max(1) as f64;
+    let (aw, ah) = (area.allocated_width() as f64, area.allocated_height() as f64);
+    let (iw, ih) = (pb.width() as f64 / scale, pb.height() as f64 / scale);
+    if aw < 1.0 || ah < 1.0 || iw <= 0.0 || ih <= 0.0 {
+        return;
+    }
+    let fit = (aw / iw).min(ah / ih).min(1.0);
+    let (dw, dh) = (iw * fit, ih * fit);
+    let (x, y) = (((aw - dw) / 2.0).floor(), ((ah - dh) / 2.0).floor());
+
+    paint_checkerboard(cr, x, y, dw, dh);
+    let _ = cr.save();
+    cr.translate(x, y);
+    cr.scale(dw / pb.width() as f64, dh / pb.height() as f64);
+    cr.set_source_pixbuf(pb, 0.0, 0.0);
+    let _ = cr.paint();
+    let _ = cr.restore();
+}
+
+/// Fundo xadrez neutro (cinzas claros) no retângulo dado, para imagens
+/// transparentes não sumirem em nenhum tema. Usado no painel e no Quick Look.
+pub(crate) fn paint_checkerboard(cr: &gtk::cairo::Context, x: f64, y: f64, w: f64, h: f64) {
+    const CHECK: f64 = 8.0;
+    let _ = cr.save();
+    cr.rectangle(x, y, w, h);
+    cr.clip();
+    cr.set_source_rgb(0.84, 0.84, 0.84);
+    let _ = cr.paint();
+    cr.set_source_rgb(0.66, 0.66, 0.66);
+    let (cols, rows) = ((w / CHECK).ceil() as i32, (h / CHECK).ceil() as i32);
+    for r in 0..rows {
+        for c in (r % 2..cols).step_by(2) {
+            cr.rectangle(x + c as f64 * CHECK, y + r as f64 * CHECK, CHECK, CHECK);
+        }
+    }
+    let _ = cr.fill();
+    let _ = cr.restore();
 }
 
 /// Lápis "Editar arquivo" no canto do texto (só para arquivos locais com
@@ -1170,8 +1446,11 @@ async fn read_text_snippet(file: &gio::File) -> Option<String> {
         .await
         .ok()?;
     let _ = stream.close_future(glib::Priority::DEFAULT).await;
+    snippet_from_bytes(&bytes, bytes.len() >= TEXT_SNIPPET_BYTES)
+}
 
-    let data: &[u8] = &bytes;
+/// Trecho de texto a partir dos bytes lidos (`more`: o arquivo continua).
+fn snippet_from_bytes(data: &[u8], more: bool) -> Option<String> {
     if data.is_empty() || data.contains(&0) {
         return None; // parece binário
     }
@@ -1181,7 +1460,7 @@ async fn read_text_snippet(file: &gio::File) -> Option<String> {
         .take(TEXT_SNIPPET_LINES)
         .collect::<Vec<_>>()
         .join("\n");
-    if data.len() >= TEXT_SNIPPET_BYTES {
+    if more {
         snippet.push_str("\n…");
     }
     Some(snippet)

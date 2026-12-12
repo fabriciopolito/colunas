@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100">
+  <!-- Sem width/height (só viewBox, 2:1) e fundo transparente: o desenho
+       preto deve aparecer sobre o xadrez, sem sumir no tema escuro. -->
+  <path d="M10 90 L100 10 L190 90 Z" fill="#000000"/>
+</svg>

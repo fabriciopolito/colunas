@@ -11,7 +11,7 @@ Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
 coluna à direita) e respeita a aparência do sistema: tema, ícones e cores do Linux.
 
 Além das colunas, ele tem visualizações em Ícones, Lista e Galeria, abas,
-painel de pré-visualização (fotos, código com cores de sintaxe, músicas,
+painel de pré-visualização (fotos, SVG, código com cores de sintaxe, músicas,
 edição de arquivos de texto),
 pré-visualização rápida com a barra de espaço, paleta de comandos,
 renomear em lote, comparar e sincronizar pastas, Prateleira para juntar
@@ -148,6 +148,10 @@ Ainda há muito trabalho pela frente: aprimorar o aplicativo, ampliar os testes 
   usam `apt`, `pacman` ou `zypper`.
 - Rust (instalado pelo rustup).
 - Bibliotecas de desenvolvimento do GTK3, GtkSourceView 4 e GStreamer.
+- Para ver SVG como imagem: o carregador SVG do gdk-pixbuf (librsvg), que
+  quase toda distro já traz (`librsvg2-common` no Debian/Ubuntu/Mint,
+  `librsvg` no Arch/Manjaro, `gdk-pixbuf-loader-rsvg` no openSUSE). Sem ele,
+  o SVG aparece como código, com um aviso.
 
 ## Instalação
 
@@ -366,6 +370,27 @@ claro/escuro conforme o tema). O trecho ocupa o espaço livre do painel, e as
 informações do arquivo ficam logo abaixo dele. Passando o mouse sobre o
 texto, o painel se alarga suavemente até o texto ter 900 px de largura (se
 a janela tiver espaço), e volta ao tamanho de antes quando o mouse sai.
+
+**Pré-visualização de SVG.** Arquivos `.svg` e `.svgz` aparecem no painel
+como imagem, sobre um fundo xadrez (desenhos transparentes não somem no tema
+escuro), respeitando a proporção e na resolução da tela, inclusive em HiDPI.
+Os botões **Imagem | Código** no topo do painel trocam para o código-fonte,
+com as cores de sintaxe; a última escolha vale até fechar o Colunas. A
+seção **Detalhes da imagem** mostra as dimensões. A pré-visualização rápida
+(Espaço), a Galeria e as miniaturas também mostram o SVG desenhado, e a
+miniatura é refeita quando o arquivo muda.
+
+A segurança vem antes: o SVG é desenhado pelo librsvg num processo separado,
+sem navegador nem JavaScript, e nada roda, é lido de outros arquivos ou é
+buscado na rede. Antes de desenhar, o Colunas tira scripts, eventos (`on*`),
+`foreignObject`, animações, folhas de estilo externas e qualquer referência
+a outro arquivo ou endereço (ficam só imagens embutidas no próprio SVG);
+entidades XML externas nunca são lidas. O desenho tem prazo de 5 segundos e
+limite de memória, e para na hora quando você seleciona outro item. Se o SVG
+for grande demais (mais de 8 MB), inválido, complexo demais (entidades que se
+multiplicam, `<use>` em ciclo) ou demorar demais, o painel mostra o código
+com um aviso discreto; quando algo foi retirado, o aviso diz “Partes ativas
+ou externas do SVG foram ignoradas”.
 
 **Editar arquivos de texto.** Arquivos de texto ganham um lápis
 (**Editar arquivo**) no canto de cima do texto, no painel de
@@ -634,6 +659,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/preview.rs` — painel de pré-visualização
 - `src/audio.rs` — player de música do painel de pré-visualização
 - `src/quicklook.rs` — pré-visualização rápida (barra de espaço)
+- `src/svg_preview.rs` — SVG como imagem com segurança: limpeza, limites e desenho num processo separado
 - `src/editor.rs` — editar textos: o que pode ser editado e o salvamento seguro
 - `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
 - `src/terminal.rs` — terminal integrado (VTE): painel, abas, teclas, soltar arquivos, plano B com o terminal do sistema
@@ -656,7 +682,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/history.rs` — janela do histórico de operações
 - `src/dnd.rs` — arrastar e soltar
 - `src/properties.rs` — janela de propriedades
-- `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf)
+- `src/thumbnails.rs` — miniaturas (cache do freedesktop + geração com gdk-pixbuf; SVG pelo `svg_preview.rs`)
 - `src/render.rs` — cores do tema para a seleção cinza, a seta ">" e as miniaturas
 - `src/undo.rs` — desfazer/refazer
 - `src/trash.rs` — Lixeira: colocar de volta e esvaziar
