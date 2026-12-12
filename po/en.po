@@ -4282,3 +4282,7 @@ msgstr "Other folder…"
 #: src/window.rs
 msgid "Pasta ao iniciar"
 msgstr "Startup folder"
+
+#: src/permissions.rs
+msgid "{} (número no servidor)"
+msgstr "{} (number on the server)"

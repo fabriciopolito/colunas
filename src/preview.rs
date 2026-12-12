@@ -219,6 +219,7 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
         let perms_value = perms_value.clone();
         let owner_value = owner_value.clone();
         let group_value = group_value.clone();
+        let file = file.clone();
         move |info: &gio::FileInfo| {
             let kind = util::type_description(info);
             type_value.set_text(&kind);
@@ -256,13 +257,11 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
             } else {
                 "—".to_string()
             });
-            // Nome completo do dono ou, sem ele, o login (como nas propriedades).
-            let owner_name = info
-                .attribute_string("owner::user-real")
-                .filter(|s| !s.is_empty())
-                .or_else(|| info.attribute_string("owner::user"));
+            // Como nas propriedades: o nome ou, num servidor que só manda o
+            // número, o número do servidor.
+            let owner_name = crate::permissions::owner_text(&file, info);
             owner_value.set_text(owner_name.as_deref().unwrap_or("—"));
-            let group_name = info.attribute_string("owner::group").filter(|s| !s.is_empty());
+            let group_name = crate::permissions::group_text(&file, info);
             group_value.set_text(group_name.as_deref().unwrap_or("—"));
         }
     };

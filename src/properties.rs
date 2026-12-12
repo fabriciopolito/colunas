@@ -85,6 +85,7 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
     let modified = add(tr!("Modificado em"));
     let accessed = add(tr!("Acessado em"));
     let owner = add(tr!("Dono"));
+    let group = add(tr!("Grupo"));
     let permissions = add(tr!("Você pode"));
     let open_with = add(tr!("Abre com"));
     // Etiquetas (com "Editar…" na linha de baixo).
@@ -154,11 +155,10 @@ pub fn show(parent: Option<&gtk::Window>, file: &gio::File) {
                 .then(|| info.attribute_uint64("time::access"))
                 .and_then(|t| glib::DateTime::from_unix_local(t as i64).ok()),
         ));
-        let owner_name = info
-            .attribute_string("owner::user-real")
-            .filter(|s| !s.is_empty())
-            .or_else(|| info.attribute_string("owner::user"));
+        let owner_name = crate::permissions::owner_text(&file, &info);
         owner.set_text(owner_name.as_deref().unwrap_or("—"));
+        let group_name = crate::permissions::group_text(&file, &info);
+        group.set_text(group_name.as_deref().unwrap_or("—"));
         permissions.set_text(crate::permissions::access_text(&info));
         // Depois de mudar as permissões, a linha "Você pode" é relida.
         let refresh = {

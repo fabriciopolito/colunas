@@ -157,6 +157,37 @@ pub fn access_text(info: &gio::FileInfo) -> &'static str {
 
 /// Monta a seção dentro de `expander` (que fica oculto se o item não tem
 /// permissões no estilo Unix). `changed` é chamado após cada mudança feita.
+/// Como mostrar um dono ou grupo: o nome, se o local o informa. Num
+/// servidor (sftp, smb...), que só manda o número, o número com a
+/// indicação de que é do servidor; ele nunca é traduzido pelos usuários
+/// deste computador, que podem ter outro dono com o mesmo número.
+fn who(name: Option<&str>, id: Option<u32>, native: bool) -> Option<String> {
+    match (name.filter(|n| !n.is_empty()), id) {
+        (Some(name), _) => Some(name.to_string()),
+        (None, Some(id)) if !native => Some(tr!("{} (número no servidor)", id)),
+        _ => None,
+    }
+}
+
+fn id_of(info: &gio::FileInfo, attr: &str) -> Option<u32> {
+    info.has_attribute(attr).then(|| info.attribute_uint32(attr))
+}
+
+/// O dono, para mostrar (ver `who`).
+pub fn owner_text(file: &gio::File, info: &gio::FileInfo) -> Option<String> {
+    let name = info
+        .attribute_string("owner::user-real")
+        .filter(|s| !s.is_empty())
+        .or_else(|| info.attribute_string("owner::user"));
+    who(name.as_deref(), id_of(info, "unix::uid"), file.is_native())
+}
+
+/// O grupo, para mostrar (ver `who`).
+pub fn group_text(file: &gio::File, info: &gio::FileInfo) -> Option<String> {
+    let name = info.attribute_string("owner::group");
+    who(name.as_deref(), id_of(info, "unix::gid"), file.is_native())
+}
+
 pub fn setup(expander: &gtk::Expander, file: gio::File, info: &gio::FileInfo, changed: impl Fn() + 'static) {
     if !info.has_attribute("unix::mode") {
         return;
@@ -179,20 +210,19 @@ pub fn setup(expander: &gtk::Expander, file: gio::File, info: &gio::FileInfo, ch
         .or_else(|| info.attribute_string("owner::user"))
         .map(|s| s.to_string())
         .unwrap_or_default();
-    let group_name = info.attribute_string("owner::group").map(|s| s.to_string()).unwrap_or_default();
     let is_mine = file.is_native() && info.attribute_uint32("unix::uid") == unsafe { libc::geteuid() };
 
     let owner_title = if is_mine {
         tr!("Você (dono)").to_string()
-    } else if owner_name.is_empty() {
-        tr!("Dono").to_string()
     } else {
-        tr!("Dono ({})", owner_name)
+        match owner_text(&file, info) {
+            Some(owner) => tr!("Dono ({})", owner),
+            None => tr!("Dono").to_string(),
+        }
     };
-    let group_title = if group_name.is_empty() {
-        tr!("Grupo").to_string()
-    } else {
-        tr!("Grupo ({})", group_name)
+    let group_title = match group_text(&file, info) {
+        Some(group) => tr!("Grupo ({})", group),
+        None => tr!("Grupo").to_string(),
     };
     let titles = [owner_title, group_title, tr!("Todos os outros").to_string()];
 
@@ -404,6 +434,19 @@ async fn why_cannot_change(file: &gio::File, kind: gio::FileType, is_mine: bool,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dono_e_grupo_sem_nome_no_servidor() {
+        // Com nome: o nome, em qualquer local.
+        assert_eq!(who(Some("ana"), Some(1000), true).as_deref(), Some("ana"));
+        assert_eq!(who(Some("u7929"), Some(7929), false).as_deref(), Some("u7929"));
+        // Servidor sem nome (sftp): o número, dito que é do servidor.
+        assert_eq!(who(None, Some(792986831), false).as_deref(), Some("792986831 (número no servidor)"));
+        assert_eq!(who(Some(""), Some(48), false).as_deref(), Some("48 (número no servidor)"));
+        // Local sem nome e sem número: como antes, nada.
+        assert_eq!(who(None, Some(1234), true), None);
+        assert_eq!(who(None, None, false), None);
+    }
 
     #[test]
     fn arquivo_comum() {
