@@ -1859,7 +1859,7 @@ fn load_row_thumbnails(col: &Rc<Column>) {
         loop {
             let info: gio::FileInfo = get_value(&col.store, &iter, COL_INFO);
             let ct = util::content_type(&info).unwrap_or_default();
-            let wanted = ct.starts_with("image/") || ct.starts_with("video/") || ct == "application/pdf";
+            let wanted = thumbnails::wants_thumbnail(&ct);
             if wanted && info.file_type() != gio::FileType::Directory {
                 if let Some(rowref) = col.store.path(&iter).and_then(|p| gtk::TreeRowReference::new(&col.store, &p)) {
                     jobs.push((rowref, info));

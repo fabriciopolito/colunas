@@ -44,6 +44,17 @@ impl RawImage {
     }
 }
 
+/// Tipos que ganham miniatura nas listagens (ícones, lista, colunas,
+/// galeria). AppImage: só o ícone do app que já estiver no cache do
+/// freedesktop (gerado pelo gerenciador de arquivos do sistema); o Colunas
+/// não extrai nada do AppImage. Sem cache, fica o ícone de sempre.
+pub fn wants_thumbnail(content_type: &str) -> bool {
+    content_type.starts_with("image/")
+        || content_type.starts_with("video/")
+        || content_type == "application/pdf"
+        || content_type == "application/vnd.appimage"
+}
+
 fn thumbnail_dir(size_name: &str) -> PathBuf {
     glib::user_cache_dir().join("thumbnails").join(size_name)
 }
@@ -270,4 +281,50 @@ pub async fn load_large(path: PathBuf, max: i32, is_gif: bool) -> Option<Pixbuf>
     .ok()
     .flatten()?;
     Some(raw.into_pixbuf())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Quem ganha miniatura nas listagens: os mesmos de antes (fotos,
+    /// vídeos, PDF) e o AppImage. O resto continua só com o ícone.
+    #[test]
+    fn tipos_com_miniatura() {
+        for ct in ["image/png", "image/jpeg", "image/svg+xml", "image/gif", "video/mp4", "application/pdf", "application/vnd.appimage"] {
+            assert!(wants_thumbnail(ct), "{ct}");
+        }
+        for ct in [
+            "",
+            "text/plain",
+            "application/x-executable",
+            "application/x-iso9660-appimage",
+            "application/x-shellscript",
+            "application/zip",
+            "application/octet-stream",
+            "audio/mpeg",
+            "inode/directory",
+        ] {
+            assert!(!wants_thumbnail(ct), "{ct}");
+        }
+    }
+
+    /// A miniatura do AppImage vem do cache do freedesktop pelo mesmo
+    /// caminho das outras: URI + data de modificação. Data diferente
+    /// (AppImage atualizado) = cache ignorado, volta o ícone normal.
+    #[test]
+    fn appimage_usa_miniatura_do_cache() {
+        let uri = format!("file:///tmp/colunas-teste-appimage-{}/app.appimage", std::process::id());
+        let pb = Pixbuf::new(Colorspace::Rgb, true, 8, 256, 256).unwrap();
+        pb.fill(0x3366ffff);
+        let dir = std::env::temp_dir().join(format!("colunas-teste-cache-appimage-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let thumb = dir.join("t.png");
+        pb.savev(&thumb, "png", &[("tEXt::Thumb::URI", uri.as_str()), ("tEXt::Thumb::MTime", "1000")]).unwrap();
+
+        let got = from_cache(&uri, 1000, Some(thumb.clone()), 64, false).unwrap();
+        assert_eq!((got.width(), got.height()), (64, 64));
+        assert!(from_cache(&uri, 2000, Some(thumb), 64, false).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -494,7 +494,7 @@ impl FolderView {
         g.area.queue_draw();
 
         let ct = util::content_type(&item.info).unwrap_or_default();
-        let wants_image = ct.starts_with("image/") || ct.starts_with("video/") || ct == "application/pdf";
+        let wants_image = thumbnails::wants_thumbnail(&ct);
         if item.is_dir() || !wants_image {
             return;
         }
@@ -2462,10 +2462,9 @@ async fn wait_painted(widget: &gtk::Widget) {
     glib::timeout_future(std::time::Duration::from_millis(10)).await;
 }
 
-/// Fotos, vídeos e PDFs ganham miniatura.
+/// Fotos, vídeos, PDFs e AppImages ganham miniatura (ver thumbnails).
 fn wants_thumbnail(info: &gio::FileInfo) -> bool {
-    let ct = util::content_type(info).unwrap_or_default();
-    ct.starts_with("image/") || ct.starts_with("video/") || ct == "application/pdf"
+    thumbnails::wants_thumbnail(&util::content_type(info).unwrap_or_default())
 }
 
 /// Tamanho já calculado há pouco (evita recalcular a cada atualização).
