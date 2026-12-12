@@ -178,6 +178,16 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     let info_header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     info_header.pack_start(&info_title, true, true, 0);
     info_header.pack_end(&copy_info_button(&content, &name_label), false, false, 0);
+    // Ao lado, abre a janela de Propriedades; só no painel lateral, e não
+    // em itens virtuais (discos, atalhos), que têm outra janela.
+    if editable && !crate::mountable::is_virtual(fast_info) {
+        // Divisória entre os botões, da altura do ícone (16 px).
+        let divider = gtk::Separator::new(gtk::Orientation::Vertical);
+        divider.set_valign(gtk::Align::Center);
+        divider.set_size_request(-1, 16);
+        info_header.pack_end(&divider, false, false, 0);
+        info_header.pack_end(&properties_button(file), false, false, 0);
+    }
     content.pack_start(&info_header, false, false, 0);
 
     let grid = gtk::Grid::new();
@@ -190,10 +200,13 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
     let size_value = add_row(&grid, 1, tr!("Tamanho"));
     let created_value = add_row(&grid, 2, tr!("Criado em"));
     let modified_value = add_row(&grid, 3, tr!("Modificado em"));
+    let perms_value = add_row(&grid, 4, tr!("Permissões"));
+    let owner_value = add_row(&grid, 5, tr!("Dono"));
+    let group_value = add_row(&grid, 6, tr!("Grupo"));
     // Etiquetas (com "Editar…" na linha de baixo).
     if crate::tags_dialog::wants_row(file) {
-        let value = add_row(&grid, 4, tr!("Etiquetas"));
-        crate::tags_dialog::attach_row(&grid, 4, &value, file);
+        let value = add_row(&grid, 7, tr!("Etiquetas"));
+        crate::tags_dialog::attach_row(&grid, 7, &value, file);
     }
 
     // Preenche com os dados rápidos que já temos.
@@ -203,6 +216,9 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
         let size_value = size_value.clone();
         let created_value = created_value.clone();
         let modified_value = modified_value.clone();
+        let perms_value = perms_value.clone();
+        let owner_value = owner_value.clone();
+        let group_value = group_value.clone();
         move |info: &gio::FileInfo| {
             let kind = util::type_description(info);
             type_value.set_text(&kind);
@@ -232,6 +248,22 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
                     .map(|d| util::format_date(&d))
                     .unwrap_or_else(|| "—".to_string()),
             );
+            // Sem permissões Unix (celular, alguns servidores): "—".
+            perms_value.set_text(&if info.has_attribute("unix::mode") {
+                let mode = info.attribute_uint32("unix::mode");
+                // "-rw-r--r-- (644)"
+                format!("{} ({})", crate::permissions::ls_mode(mode), crate::permissions::octal_text(mode))
+            } else {
+                "—".to_string()
+            });
+            // Nome completo do dono ou, sem ele, o login (como nas propriedades).
+            let owner_name = info
+                .attribute_string("owner::user-real")
+                .filter(|s| !s.is_empty())
+                .or_else(|| info.attribute_string("owner::user"));
+            owner_value.set_text(owner_name.as_deref().unwrap_or("—"));
+            let group_name = info.attribute_string("owner::group").filter(|s| !s.is_empty());
+            group_value.set_text(group_name.as_deref().unwrap_or("—"));
         }
     };
     fill(fast_info);
@@ -1379,6 +1411,21 @@ fn info_text(content: &gtk::Box, name: &str) -> String {
     }
     out.push('\n');
     out
+}
+
+/// Botão discreto (como o de copiar) que abre a janela de Propriedades.
+fn properties_button(file: &gio::File) -> gtk::Button {
+    let button = gtk::Button::from_icon_name(Some("document-properties-symbolic"), gtk::IconSize::Menu);
+    button.set_relief(gtk::ReliefStyle::None);
+    button.set_focus_on_click(false);
+    button.set_valign(gtk::Align::Center);
+    button.set_tooltip_text(Some(tr!("Propriedades")));
+    let file = file.clone();
+    button.connect_clicked(move |button| {
+        let parent = button.toplevel().and_then(|w| w.downcast::<gtk::Window>().ok());
+        crate::properties::show(parent.as_ref(), &file);
+    });
+    button
 }
 
 /// Acrescenta uma linha "\nChave: valor" por linha da grade (colunas 0 e 1).

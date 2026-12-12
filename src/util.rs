@@ -31,7 +31,7 @@ pub fn item_icon(info: &gio::FileInfo) -> gio::Icon {
 /// Atributos completos usados no painel de pré-visualização.
 pub const PREVIEW_ATTRS: &str = "standard::*,time::modified,time::created,\
 thumbnail::path,thumbnail::is-valid,xattr::xdg.origin.url,xattr::xdg.referrer.url,\
-xattr::xdg.tags";
+xattr::xdg.tags,unix::mode,owner::user,owner::user-real,owner::group";
 
 /// Troca letras acentuadas pela letra sem acento, para que "Ácaro" fique
 /// junto de "abacate" na ordenação (pensado para português).

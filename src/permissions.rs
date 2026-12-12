@@ -96,10 +96,15 @@ fn set_exec(mode: u32, on: bool) -> u32 {
 
 /// "chmod 644" ou, com bits especiais, "chmod 1777".
 fn chmod_text(mode: u32) -> String {
+    format!("chmod {}", octal_text(mode))
+}
+
+/// "644" ou, com bits especiais, "1777".
+pub fn octal_text(mode: u32) -> String {
     if mode & 0o7000 != 0 {
-        format!("chmod {:04o}", mode & 0o7777)
+        format!("{:04o}", mode & 0o7777)
     } else {
-        format!("chmod {:03o}", mode & 0o777)
+        format!("{:03o}", mode & 0o777)
     }
 }
 
@@ -109,6 +114,35 @@ fn rwx(b: u32) -> String {
         .iter()
         .map(|&(bit, c)| if b & bit != 0 { c } else { '-' })
         .collect()
+}
+
+/// Permissões no estilo do terminal (`ls -l`), como "-rwxr-xr-x" ou
+/// "drwxrwxrwt": tipo do item e os nove bits, com setuid/setgid/sticky.
+pub fn ls_mode(mode: u32) -> String {
+    let kind = match mode & 0o170000 {
+        0o040000 => 'd',
+        0o120000 => 'l',
+        0o020000 => 'c',
+        0o060000 => 'b',
+        0o010000 => 'p',
+        0o140000 => 's',
+        _ => '-',
+    };
+    let mut s = String::with_capacity(10);
+    s.push(kind);
+    // (deslocamento da classe, bit especial, letra com x, letra sem x)
+    for (shift, special, on, off) in [(6, 0o4000, 's', 'S'), (3, 0o2000, 's', 'S'), (0, 0o1000, 't', 'T')] {
+        let b = (mode >> shift) & 0o7;
+        s.push(if b & R != 0 { 'r' } else { '-' });
+        s.push(if b & W != 0 { 'w' } else { '-' });
+        s.push(match (mode & special != 0, b & X != 0) {
+            (true, true) => on,
+            (true, false) => off,
+            (false, true) => 'x',
+            (false, false) => '-',
+        });
+    }
+    s
 }
 
 /// O que se pode fazer com o item, como na linha "Você pode".
@@ -404,5 +438,21 @@ mod tests {
         assert_eq!(chmod_text(0o1777), "chmod 1777");
         assert_eq!(with_bits(0o1777, 0, bits_for("r", 7, true)), 0o1775);
         assert_eq!(rwx(0o6), "rw-");
+    }
+
+    #[test]
+    fn estilo_terminal() {
+        assert_eq!(ls_mode(0o100777), "-rwxrwxrwx");
+        assert_eq!(ls_mode(0o100644), "-rw-r--r--");
+        assert_eq!(ls_mode(0o040755), "drwxr-xr-x");
+        assert_eq!(ls_mode(0o041777), "drwxrwxrwt");
+        assert_eq!(ls_mode(0o041776), "drwxrwxrwT");
+        assert_eq!(ls_mode(0o104755), "-rwsr-xr-x");
+        assert_eq!(ls_mode(0o102645), "-rw-r-Sr-x");
+        assert_eq!(ls_mode(0o120777), "lrwxrwxrwx");
+        assert_eq!(ls_mode(0o010600), "prw-------");
+        assert_eq!(octal_text(0o100644), "644");
+        assert_eq!(octal_text(0o040700), "700");
+        assert_eq!(octal_text(0o041777), "1777");
     }
 }
