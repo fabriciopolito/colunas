@@ -4227,6 +4227,14 @@ msgstr "Image Details"
 msgid "Partes ativas ou externas do SVG foram ignoradas."
 msgstr "Active or external parts of the SVG were ignored."
 
+#: src/preview.rs
+msgid "Abrir no visualizador de imagens"
+msgstr "Open in Image Viewer"
+
+#: src/preview.rs
+msgid "GIF animado: aqui aparece só um quadro."
+msgstr "Animated GIF: only one frame is shown here."
+
 #: src/svg_preview.rs
 msgid "Não foi possível desenhar o SVG."
 msgstr "Could not draw the SVG."

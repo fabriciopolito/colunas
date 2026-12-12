@@ -32,6 +32,7 @@ mod search_filters;
 mod settings;
 mod folder_view;
 mod frecency;
+mod gif_preview;
 mod history;
 mod listing;
 mod location;

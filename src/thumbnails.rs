@@ -69,7 +69,9 @@ fn fit(pb: &Pixbuf, max: i32) -> Pixbuf {
 }
 
 /// Procura uma miniatura válida no cache (roda dentro da thread).
-fn from_cache(uri: &str, mtime: i64, extra: Option<PathBuf>, max: i32) -> Option<Pixbuf> {
+/// `reject_blank` (só GIF): miniatura toda transparente não vale, pois é a
+/// do 1º quadro vazio, gravada antes; ela é gerada de novo.
+fn from_cache(uri: &str, mtime: i64, extra: Option<PathBuf>, max: i32, reject_blank: bool) -> Option<Pixbuf> {
     let name = thumbnail_file_name(uri);
     // Para miniaturas pequenas, o tamanho "normal" (128 px) é mais leve.
     let order: &[&str] = if max <= 128 {
@@ -98,28 +100,38 @@ fn from_cache(uri: &str, mtime: i64, extra: Option<PathBuf>, max: i32) -> Option
                 continue;
             }
         }
+        if reject_blank && !crate::gif_preview::has_visible_pixel(&pb) {
+            continue;
+        }
         return Some(fit(&pb, max));
     }
     None
 }
 
 /// Gera a miniatura de uma imagem local e grava no cache (roda na thread).
-fn generate(path: &std::path::Path, uri: &str, mtime: i64, max: i32) -> Option<Pixbuf> {
+/// `is_gif`: GIF animado usa o primeiro quadro com conteúdo (gif_preview);
+/// os outros formatos seguem como sempre.
+fn generate(path: &std::path::Path, uri: &str, mtime: i64, max: i32, is_gif: bool) -> Option<Pixbuf> {
     // Evita arquivos enormes (ex.: fotos panorâmicas de centenas de MB).
     let meta = std::fs::metadata(path).ok()?;
     if meta.len() > 150 * 1024 * 1024 {
         return None;
     }
     let (_fmt, w, h) = Pixbuf::file_info(path)?;
-    let pb = if w > 256 || h > 256 {
+    let poster = if is_gif { crate::gif_preview::animated_poster(path) } else { None };
+    let pb = if let Some(poster) = poster {
+        fit(&poster, 256)
+    } else if w > 256 || h > 256 {
         Pixbuf::from_file_at_scale(path, 256, 256, true).ok()?
     } else {
         Pixbuf::from_file(path).ok()?
     };
     let pb = pb.apply_embedded_orientation().unwrap_or(pb);
 
-    // Só grava no cache se a imagem original for maior que a miniatura.
-    if w > 256 || h > 256 {
+    // Só grava no cache se a imagem original for maior que a miniatura
+    // (GIF todo transparente não é gravado: ficaria vazio no cache).
+    let blank_gif = is_gif && !crate::gif_preview::has_visible_pixel(&pb);
+    if (w > 256 || h > 256) && !blank_gif {
         save_to_cache(&pb, uri, mtime);
     }
     Some(fit(&pb, max))
@@ -182,10 +194,11 @@ pub async fn preview_pixbuf(file: gio::File, info: gio::FileInfo, max: i32) -> O
     }
 
     let raw = gio::spawn_blocking(move || {
-        let pb = from_cache(&uri, mtime, extra, max).or_else(|| {
+        let is_gif = crate::gif_preview::is_gif(&content_type);
+        let pb = from_cache(&uri, mtime, extra, max, is_gif).or_else(|| {
             let path = local_path?;
             if content_type.starts_with("image/") {
-                generate(&path, &uri, mtime, max)
+                generate(&path, &uri, mtime, max, is_gif)
             } else {
                 None
             }
@@ -211,7 +224,7 @@ async fn svg_thumbnail(
 ) -> Option<Pixbuf> {
     let cache_uri = uri.clone();
     let cached = gio::spawn_blocking(move || {
-        from_cache(&cache_uri, mtime, extra, max).and_then(|pb| RawImage::from_pixbuf(&pb))
+        from_cache(&cache_uri, mtime, extra, max, false).and_then(|pb| RawImage::from_pixbuf(&pb))
     })
     .await
     .ok()
@@ -237,11 +250,15 @@ async fn svg_thumbnail(
 }
 
 /// Imagem grande (até `max` pixels no lado maior), lida numa thread e já
-/// virada conforme a orientação gravada pela câmera.
-pub async fn load_large(path: PathBuf, max: i32) -> Option<Pixbuf> {
+/// virada conforme a orientação gravada pela câmera. `is_gif`: GIF animado
+/// usa o primeiro quadro com conteúdo (gif_preview).
+pub async fn load_large(path: PathBuf, max: i32, is_gif: bool) -> Option<Pixbuf> {
     let raw = gio::spawn_blocking(move || {
         let (_, w, h) = Pixbuf::file_info(&path)?;
-        let pb = if w > max || h > max {
+        let poster = if is_gif { crate::gif_preview::animated_poster_at(&path, max) } else { None };
+        let pb = if let Some(poster) = poster {
+            poster
+        } else if w > max || h > max {
             Pixbuf::from_file_at_scale(&path, max, max, true).ok()?
         } else {
             Pixbuf::from_file(&path).ok()?

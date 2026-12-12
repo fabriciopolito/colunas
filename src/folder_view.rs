@@ -504,7 +504,7 @@ impl FolderView {
                 // SVG: desenhado no processo filho seguro, na resolução da tela.
                 crate::svg_preview::render_file(&item.file, 2048, 2048, None).await.ok().map(|r| r.pixbuf)
             } else if ct.starts_with("image/") && item.file.path().is_some() {
-                thumbnails::load_large(item.file.path().unwrap(), 2048).await
+                thumbnails::load_large(item.file.path().unwrap(), 2048, crate::gif_preview::is_gif(&ct)).await
             } else {
                 thumbnails::preview_pixbuf(item.file.clone(), item.info.clone(), 512 * factor).await
             };

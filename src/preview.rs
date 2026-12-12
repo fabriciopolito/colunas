@@ -319,9 +319,50 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
             image.set_from_pixbuf(Some(&pixbuf));
             image.set_size_request(-1, -1);
         }
+
+        // GIF animado: aqui aparece só um quadro; o aviso oferece abrir no
+        // visualizador padrão. Só arquivos locais (não lê de novo pela rede).
+        if crate::gif_preview::is_gif(&content_type)
+            && info.file_type() == gio::FileType::Regular
+            && file.is_native()
+        {
+            if let Some(path) = file.path() {
+                let animated = gio::spawn_blocking(move || crate::gif_preview::is_animated(&path))
+                    .await
+                    .unwrap_or(false);
+                if animated {
+                    show_gif_notice(&content_box, &file);
+                }
+            }
+        }
     });
 
     scrolled.upcast()
+}
+
+/// Aviso de GIF animado, no formato do SVG: botão centralizado em cima e,
+/// abaixo, o aviso discreto; a imagem (um quadro) vem logo depois.
+fn show_gif_notice(content: &gtk::Box, file: &gio::File) {
+    let button = gtk::Button::with_label(tr!("Abrir no visualizador de imagens"));
+    button.set_focus_on_click(false);
+    button.set_halign(gtk::Align::Center);
+    button.set_margin_bottom(6);
+    let target = file.clone();
+    button.connect_clicked(move |b| util::open_with_default_app(&target, b));
+
+    let notice = gtk::Label::new(Some(tr!("GIF animado: aqui aparece só um quadro.")));
+    notice.style_context().add_class("dim-label");
+    notice.set_line_wrap(true);
+    notice.set_justify(gtk::Justification::Center);
+    notice.set_max_width_chars(30);
+    notice.set_margin_bottom(6);
+
+    content.pack_start(&button, false, false, 0);
+    content.reorder_child(&button, 0);
+    content.pack_start(&notice, false, false, 0);
+    content.reorder_child(&notice, 1);
+    button.show();
+    notice.show();
 }
 
 /// Lado do quadro de SVG no painel, em pixels lógicos (como as miniaturas).

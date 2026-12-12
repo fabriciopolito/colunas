@@ -318,10 +318,15 @@ impl QuickLook {
             });
             return;
         }
+        // GIF animado: o primeiro quadro com conteúdo (gif_preview).
+        let is_gif = crate::gif_preview::is_gif(&ct);
         glib::MainContext::default().spawn_local(async move {
             let raw = gio::spawn_blocking(move || {
                 let (_, w, h) = Pixbuf::file_info(&path)?;
-                let pb = if w > MAX_IMAGE || h > MAX_IMAGE {
+                let poster = if is_gif { crate::gif_preview::animated_poster_at(&path, MAX_IMAGE) } else { None };
+                let pb = if let Some(poster) = poster {
+                    poster
+                } else if w > MAX_IMAGE || h > MAX_IMAGE {
                     Pixbuf::from_file_at_scale(&path, MAX_IMAGE, MAX_IMAGE, true).ok()?
                 } else {
                     Pixbuf::from_file(&path).ok()?
