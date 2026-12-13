@@ -497,6 +497,34 @@ pub fn save_language(code: &str) {
     write(&file);
 }
 
+// ----------------------------------------------------------------------
+// Atalhos de teclado mudados pelo usuário (ver `keymap`)
+// ----------------------------------------------------------------------
+
+const SHORTCUTS: &str = "atalhos";
+
+/// (ação, teclas separadas por espaço; vazio = sem atalho). Só os que
+/// diferem do padrão.
+pub fn load_shortcuts() -> Vec<(String, String)> {
+    shortcuts_from(&open_existing())
+}
+
+fn shortcuts_from(file: &glib::KeyFile) -> Vec<(String, String)> {
+    let Ok(keys) = file.keys(SHORTCUTS) else { return Vec::new() };
+    keys.iter()
+        .filter_map(|k| file.string(SHORTCUTS, k).ok().map(|v| (k.to_string(), v.to_string())))
+        .collect()
+}
+
+pub fn save_shortcuts(list: &[(String, String)]) {
+    let file = open_existing();
+    let _ = file.remove_group(SHORTCUTS);
+    for (action, keys) in list {
+        file.set_string(SHORTCUTS, action, keys);
+    }
+    write(&file);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -522,6 +550,23 @@ mod tests {
         for mode in [Startup::Session, Startup::Home, Startup::Folder] {
             assert_eq!(Startup::from_id(mode.id()), Some(mode));
         }
+    }
+
+    #[test]
+    fn atalhos_lidos_e_gravados() {
+        assert!(shortcuts_from(&keyfile("")).is_empty());
+        let file = keyfile("[janela]\nlargura=900\n");
+        file.set_string(SHORTCUTS, "new-tab", "<Primary><Alt>t");
+        file.set_string(SHORTCUTS, "find", "");
+        // Gravado em texto e lido de novo, sem mexer nas outras seções.
+        let again = keyfile(&file.to_data());
+        let mut list = shortcuts_from(&again);
+        list.sort();
+        assert_eq!(
+            list,
+            [("find".to_string(), String::new()), ("new-tab".to_string(), "<Primary><Alt>t".to_string())]
+        );
+        assert_eq!(again.integer("janela", "largura").unwrap(), 900);
     }
 
     #[test]

@@ -477,6 +477,10 @@ impl Palette {
     }
 
     fn accel_for(&self, detailed: &str) -> String {
+        // Os que o usuário pode mudar (inclusive os das listas, como Ctrl+C).
+        if crate::keymap::by_action(detailed).is_some() {
+            return crate::keymap::label(detailed);
+        }
         let Some(app) = self.window.application() else { return String::new() };
         let accels = app.accels_for_action(detailed);
         let Some(first) = accels.first() else { return String::new() };

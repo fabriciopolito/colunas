@@ -858,7 +858,11 @@ fn run(parent: Option<gtk::Window>, plan: Vec<(gio::File, String)>, on_done: imp
             util::show_error(
                 parent.as_ref(),
                 tr!("Nem todos os itens foram renomeados"),
-                &tr!("{}\n\nUse Desfazer (Ctrl+Z) para voltar os que já mudaram.", message),
+                &tr!(
+                    "{}\n\nUse Desfazer{} para voltar os que já mudaram.",
+                    message,
+                    crate::keymap::hint("win.undo")
+                ),
             );
         }
         on_done(renamed);

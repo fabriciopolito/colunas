@@ -209,7 +209,7 @@ impl ShelfPanel {
         count.style_context().add_class("dim-label");
         let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
         close.set_relief(gtk::ReliefStyle::None);
-        close.set_tooltip_text(Some(tr!("Esconder a Prateleira (Ctrl+Alt+B)")));
+        crate::keymap::bind_tooltip(&close, tr!("Esconder a Prateleira"), "win.show-shelf");
         close.set_action_name(Some("win.show-shelf"));
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         header.set_margin_start(10);

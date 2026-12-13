@@ -501,7 +501,8 @@ impl TerminalPanel {
         let new_tab = flat_button("tab-new-symbolic", tr!("Nova aba de terminal (Ctrl+Shift+T)"));
         let side_button = flat_button("go-last-symbolic", "");
         let external = flat_button("window-new-symbolic", tr!("Abrir em janela separada"));
-        let hide = flat_button("window-close-symbolic", tr!("Ocultar terminal (F4)"));
+        let hide = flat_button("window-close-symbolic", tr!("Ocultar terminal"));
+        crate::keymap::bind_tooltip(&hide, tr!("Ocultar terminal"), "win.terminal");
         header.pack_start(&icon, false, false, 0);
         header.pack_start(&title, false, false, 0);
         header.pack_start(&place_label, false, true, 0);
@@ -1273,7 +1274,8 @@ impl TerminalPanel {
             self.note(&tr!("Texto em {}%", (scale * 100.0).round() as i64));
             return Some(glib::Propagation::Stop);
         }
-        if mods.is_empty() && k == key::F4 && s.pid.get() > 0 && s.foreground_job(vte).is_none() {
+        // A tecla de mostrar/ocultar o terminal (F4, ou a que o usuário escolheu).
+        if crate::keymap::matches("win.terminal", event) && s.pid.get() > 0 && s.foreground_job(vte).is_none() {
             self.hide();
             return Some(glib::Propagation::Stop);
         }

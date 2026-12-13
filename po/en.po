@@ -11,36 +11,25 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: src/window.rs
-msgid "Voltar (Alt+←)"
-msgstr "Back (Alt+←)"
+msgid "Lista"
+msgstr "List"
 
 #: src/window.rs
-msgid "Avançar (Alt+→)"
-msgstr "Forward (Alt+→)"
+msgctxt "modo-de-exibicao"
+msgid "Colunas"
+msgstr "Columns"
 
 #: src/window.rs
-msgid "Ícones (Ctrl+1)"
-msgstr "Icons (Ctrl+1)"
-
-#: src/window.rs
-msgid "Lista (Ctrl+2)"
-msgstr "List (Ctrl+2)"
-
-#: src/window.rs
-msgid "Colunas (Ctrl+3)"
-msgstr "Columns (Ctrl+3)"
-
-#: src/window.rs
-msgid "Galeria (Ctrl+4)"
-msgstr "Gallery (Ctrl+4)"
+msgid "Galeria"
+msgstr "Gallery"
 
 #: src/window.rs
 msgid "Buscar"
 msgstr "Search"
 
 #: src/window.rs
-msgid "Buscar nesta pasta e nas subpastas (Ctrl+F)"
-msgstr "Search this folder and its subfolders (Ctrl+F)"
+msgid "Buscar nesta pasta e nas subpastas"
+msgstr "Search this folder and its subfolders"
 
 #: src/window.rs src/palette.rs
 msgid "Nova janela"
@@ -229,10 +218,6 @@ msgstr "Operation History"
 #: src/window.rs src/item_view.rs src/tab.rs src/palette.rs
 msgid "Esvaziar Lixeira…"
 msgstr "Empty Trash…"
-
-#: src/window.rs
-msgid "Fechar aba (Ctrl+W)"
-msgstr "Close Tab (Ctrl+W)"
 
 #: src/window.rs
 msgid "Selecione um ou dois arquivos"
@@ -616,11 +601,11 @@ msgstr "Do It as Administrator…"
 msgid ""
 "\n"
 "\n"
-"O que for feito como administrador não pode ser desfeito com Ctrl+Z."
+"O que for feito como administrador não pode ser desfeito com Desfazer{}."
 msgstr ""
 "\n"
 "\n"
-"What is done as administrator can’t be undone with Ctrl+Z."
+"What is done as administrator can’t be undone with Undo{}."
 
 #: src/admin.rs
 msgid "Copiando"
@@ -864,11 +849,11 @@ msgstr "No names change."
 msgid ""
 "{}\n"
 "\n"
-"Use Desfazer (Ctrl+Z) para voltar os que já mudaram."
+"Use Desfazer{} para voltar os que já mudaram."
 msgstr ""
 "{}\n"
 "\n"
-"Use Undo (Ctrl+Z) to revert the ones that already changed."
+"Use Undo{} to revert the ones that already changed."
 
 #: src/batch_rename.rs
 msgid "Renomear {} item"
@@ -1629,8 +1614,8 @@ msgid "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em 
 msgstr "Nothing marked. Mark the copies by hand, or choose a rule and click Apply."
 
 #: src/duplicates.rs
-msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou desfazer com Ctrl+Z na janela do Colunas."
-msgstr "At least one copy in each group stays. You can recover the files from the Trash or undo with Ctrl+Z in the Colunas window."
+msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou com Desfazer{} na janela do Colunas."
+msgstr "At least one copy in each group stays. You can recover the files from the Trash or with Undo{} in the Colunas window."
 
 #: src/duplicates.rs
 msgid "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
@@ -2955,8 +2940,8 @@ msgid "Ejetar"
 msgstr "Eject"
 
 #: src/shelf.rs
-msgid "Esconder a Prateleira (Ctrl+Alt+B)"
-msgstr "Hide the Shelf (Ctrl+Alt+B)"
+msgid "Esconder a Prateleira"
+msgstr "Hide the Shelf"
 
 #: src/shelf.rs
 msgid "Copiar aqui"
@@ -3758,8 +3743,8 @@ msgid "Este local não aceita esta operação."
 msgstr "This location does not support this operation."
 
 #: src/location.rs
-msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente (Shift+Delete)."
-msgstr "This location has no Trash. To remove items, use Delete Permanently (Shift+Delete)."
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}."
+msgstr "This location has no Trash. To remove items, use Delete Permanently{}."
 
 #: src/location.rs
 msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
@@ -3972,8 +3957,8 @@ msgid "Abrir em janela separada"
 msgstr "Open in a separate window"
 
 #: src/terminal.rs
-msgid "Ocultar terminal (F4)"
-msgstr "Hide terminal (F4)"
+msgid "Ocultar terminal"
+msgstr "Hide terminal"
 
 #: src/terminal.rs
 msgid "Mover para a direita"
@@ -4286,3 +4271,167 @@ msgstr "Startup folder"
 #: src/permissions.rs
 msgid "{} (número no servidor)"
 msgstr "{} (number on the server)"
+
+#: src/keymap.rs
+msgid "As combinações com a tecla Super são do ambiente gráfico."
+msgstr "Combinations with the Super key belong to the desktop environment."
+
+#: src/keymap.rs
+msgid "Backspace sozinho deixa a ação sem atalho nesta janela."
+msgstr "Backspace alone removes the action’s shortcut in this window."
+
+#: src/keymap.rs
+msgid "Esc cancela e fecha; não pode ser atalho."
+msgstr "Esc cancels and closes; it can’t be a shortcut."
+
+#: src/keymap.rs
+msgid "Letras, números e símbolos sem Ctrl ou Alt servem para achar itens pelo nome nas listas."
+msgstr "Letters, numbers and symbols without Ctrl or Alt are used to find items by name in the lists."
+
+#: src/keymap.rs
+msgid "O atalho padrão {} está agora em “{}”. Mude aquele atalho antes."
+msgstr "The default shortcut {} is now used by “{}”. Change that shortcut first."
+
+#: src/keymap.rs
+msgid "Sem Ctrl ou Alt, só as teclas F1 a F12 podem ser atalho da janela: as outras servem para digitar."
+msgstr "Without Ctrl or Alt, only the F1 to F12 keys can be window shortcuts: the others are used for typing."
+
+#: src/keymap.rs
+msgid "Tab passa o foco de uma parte da janela para outra."
+msgstr "Tab moves the focus from one part of the window to another."
+
+#: src/keymap.rs
+msgid "{} abre o item ou sobe para a pasta de cima nas listas (atalho fixo)."
+msgstr "{} opens the item or goes up to the parent folder in the lists (fixed shortcut)."
+
+#: src/keymap.rs
+msgid "{} abre o resultado numa aba nova na paleta de comandos."
+msgstr "{} opens the result in a new tab in the command palette."
+
+#: src/keymap.rs
+msgid "{} já é de “{}”."
+msgstr "{} is already used by “{}”."
+
+#: src/keymap.rs
+msgid "{} não pode ser usado como atalho."
+msgstr "{} can’t be used as a shortcut."
+
+#: src/keymap.rs
+msgid "{} põe ou tira uma das etiquetas 1 a 7 (atalho fixo)."
+msgstr "{} adds or removes one of tags 1 to 7 (fixed shortcut)."
+
+#: src/keymap.rs
+msgid "{} seleciona tudo nas listas e nos campos de texto."
+msgstr "{} selects everything in the lists and in text fields."
+
+#: src/keymap.rs
+msgid "{} é do sistema ({}): a tecla não chegaria ao Colunas."
+msgstr "{} belongs to the system ({}): the key would never reach Colunas."
+
+#: src/keymap.rs
+msgid "{} é usado para editar o texto nos campos de texto."
+msgstr "{} is used to edit text in text fields."
+
+#: src/keymap.rs
+msgid "{} é usado para navegar nas listas e mover o cursor nos campos de texto."
+msgstr "{} is used to move around the lists and to move the cursor in text fields."
+
+#: src/shortcuts.rs
+msgid "Buscar atalho"
+msgstr "Search shortcuts"
+
+#: src/shortcuts.rs
+msgid "Clique num atalho para trocá-lo e pressione as teclas novas. Esc cancela; Backspace deixa a ação sem atalho."
+msgstr "Click a shortcut to change it and press the new keys. Esc cancels; Backspace removes the action’s shortcut."
+
+#: src/shortcuts.rs
+msgid "Clique para trocar o atalho"
+msgstr "Click to change the shortcut"
+
+#: src/shortcuts.rs
+msgid "Este atalho é fixo e não pode ser mudado."
+msgstr "This shortcut is fixed and can’t be changed."
+
+#: src/shortcuts.rs
+msgid "Os atalhos que você mudou voltam a ser os originais do Colunas."
+msgstr "The shortcuts you changed go back to Colunas’ original ones."
+
+#: src/shortcuts.rs
+msgid "Os atalhos voltaram ao padrão."
+msgstr "The shortcuts are back to their defaults."
+
+#: src/shortcuts.rs
+msgid "Pressione as teclas novas…"
+msgstr "Press the new keys…"
+
+#: src/shortcuts.rs
+msgid "Restaurar padrões"
+msgstr "Restore Defaults"
+
+#: src/shortcuts.rs
+msgid "Restaurar todos os atalhos?"
+msgstr "Restore all shortcuts?"
+
+#: src/shortcuts.rs
+msgid "Sem atalho"
+msgstr "No shortcut"
+
+#: src/shortcuts.rs
+msgid "Volta todos os atalhos aos originais do Colunas"
+msgstr "Puts every shortcut back to Colunas’ original ones"
+
+#: src/shortcuts.rs
+msgid "Voltar ao padrão ({})"
+msgstr "Back to default ({})"
+
+#: src/shortcuts.rs
+msgid "fixo"
+msgstr "fixed"
+
+#: src/shortcuts.rs
+msgid "{} também é usado pelo sistema ({}) e pode não chegar ao Colunas."
+msgstr "{} is also used by the system ({}) and may never reach Colunas."
+
+#: src/shortcuts.rs
+msgid "“{}” ficou sem atalho."
+msgstr "“{}” no longer has a shortcut."
+
+#: src/system_keys.rs
+msgid "alternar entre janelas"
+msgstr "switch windows"
+
+#: src/system_keys.rs
+msgid "atalho personalizado"
+msgstr "custom shortcut"
+
+#: src/system_keys.rs
+msgid "capturar a tela"
+msgstr "take a screenshot"
+
+#: src/system_keys.rs
+msgid "fechar a janela"
+msgstr "close the window"
+
+#: src/system_keys.rs
+msgid "menu da janela"
+msgstr "window menu"
+
+#: src/system_keys.rs
+msgid "reiniciar a sessão gráfica"
+msgstr "restart the graphical session"
+
+#: src/system_keys.rs
+msgid "sair ou desligar"
+msgstr "log out or shut down"
+
+#: src/system_keys.rs
+msgid "trocar de terminal virtual"
+msgstr "switch to a virtual terminal"
+
+#: src/keymap.rs
+msgid "Alt com uma letra ou número abre os menus da barra (Arquivo, Editar…)."
+msgstr "Alt with a letter or number opens the menus in the menu bar (File, Edit…)."
+
+#: src/keymap.rs
+msgid "{} abre a barra de menus ou o menu de contexto."
+msgstr "{} opens the menu bar or the context menu."

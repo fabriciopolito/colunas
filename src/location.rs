@@ -318,12 +318,13 @@ pub fn drop_refusal(dir: &gio::File) -> Option<Refusal> {
 
 /// Como `reason`, mas sabendo qual operação foi recusada: "Mover para a
 /// Lixeira" num servidor ganha uma explicação própria.
-pub fn reason_for(refusal: Refusal, op: Op) -> &'static str {
+pub fn reason_for(refusal: Refusal, op: Op) -> String {
     match (refusal, op) {
         (Refusal::Item(Class::Remote), Op::Trash) => tr!(
-            "Este local não tem Lixeira. Para apagar, use Excluir permanentemente (Shift+Delete)."
+            "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}.",
+            crate::keymap::hint("win.delete")
         ),
-        _ => reason(refusal),
+        _ => reason(refusal).to_string(),
     }
 }
 
@@ -689,7 +690,8 @@ mod tests {
         let ctx = Context::of(vec![(Class::Remote, false)], Some(Folder::Remote));
         let refusal = ctx.refusal(Op::Trash).expect("devia recusar");
         assert_eq!(refusal, Refusal::Item(Class::Remote));
-        assert!(reason_for(refusal, Op::Trash).contains("Shift+Delete"));
+        assert!(reason_for(refusal, Op::Trash).contains(&crate::keymap::label("win.delete")));
+        assert!(!crate::keymap::label("win.delete").is_empty());
         assert!(ctx.allows(Op::Delete));
         // As outras recusas de servidor seguem com a mensagem de antes.
         assert_eq!(reason_for(refusal, Op::Tags), reason(refusal));

@@ -178,7 +178,10 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
         }
         _ => (tr!("Fazer como administrador…"), false),
     };
-    secondary.push_str(tr!("\n\nO que for feito como administrador não pode ser desfeito com Ctrl+Z."));
+    secondary.push_str(&tr!(
+        "\n\nO que for feito como administrador não pode ser desfeito com Desfazer{}.",
+        crate::keymap::hint("win.undo")
+    ));
 
     let dialog = gtk::MessageDialog::new(
         util::live_parent(parent.as_ref()),

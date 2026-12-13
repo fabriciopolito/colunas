@@ -23,71 +23,6 @@ use crate::trash;
 use crate::undo;
 use crate::util;
 
-/// Atalhos de teclado das ações da janela. (Enter, Delete, Ctrl+C/X/V e
-/// Espaço são tratados dentro das listas, para não atrapalhar campos de
-/// texto.)
-pub fn set_accels(app: &gtk::Application) {
-    let accels: &[(&str, &[&str])] = &[
-        ("win.view-mode::icons", &["<Control>1"]),
-        ("win.view-mode::list", &["<Control>2"]),
-        ("win.view-mode::columns", &["<Control>3"]),
-        ("win.view-mode::gallery", &["<Control>4"]),
-        ("win.back", &["<Alt>Left", "<Control>bracketleft"]),
-        ("win.forward", &["<Alt>Right", "<Control>bracketright"]),
-        (
-            "win.show-hidden",
-            &["<Control><Shift>period", "<Control><Shift>greater", "<Control>h"],
-        ),
-        ("win.new-folder", &["<Control><Shift>n"]),
-        ("win.duplicate", &["<Control>d"]),
-        ("win.properties", &["<Control>i"]),
-        ("win.find", &["<Control>f"]),
-        ("win.new-tab", &["<Control>t"]),
-        ("win.close-tab", &["<Control>w"]),
-        ("win.next-tab", &["<Control>Page_Down", "<Control>Tab"]),
-        ("win.prev-tab", &["<Control>Page_Up", "<Control><Shift>ISO_Left_Tab"]),
-        ("win.location", &["<Control>l"]),
-        ("win.new-window", &["<Control>n"]),
-        ("win.show-preview", &["<Control><Shift>p"]),
-        ("win.show-sidebar", &["<Control><Alt>s"]),
-        ("win.show-pathbar", &["<Control><Alt>p"]),
-        ("win.show-statusbar", &["<Control>slash"]),
-        ("win.terminal", &["F4"]),
-        ("win.refresh", &["F5"]),
-        // Zoom da listagem (com o foco no terminal, estas teclas são dele).
-        ("win.zoom-in", &["<Control>plus", "<Control>equal", "<Control>KP_Add"]),
-        ("win.zoom-out", &["<Control>minus", "<Control>KP_Subtract"]),
-        ("win.zoom-reset", &["<Control>0", "<Control>KP_0"]),
-        ("win.undo", &["<Control>z"]),
-        ("win.redo", &["<Control><Shift>z", "<Control>y"]),
-        ("win.empty-trash", &["<Control><Shift>Delete"]),
-        ("win.new-folder-with-selection", &["<Control><Alt>n"]),
-        // Atalhos para ir direto às pastas pessoais.
-        ("win.go-home", &["<Control><Shift>h"]),
-        ("win.go-documents", &["<Control><Shift>o"]),
-        ("win.go-downloads", &["<Control><Alt>l"]),
-        ("win.go-desktop", &["<Control><Shift>d"]),
-        ("win.go-to-folder", &["<Control><Shift>g"]),
-        ("win.open", &["<Control>o"]),
-        ("win.connect-server", &["<Control>k"]),
-        ("win.palette", &["<Control>p"]),
-        ("win.show-shelf", &["<Control><Alt>b"]),
-        ("win.add-to-shelf", &["<Control><Shift>b"]),
-        ("win.clear-tags", &["<Control><Alt>0", "<Control><Alt>KP_0"]),
-        ("win.shortcuts", &["<Control>question", "<Control>F1"]),
-    ];
-    for (action, keys) in accels {
-        app.set_accels_for_action(action, keys);
-    }
-    // Etiquetas: Ctrl+Alt+1…7 ligam/desligam as 7 primeiras da lista.
-    // (Ctrl+1…4 já trocam a visualização.)
-    for n in 1..=7 {
-        let keys = [format!("<Control><Alt>{n}"), format!("<Control><Alt>KP_{n}")];
-        let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
-        app.set_accels_for_action(&format!("win.tag-{n}"), &keys);
-    }
-}
-
 pub struct ColunasWindow {
     window: gtk::ApplicationWindow,
     notebook: gtk::Notebook,
@@ -483,12 +418,12 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu, gtk::MenuBar) 
     let nav = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     nav.style_context().add_class("linked");
     for (action, icon, tip) in [
-        ("win.back", "go-previous-symbolic", tr!("Voltar (Alt+←)")),
-        ("win.forward", "go-next-symbolic", tr!("Avançar (Alt+→)")),
+        ("win.back", "go-previous-symbolic", tr!("Voltar")),
+        ("win.forward", "go-next-symbolic", tr!("Avançar")),
     ] {
         let button = gtk::Button::from_icon_name(Some(icon), gtk::IconSize::SmallToolbar);
         button.set_action_name(Some(action));
-        button.set_tooltip_text(Some(tip));
+        crate::keymap::bind_tooltip(&button, tip, action);
         nav.pack_start(&button, false, false, 0);
     }
     let item = gtk::ToolItem::new();
@@ -518,27 +453,29 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu, gtk::MenuBar) 
     // temas, então damos alternativas: o GTK usa a primeira que encontrar.
     let views = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     views.style_context().add_class("linked");
-    let options: [(ViewMode, &[&str], &str); 4] = [
-        (ViewMode::Icons, &["view-grid-symbolic"], tr!("Ícones (Ctrl+1)")),
-        (ViewMode::List, &["view-list-symbolic"], tr!("Lista (Ctrl+2)")),
+    let options: [(ViewMode, &[&str], &'static str, &'static str); 4] = [
+        (ViewMode::Icons, &["view-grid-symbolic"], tr!("Ícones"), "win.view-mode::icons"),
+        (ViewMode::List, &["view-list-symbolic"], tr!("Lista"), "win.view-mode::list"),
         (
             ViewMode::Columns,
             &["view-column-symbolic", "xsi-view-column-symbolic", "view-dual-symbolic"],
-            tr!("Colunas (Ctrl+3)"),
+            trc!("modo-de-exibicao", "Colunas"),
+            "win.view-mode::columns",
         ),
         (
             ViewMode::Gallery,
             &["view-paged-symbolic", "xsi-view-paged-symbolic", "image-x-generic-symbolic"],
-            tr!("Galeria (Ctrl+4)"),
+            tr!("Galeria"),
+            "win.view-mode::gallery",
         ),
     ];
-    for (mode, icon_names, tip) in options {
+    for (mode, icon_names, tip, accel_action) in options {
         let button = gtk::ToggleButton::new();
         let icon = gio::ThemedIcon::from_names(icon_names);
         button.set_image(Some(&gtk::Image::from_gicon(&icon, gtk::IconSize::SmallToolbar)));
         button.set_action_name(Some("win.view-mode"));
         button.set_action_target_value(Some(&mode.id().to_variant()));
-        button.set_tooltip_text(Some(tip));
+        crate::keymap::bind_tooltip(&button, tip, accel_action);
         views.pack_start(&button, false, false, 0);
     }
     let item = gtk::ToolItem::new();
@@ -549,7 +486,7 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu, gtk::MenuBar) 
     let search_entry = gtk::SearchEntry::new();
     search_entry.set_placeholder_text(Some(tr!("Buscar")));
     search_entry.set_width_chars(SEARCH_NARROW);
-    search_entry.set_tooltip_text(Some(tr!("Buscar nesta pasta e nas subpastas (Ctrl+F)")));
+    crate::keymap::bind_tooltip(&search_entry, tr!("Buscar nesta pasta e nas subpastas"), "win.find");
     search_entry.set_margin_start(6);
     let item = gtk::ToolItem::new();
     item.add(&search_entry);
@@ -559,19 +496,38 @@ fn build_toolbar() -> (gtk::Toolbar, gtk::SearchEntry, gio::Menu, gtk::MenuBar) 
 }
 
 /// Seção de menu com os itens dados: (rótulo, ação, atalho só para mostrar).
-/// O atalho só é dado aqui quando a tecla é tratada dentro das listas (Ctrl+C,
-/// Delete...); os atalhos da janela aparecem sozinhos. `Some("")` esconde o
-/// atalho.
-fn menu_section(items: &[(&str, &str, Option<&str>)]) -> gio::Menu {
+/// Os atalhos da janela aparecem sozinhos (o GTK acompanha as mudanças). As
+/// teclas tratadas dentro das listas (Ctrl+C, Delete...) não são atalhos do
+/// GTK: o texto delas vem de `keymap` e é refeito quando o usuário as muda.
+/// `Some("")` esconde o atalho.
+fn menu_section(items: &[(&'static str, &'static str, Option<&str>)]) -> gio::Menu {
     let section = gio::Menu::new();
-    for (label, action, accel) in items {
+    for (index, (label, action, accel)) in items.iter().enumerate() {
+        let list_key = accel.is_none()
+            && crate::keymap::by_action(action).is_some_and(|e| e.scope == crate::keymap::Scope::List);
         let item = gio::MenuItem::new(Some(label), Some(action));
-        if let Some(accel) = accel {
+        if list_key {
+            set_list_accel(&item, action);
+            let weak = section.downgrade();
+            let (label, action, index) = (*label, *action, index as i32);
+            crate::keymap::watch(move || {
+                let Some(section) = weak.upgrade() else { return false };
+                let item = gio::MenuItem::new(Some(label), Some(action));
+                set_list_accel(&item, action);
+                section.remove(index);
+                section.insert_item(index, &item);
+                true
+            });
+        } else if let Some(accel) = accel {
             item.set_attribute_value("accel", Some(&accel.to_variant()));
         }
         section.append_item(&item);
     }
     section
+}
+
+fn set_list_accel(item: &gio::MenuItem, action: &str) {
+    item.set_attribute_value("accel", Some(&crate::keymap::menu_accel(action).to_variant()));
 }
 
 /// Barra de menus em texto (Arquivo, Editar, Exibir...), como a do Nemo.
@@ -612,18 +568,18 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     let undo_section = gio::Menu::new();
     edit_menu.append_section(None, &undo_section);
     edit_menu.append_section(None, &menu_section(&[
-        (tr!("Recortar"), "win.cut", Some("<Control>x")),
-        (tr!("Copiar"), "win.copy", Some("<Control>c")),
-        (tr!("Colar"), "win.paste", Some("<Control>v")),
+        (tr!("Recortar"), "win.cut", None),
+        (tr!("Copiar"), "win.copy", None),
+        (tr!("Colar"), "win.paste", None),
     ]));
     edit_menu.append_section(None, &menu_section(&[
         (tr!("Duplicar"), "win.duplicate", None),
-        (tr!("Renomear…"), "win.rename", Some("Return")),
+        (tr!("Renomear…"), "win.rename", None),
         (tr!("Copiar caminho"), "win.copy-path", None),
     ]));
     edit_menu.append_section(None, &menu_section(&[
-        (tr!("Mover para a lixeira"), "win.trash", Some("Delete")),
-        (tr!("Excluir permanentemente…"), "win.delete", Some("<Shift>Delete")),
+        (tr!("Mover para a lixeira"), "win.trash", None),
+        (tr!("Excluir permanentemente…"), "win.delete", None),
     ]));
     let tags_menu = menu_section(&[
         (tr!("Etiquetas…"), "win.edit-tags", None),
@@ -869,7 +825,7 @@ impl ColunasWindow {
         let close = gtk::Button::from_icon_name(Some("window-close-symbolic"), gtk::IconSize::Menu);
         close.set_relief(gtk::ReliefStyle::None);
         close.set_focus_on_click(false);
-        close.set_tooltip_text(Some(tr!("Fechar aba (Ctrl+W)")));
+        crate::keymap::bind_tooltip(&close, tr!("Fechar aba"), "win.close-tab");
         let weak = self.me.clone();
         let weak_tab = Rc::downgrade(&tab);
         close.connect_clicked(move |_| {
@@ -1237,7 +1193,7 @@ impl ColunasWindow {
                 util::show_info(
                     self.parent().as_ref(),
                     tr!("Esta operação não está disponível aqui"),
-                    location::reason_for(refusal, op),
+                    &location::reason_for(refusal, op),
                 );
                 false
             }

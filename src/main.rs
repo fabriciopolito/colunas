@@ -22,6 +22,7 @@ mod file_diff;
 mod file_ops;
 mod item_view;
 mod jobs;
+mod keymap;
 mod permissions;
 mod properties;
 mod provenance;
@@ -46,6 +47,7 @@ mod shelf;
 mod shortcuts;
 mod sidebar;
 mod svg_preview;
+mod system_keys;
 mod sysinfo;
 mod tab;
 mod tags;
@@ -77,7 +79,7 @@ fn main() -> glib::ExitCode {
     let app = gtk::Application::new(Some(APP_ID), gio::ApplicationFlags::HANDLES_OPEN);
 
     app.connect_startup(|app| {
-        window::set_accels(app);
+        keymap::init(app);
         // Depois de mover, renomear ou apagar algo, a Prateleira confere
         // se os itens dela ainda estão no lugar.
         undo::connect_changed(shelf::prune_missing);

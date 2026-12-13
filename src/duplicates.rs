@@ -1001,9 +1001,10 @@ impl DupWindow {
                 util::format_size(bytes)
             ),
         );
-        dialog.set_secondary_text(Some(tr!(
+        dialog.set_secondary_text(Some(&tr!(
             "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela \
-             Lixeira ou desfazer com Ctrl+Z na janela do Colunas."
+             Lixeira ou com Desfazer{} na janela do Colunas.",
+            crate::keymap::hint("win.undo")
         )));
         dialog.add_button(tr!("Cancelar"), gtk::ResponseType::Cancel);
         let ok = dialog.add_button(tr!("Mandar para a Lixeira"), gtk::ResponseType::Accept);
