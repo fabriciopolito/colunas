@@ -142,6 +142,7 @@ static ENTRIES: &[Entry] = &[
         "new-folder-with-selection", "win.new-folder-with-selection", n_!("Nova pasta com seleção"), Files, Window,
         ["<Control><Alt>n"]
     ),
+    entry!("new-file", "win.new-file", n_!("Novo arquivo"), Files, Window, ["<Control><Alt><Shift>n"]),
     entry!("duplicate", "win.duplicate", n_!("Duplicar"), Files, Window, ["<Control>d"]),
     entry!("copy", "win.copy", n_!("Copiar"), Files, List, ["<Control>c"]),
     entry!("cut", "win.cut", n_!("Recortar"), Files, List, ["<Control>x"]),
@@ -838,6 +839,9 @@ mod tests {
         assert_eq!(keys("prev-tab"), ["<Control>Page_Up", "<Control><Shift>Tab", "<Control><Shift>ISO_Left_Tab"]);
         assert_eq!(keys("zoom-reset"), ["<Control>0", "<Control>KP_0"]);
         assert_eq!(keys("trash"), ["Delete", "<Control>BackSpace"]);
+        // Novo arquivo ganhou tecla própria, ao lado de Nova pasta (Ctrl+Shift+N)
+        // e Nova pasta com seleção (Ctrl+Alt+N).
+        assert_eq!(keys("new-file"), ["<Control><Alt><Shift>n"]);
         assert_eq!(by_action("win.view-mode::list").unwrap().id, "view-list");
     }
 
@@ -1042,6 +1046,13 @@ mod teclas_reais_por_acao {
         let mut pool: Vec<String> = ('a'..='z').map(|c| format!("<Control><Alt><Shift>{c}")).collect();
         pool.extend((1..=12).map(|n| format!("<Control><Shift>F{n}")));
         pool.extend((0..=9).map(|n| format!("<Control><Alt><Shift>{n}")));
+        pool.extend((1..=12).map(|n| format!("<Alt><Shift>F{n}")));
+        // Nenhuma tecla nova pode ser padrão de outra ação: a antiga precisa
+        // ficar sem dono (Ctrl+Alt+Shift+N é o Novo arquivo).
+        pool.retain(|k| {
+            let k = parse(k).unwrap();
+            !ENTRIES.iter().any(|e| e.keys.iter().chain(e.extra).any(|d| same(parse(d).unwrap(), k)))
+        });
         assert!(pool.len() >= ENTRIES.len());
         let saved: Vec<(String, String)> =
             ENTRIES.iter().zip(&pool).map(|(e, k)| (e.id.to_string(), k.clone())).collect();
