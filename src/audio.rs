@@ -265,6 +265,9 @@ struct Player {
     tags: RefCell<Vec<(String, String)>>,
     tags_shown: Cell<bool>,
     cover_set: Cell<bool>,
+    /// O que o GStreamer avisou que falta ("Windows Media Audio 8 decoder"...),
+    /// mostrado junto com o erro.
+    missing: RefCell<Vec<String>>,
     _bus_watch: RefCell<Option<gst::bus::BusWatchGuard>>,
 }
 
@@ -382,6 +385,7 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
             tags: RefCell::new(Vec::new()),
             tags_shown: Cell::new(false),
             cover_set: Cell::new(false),
+            missing: RefCell::new(Vec::new()),
             _bus_watch: RefCell::new(None),
         });
         player.connect(&stop_button, &player_box, cover_size);
@@ -393,6 +397,25 @@ pub fn attach(content: &gtk::Box, cover: &gtk::Image, file: &gio::File, cover_si
             let _ = player.playbin.set_state(gst::State::Paused);
         }
     });
+}
+
+/// Erro de plugin faltando: o que falta (quando o GStreamer diz) e como
+/// instalar. `command` é `None` numa distribuição não testada.
+fn missing_plugin_text(parts: &[String], command: Option<String>) -> String {
+    let first = if parts.is_empty() {
+        tr!("Não foi possível tocar: falta o decodificador deste formato.").to_string()
+    } else {
+        tr!("Não foi possível tocar: falta {}.", parts.join(", "))
+    };
+    let second = match command {
+        Some(cmd) => tr!("Instale com: {}", cmd),
+        None => tr!(
+            "Instale os plugins do GStreamer (base, good, ugly e libav) \
+             pelo gerenciador de pacotes do sistema."
+        )
+        .to_string(),
+    };
+    format!("{first}\n{second}")
 }
 
 fn show_message(label: &gtk::Label, text: &str) {
@@ -569,17 +592,30 @@ impl Player {
                 self.set_playing_ui(false);
                 self.play_button.set_sensitive(false);
                 self.scale.set_sensitive(false);
+                // Quem decide é o tipo do erro, como antes; a lista só dá nome ao
+                // que falta (um aviso de plugin de um fluxo secundário não
+                // transforma outro erro em "falta decodificador").
                 let missing = err.error().matches(gst::CoreError::MissingPlugin)
                     || err.error().matches(gst::StreamError::CodecNotFound);
-                show_message(
-                    &self.message,
-                    if missing {
-                        tr!("Não foi possível tocar: falta o decodificador deste formato.\n\
-                         Instale com: sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly")
-                    } else {
-                        tr!("Não foi possível tocar este arquivo.")
-                    },
-                );
+                let text = if missing {
+                    let parts = self.missing.borrow();
+                    missing_plugin_text(&parts, crate::install_hint::command(crate::install_hint::Need::Audio))
+                } else {
+                    tr!("Não foi possível tocar este arquivo.").to_string()
+                };
+                show_message(&self.message, &text);
+            }
+            // Antes do erro, o GStreamer diz o que falta ("missing-plugin").
+            MessageView::Element(el) => {
+                if let Some(s) = el.structure().filter(|s| s.name() == "missing-plugin") {
+                    let what = s.get::<String>("name").or_else(|_| s.get::<String>("detail"));
+                    if let Ok(what) = what {
+                        let mut parts = self.missing.borrow_mut();
+                        if !what.is_empty() && !parts.contains(&what) {
+                            parts.push(what);
+                        }
+                    }
+                }
             }
             MessageView::Tag(tag) => self.collect_tags(&tag.tags(), cover_size),
             MessageView::AsyncDone(_) => {
@@ -668,6 +704,22 @@ fn cover_pixbuf(sample: &gst::Sample, size: i32) -> Option<gdk_pixbuf::Pixbuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn texto_de_plugin_faltando() {
+        let parts = vec!["Windows Media Audio 8 decoder".to_string()];
+        assert_eq!(
+            missing_plugin_text(&parts, Some("sudo zypper install x".into())),
+            "Não foi possível tocar: falta Windows Media Audio 8 decoder.\nInstale com: sudo zypper install x"
+        );
+        // Sem o nome do componente: o texto de antes.
+        assert!(missing_plugin_text(&[], Some("cmd".into()))
+            .starts_with("Não foi possível tocar: falta o decodificador deste formato.\n"));
+        // Distribuição não testada: sem comando.
+        let generic = missing_plugin_text(&parts, None);
+        assert!(!generic.contains("sudo"), "{generic}");
+        assert_eq!(generic.lines().count(), 2);
+    }
 
     #[test]
     fn volume_nunca_amplifica() {

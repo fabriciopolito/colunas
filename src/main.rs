@@ -34,6 +34,7 @@ mod settings;
 mod folder_view;
 mod frecency;
 mod gif_preview;
+mod install_hint;
 mod history;
 mod listing;
 mod location;

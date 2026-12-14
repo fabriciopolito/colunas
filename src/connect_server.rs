@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::install_hint;
 use crate::settings;
 
 /// Tempo sem resposta do servidor até desistir. Não conta o tempo em que a
@@ -420,11 +421,18 @@ async fn ensure_known_host(a: &Rc<Attempt>, t: &Target, parent: &gtk::Dialog) ->
             )))
         }
         Err(_) => {
-            return Err(Outcome::Message(
-                tr!("<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n\
-                 Instale-o com: <tt>sudo apt install openssh-client</tt>")
+            return Err(Outcome::Message(match install_hint::command(install_hint::Need::Ssh) {
+                Some(cmd) => tr!(
+                    "<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n\
+                     Instale-o com: <tt>{}</tt>",
+                    esc(&cmd)
+                ),
+                None => tr!(
+                    "<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n\
+                     Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+                )
                 .into(),
-            ))
+            }))
         }
     };
     let get = |key: &str| {
@@ -679,13 +687,23 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     }
 
     if e.matches(gio::IOErrorEnum::NotSupported) || has(&["not supported", "não suportad", "não é suportad"]) {
-        return tr!(
-            "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n\
-             Instale os módulos de rede do GIO e abra o Colunas de novo:\n\
-             <tt>sudo apt install gvfs-backends</tt>{}",
-            esc(&t.scheme),
-            detail
-        );
+        return match install_hint::command(install_hint::Need::Network) {
+            Some(cmd) => tr!(
+                "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n\
+                 Instale os módulos de rede do GIO e abra o Colunas de novo:\n\
+                 <tt>{}</tt>{}",
+                esc(&t.scheme),
+                esc(&cmd),
+                detail
+            ),
+            None => tr!(
+                "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n\
+                 Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes \
+                 do sistema e abra o Colunas de novo.{}",
+                esc(&t.scheme),
+                detail
+            ),
+        };
     }
 
     let mut m = tr!("<b>Não foi possível conectar.</b>\n{}", esc(&raw));

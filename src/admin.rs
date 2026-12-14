@@ -137,7 +137,14 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
         util::show_error(
             parent.as_ref(),
             tr!("Sem permissão"),
-            tr!("Para fazer como administrador, instale o pkexec:\nsudo apt install pkexec"),
+            &match crate::install_hint::command(crate::install_hint::Need::Pkexec) {
+                Some(cmd) => tr!("Para fazer como administrador, instale o pkexec:\n{}", cmd),
+                None => tr!(
+                    "Para fazer como administrador, instale o pkexec \
+                     pelo gerenciador de pacotes do sistema."
+                )
+                .to_string(),
+            },
         );
         return;
     }

@@ -147,7 +147,7 @@ fn clean(s: &str) -> String {
 // ----------------------------------------------------------------------
 
 /// Lê um valor do os-release, tirando aspas e escapes.
-fn os_release_value(text: &str, key: &str) -> Option<String> {
+pub(crate) fn os_release_value(text: &str, key: &str) -> Option<String> {
     for line in text.lines() {
         let line = line.trim();
         let Some(rest) = line.strip_prefix(key).and_then(|r| r.strip_prefix('=')) else {
@@ -180,7 +180,7 @@ fn os_release_value(text: &str, key: &str) -> Option<String> {
 
 /// Texto do os-release: /etc primeiro, /usr/lib como alternativa
 /// (openSUSE e outras guardam o original lá).
-fn os_release_text() -> Option<String> {
+pub(crate) fn os_release_text() -> Option<String> {
     read_small(Path::new("/etc/os-release"))
         .or_else(|| read_small(Path::new("/usr/lib/os-release")))
 }

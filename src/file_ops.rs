@@ -1482,9 +1482,20 @@ fn extract_external(parent: Option<&gtk::Window>, path: &std::path::Path) {
         util::show_error(
             parent,
             tr!("Formato não suportado"),
-            tr!("O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n\
-             Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n\
-             sudo apt install file-roller p7zip-full"),
+            &match crate::install_hint::command(crate::install_hint::Need::Archive) {
+                Some(cmd) => tr!(
+                    "O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n\
+                     Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n\
+                     {}",
+                    cmd
+                ),
+                None => tr!(
+                    "O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n\
+                     Para outros formatos (7z, rar...), instale o Gerenciador de compactação \
+                     (file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+                )
+                .to_string(),
+            },
         );
         return;
     };

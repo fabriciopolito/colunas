@@ -438,12 +438,24 @@ msgid "Música"
 msgstr "Music"
 
 #: src/audio.rs
+msgid "Não foi possível tocar: falta o decodificador deste formato."
+msgstr "Couldn’t play: the decoder for this format is missing."
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta {}."
+msgstr "Couldn’t play: missing {}."
+
+#: src/audio.rs
+msgid "Instale com: {}"
+msgstr "Install it with: {}"
+
+#: src/audio.rs
 msgid ""
-"Não foi possível tocar: falta o decodificador deste formato.\n"
-"Instale com: sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly"
+"Instale os plugins do GStreamer (base, good, ugly e libav) pelo gerenciador "
+"de pacotes do sistema."
 msgstr ""
-"Couldn’t play: the decoder for this format is missing.\n"
-"Install it with: sudo apt install gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly"
+"Install the GStreamer plugins (base, good, ugly and libav) with your "
+"system’s package manager."
 
 #: src/column_view.rs src/conflict.rs src/folder_view.rs
 msgid "Pasta vazia"
@@ -570,10 +582,18 @@ msgstr "Permission denied"
 #: src/admin.rs
 msgid ""
 "Para fazer como administrador, instale o pkexec:\n"
-"sudo apt install pkexec"
+"{}"
 msgstr ""
 "To do this as administrator, install pkexec:\n"
-"sudo apt install pkexec"
+"{}"
+
+#: src/admin.rs
+msgid ""
+"Para fazer como administrador, instale o pkexec pelo gerenciador de pacotes "
+"do sistema."
+msgstr ""
+"To do this as administrator, install pkexec with your system’s package "
+"manager."
 
 #: src/admin.rs
 msgid "Excluir permanentemente como administrador…"
@@ -1208,10 +1228,18 @@ msgstr ""
 #: src/connect_server.rs
 msgid ""
 "<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
-"Instale-o com: <tt>sudo apt install openssh-client</tt>"
+"Instale-o com: <tt>{}</tt>"
 msgstr ""
 "<b>The <tt>ssh</tt> program wasn’t found.</b>\n"
-"Install it with: <tt>sudo apt install openssh-client</tt>"
+"Install it with: <tt>{}</tt>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+msgstr ""
+"<b>The <tt>ssh</tt> program wasn’t found.</b>\n"
+"Install the OpenSSH client with your system’s package manager."
 
 #: src/connect_server.rs
 msgid ""
@@ -1367,11 +1395,21 @@ msgstr " SSH uses port 22; if yours uses another one (e.g. 65002 at some hosting
 msgid ""
 "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
 "Instale os módulos de rede do GIO e abra o Colunas de novo:\n"
-"<tt>sudo apt install gvfs-backends</tt>{}"
+"<tt>{}</tt>{}"
 msgstr ""
 "<b>The system doesn’t support <tt>{}://</tt>.</b>\n"
 "Install the GIO network modules and open Colunas again:\n"
-"<tt>sudo apt install gvfs-backends</tt>{}"
+"<tt>{}</tt>{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes do "
+"sistema e abra o Colunas de novo.{}"
+msgstr ""
+"<b>The system doesn’t support <tt>{}://</tt>.</b>\n"
+"Install the GIO network modules (GVfs) with your system’s package manager "
+"and open Colunas again.{}"
 
 #: src/connect_server.rs
 msgid ""
@@ -2023,11 +2061,21 @@ msgstr "Unsupported format"
 msgid ""
 "O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
 "Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n"
-"sudo apt install file-roller p7zip-full"
+"{}"
 msgstr ""
 "Colunas extracts zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 and .xz.\n"
 "For other formats (7z, rar...), install the Archive Manager:\n"
-"sudo apt install file-roller p7zip-full"
+"{}"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação "
+"(file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+msgstr ""
+"Colunas extracts zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 and .xz.\n"
+"For other formats (7z, rar...), install the Archive Manager (file-roller) "
+"and 7-Zip with your system’s package manager."
 
 #: src/file_ops.rs
 msgid "Não foi possível abrir com {}"
