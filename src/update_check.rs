@@ -146,6 +146,10 @@ pub fn show(parent: &gtk::Window) {
         if let Some(container) = action_area.downcast_ref::<gtk::Container>() {
             container.set_border_width(12);
         }
+
+        if let Some(button_box) = action_area.downcast_ref::<gtk::ButtonBox>() {
+            button_box.set_layout(gtk::ButtonBoxStyle::Center);
+        }
     }
 
     // Endereço que o botão "Abrir página…" abre (definido com o resultado).
