@@ -48,6 +48,7 @@ mod shelf;
 mod shortcuts;
 mod sidebar;
 mod svg_preview;
+mod system_thumbnailer;
 mod system_keys;
 mod sysinfo;
 mod tab;

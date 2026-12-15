@@ -44,15 +44,17 @@ impl RawImage {
     }
 }
 
+const APPIMAGE_TYPE: &str = "application/vnd.appimage";
+
 /// Tipos que ganham miniatura nas listagens (ícones, lista, colunas,
-/// galeria). AppImage: só o ícone do app que já estiver no cache do
-/// freedesktop (gerado pelo gerenciador de arquivos do sistema); o Colunas
-/// não extrai nada do AppImage. Sem cache, fica o ícone de sempre.
+/// galeria). AppImage: o ícone do app, do cache do freedesktop ou gerado
+/// pelo gerador de miniaturas do sistema (ver generate_appimage). Sem
+/// nenhum dos dois, fica o ícone de sempre.
 pub fn wants_thumbnail(content_type: &str) -> bool {
     content_type.starts_with("image/")
         || content_type.starts_with("video/")
         || content_type == "application/pdf"
-        || content_type == "application/vnd.appimage"
+        || content_type == APPIMAGE_TYPE
 }
 
 fn thumbnail_dir(size_name: &str) -> PathBuf {
@@ -148,6 +150,107 @@ fn generate(path: &std::path::Path, uri: &str, mtime: i64, max: i32, is_gif: boo
     Some(fit(&pb, max))
 }
 
+/// Limite de tempo do gerador do sistema. Medido: ~0,13 s por AppImage,
+/// qualquer tamanho (só o ícone é lido). O limite cobre disco lento e
+/// barra arquivo malformado que deixe o gerador preso.
+const APPIMAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// Um gerador por vez no Colunas inteiro (várias visualizações podem
+/// pedir o mesmo arquivo ao mesmo tempo).
+static GENERATING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn generate_appimage(path: &std::path::Path, uri: &str, mtime: i64, max: i32) -> Option<Pixbuf> {
+    // Sem data não dá para validar o cache; servidor montado (gvfs) fica de fora.
+    if mtime == 0 || path.starts_with(glib::user_runtime_dir().join("gvfs")) {
+        return None;
+    }
+    let thumbnailer = crate::system_thumbnailer::find_for(APPIMAGE_TYPE)?;
+    let _one_at_a_time = GENERATING.lock().unwrap_or_else(|e| e.into_inner());
+    // Outra visualização pode ter gerado enquanto esta esperava a vez.
+    if let Some(pb) = from_cache(uri, mtime, None, max, false) {
+        return Some(pb);
+    }
+    if failed_before(uri, mtime) {
+        return None;
+    }
+    let dir = private_dir(&thumbnail_dir("large"))?;
+    let out = dir.join(format!("{}.colunas-{}-gerando.png", thumbnail_file_name(uri), std::process::id()));
+    let _ = std::fs::remove_file(&out);
+    let ok = thumbnailer.run(path, uri, &out, 256, APPIMAGE_TIMEOUT);
+    let pb = if ok { load_generated(&out) } else { None };
+    let _ = std::fs::remove_file(&out);
+    match pb {
+        Some(pb) => {
+            save_to_cache(&pb, uri, mtime);
+            Some(fit(&pb, max))
+        }
+        None => {
+            record_failure(uri, mtime);
+            None
+        }
+    }
+}
+
+/// Lê o PNG do gerador com tamanho conferido antes (um gerador com
+/// defeito não faz o Colunas abrir uma imagem gigante).
+fn load_generated(out: &std::path::Path) -> Option<Pixbuf> {
+    let (_, w, h) = Pixbuf::file_info(out)?;
+    if !(1..=1024).contains(&w) || !(1..=1024).contains(&h) {
+        return None;
+    }
+    let pb = Pixbuf::from_file(out).ok()?;
+    Some(fit(&pb, 256))
+}
+
+/// Pasta só do usuário (0700), criada se faltar.
+fn private_dir(dir: &std::path::Path) -> Option<PathBuf> {
+    use std::os::unix::fs::DirBuilderExt;
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(dir).ok()?;
+    Some(dir.to_path_buf())
+}
+
+fn fail_dir() -> PathBuf {
+    thumbnail_dir("fail").join("colunas")
+}
+
+fn failed_before(uri: &str, mtime: i64) -> bool {
+    failed_in(&fail_dir(), uri, mtime)
+}
+
+fn failed_in(dir: &std::path::Path, uri: &str, mtime: i64) -> bool {
+    let path = dir.join(thumbnail_file_name(uri));
+    if !path.exists() {
+        return false;
+    }
+    Pixbuf::from_file(&path)
+        .ok()
+        .and_then(|pb| pb.option("tEXt::Thumb::MTime"))
+        .and_then(|m| m.parse::<i64>().ok())
+        == Some(mtime)
+}
+
+fn record_failure(uri: &str, mtime: i64) {
+    record_failure_in(&fail_dir(), uri, mtime);
+}
+
+fn record_failure_in(dir: &std::path::Path, uri: &str, mtime: i64) {
+    use std::os::unix::fs::PermissionsExt;
+    let Some(dir) = private_dir(dir) else { return };
+    let Some(pb) = Pixbuf::new(Colorspace::Rgb, true, 8, 1, 1) else { return };
+    pb.fill(0);
+    let final_path = dir.join(thumbnail_file_name(uri));
+    let tmp_path = dir.join(format!("{}.colunas-{}.tmp", thumbnail_file_name(uri), std::process::id()));
+    let mtime = mtime.to_string();
+    let options = [("tEXt::Thumb::URI", uri), ("tEXt::Thumb::MTime", mtime.as_str()), ("tEXt::Software", "Colunas")];
+    if pb.savev(&tmp_path, "png", &options).is_ok() {
+        let _ = std::fs::set_permissions(&tmp_path, std::fs::Permissions::from_mode(0o600));
+        if std::fs::rename(&tmp_path, &final_path).is_ok() {
+            return;
+        }
+    }
+    let _ = std::fs::remove_file(&tmp_path);
+}
+
 fn save_to_cache(pb: &Pixbuf, uri: &str, mtime: i64) {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 
@@ -210,6 +313,8 @@ pub async fn preview_pixbuf(file: gio::File, info: gio::FileInfo, max: i32) -> O
             let path = local_path?;
             if content_type.starts_with("image/") {
                 generate(&path, &uri, mtime, max, is_gif)
+            } else if content_type == APPIMAGE_TYPE {
+                generate_appimage(&path, &uri, mtime, max)
             } else {
                 None
             }
@@ -307,6 +412,40 @@ mod tests {
         ] {
             assert!(!wants_thumbnail(ct), "{ct}");
         }
+    }
+
+    /// Falha registrada vale só para a mesma versão do arquivo: AppImage
+    /// atualizado (data nova) é tentado de novo.
+    #[test]
+    fn registro_de_falha_por_versao() {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-fail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let uri = "file:///home/u/app%20novo.AppImage";
+        assert!(!failed_in(&dir, uri, 1000));
+        record_failure_in(&dir, uri, 1000);
+        assert!(failed_in(&dir, uri, 1000));
+        assert!(!failed_in(&dir, uri, 2000));
+        assert!(!failed_in(&dir, "file:///outro.AppImage", 1000));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// PNG do gerador: tamanho conferido antes de abrir.
+    #[test]
+    fn confere_png_gerado() {
+        let dir = std::env::temp_dir().join(format!("colunas-teste-gerado-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let save = |name: &str, w: i32, h: i32| {
+            let p = dir.join(name);
+            Pixbuf::new(Colorspace::Rgb, true, 8, w, h).unwrap().savev(&p, "png", &[]).unwrap();
+            p
+        };
+        let ok = load_generated(&save("ok.png", 512, 512)).unwrap();
+        assert_eq!((ok.width(), ok.height()), (256, 256));
+        assert!(load_generated(&save("grande.png", 4000, 10)).is_none());
+        std::fs::write(dir.join("lixo.png"), b"nao e png").unwrap();
+        assert!(load_generated(&dir.join("lixo.png")).is_none());
+        assert!(load_generated(&dir.join("nao-existe.png")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A miniatura do AppImage vem do cache do freedesktop pelo mesmo
