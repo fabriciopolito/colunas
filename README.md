@@ -597,29 +597,33 @@ color. In the sidebar, hover over a heading to hide/show the section.
 
 ## Language
 
-Colunas is available in **Português (Brasil)** and **English**. On first
-run it follows the operating system's language: if the system is set to
-Portuguese (Brazil, Portugal or any other variant), it starts in
-Portuguese; any other language, or a language that can't be determined,
-starts in English. The language is read from the `LANGUAGE`, `LC_ALL`,
+Colunas is available in 9 languages: **Português (Brasil)**, **English**,
+**Español**, **Deutsch**, **Français**, **Italiano**, **Русский**,
+**简体中文** (Simplified Chinese) and **日本語**. On first run it follows the
+operating system's language, in any regional variant (Portuguese from
+Portugal, Spanish from Mexico, German from Austria...). For Chinese, only
+Simplified is available: systems set to Traditional Chinese (Taiwan, Hong
+Kong, Macau) start in English, and so does any other language, or a language
+that can't be determined. The language is read from the `LANGUAGE`, `LC_ALL`,
 `LC_MESSAGES` and `LANG` environment variables (in that order, as gettext
 does) and, if none of them names a language, from the system locale files
 (`~/.config/locale.conf`, `/etc/locale.conf`, `/etc/default/locale`,
 `/etc/sysconfig/i18n`, `/etc/env.d/02locale`, `/etc/locale`).
 
-To switch, use the ≡ menu → **Idioma** / **Language**. The change takes
+To switch, use **Edit → Language** (**Editar → Idioma**). The change takes
 effect immediately: the windows are rebuilt in the new language, with the
 same tabs, and the choice is saved. Dates, times, numbers and sizes also
-follow the language ("21/11/2026 às 14:05" and "2,3 MB" / "Nov 21, 2026 at
-2:05 PM" and "2.3 MB"), as do GTK's own strings (file chooser, text field
-menus).
+follow the language ("21/11/2026 às 14:05" and "2,3 MB" in Portuguese, "Nov
+21, 2026 at 2:05 PM" and "2.3 MB" in English), as do GTK's own strings (file chooser, text field
+menus), as long as the system has GTK's translations for that language.
 
-Translations live in `po/en.po` (gettext format, embedded in the program at
-build time). In the code, strings go through `tr!("…")` (or `trn!` for
+Translations live in `po/`, one file per language (gettext format, embedded
+in the program at build time). A string missing from a language is shown in
+English. In the code, strings go through `tr!("…")` (or `trn!` for
 singular/plural, and `trc!("context", "…")` when the same string needs
 different translations, such as “Voltar” = “Back” or “Keep Editing”); the
 test `cargo test todos_os_textos_tem_traducao` flags any marked string that
-doesn't have a translation yet.
+doesn't have a translation yet in any of the languages.
 
 ## Configuration
 
@@ -649,7 +653,7 @@ You can delete any of these files to go back to the defaults.
 ## Project structure
 
 - `src/main.rs` — starts the application
-- `src/i18n.rs` and `po/en.po` — languages: translation, system language detection, dates, numbers and sizes
+- `src/i18n.rs` and `po/*.po` — languages: translation, system language detection, dates, numbers and sizes
 - `src/window.rs` — window, toolbar, tabs, actions and shortcuts
 - `src/tab.rs` — a tab: views, history, search, Ctrl+L, status
 - `src/sidebar.rs` — Places, Bookmarks, Devices, Trash, Tags

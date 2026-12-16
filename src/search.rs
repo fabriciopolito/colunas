@@ -104,7 +104,7 @@ pub enum SizeUnit {
 }
 
 impl SizeUnit {
-    pub const ALL: [(SizeUnit, &'static str); 3] = [(SizeUnit::Kb, "KB"), (SizeUnit::Mb, "MB"), (SizeUnit::Gb, "GB")];
+    pub const ALL: [(SizeUnit, &'static str); 3] = [(SizeUnit::Kb, n_!("KB")), (SizeUnit::Mb, n_!("MB")), (SizeUnit::Gb, n_!("GB"))];
 
     /// Bytes por unidade (decimal, como o resto do Colunas: 1 MB = 1000 KB).
     fn bytes(self) -> f64 {
@@ -135,7 +135,7 @@ impl SizeFilter {
         }
     }
     pub fn describe(&self) -> String {
-        let unit = SizeUnit::ALL.iter().find(|u| u.0 == self.unit).map(|u| u.1).unwrap_or("");
+        let unit = SizeUnit::ALL.iter().find(|u| u.0 == self.unit).map(|u| crate::i18n::tr(u.1)).unwrap_or("");
         let amount = format!("{}", self.amount).replace('.', &crate::i18n::decimal_separator().to_string());
         if self.cmp == SizeCmp::Greater {
             tr!("maior que {} {}", amount, unit)
@@ -178,7 +178,7 @@ impl DateFilter {
             ),
             other => {
                 let label = Self::PRESETS.iter().find(|p| p.0 == *other).map(|p| crate::i18n::tr(p.1)).unwrap_or("");
-                tr!("modificado: {}", label.to_lowercase())
+                tr!("modificado: {}", crate::i18n::lower_in_sentence(label))
             }
         }
     }

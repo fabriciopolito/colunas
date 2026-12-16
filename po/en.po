@@ -3106,8 +3106,8 @@ msgid "regex (busca e renomear em lote)"
 msgstr "regex (search and batch rename)"
 
 #: src/about.rs
-msgid "Tradução para o inglês"
-msgstr "English translation"
+msgid "Tradução"
+msgstr "Translation"
 
 #: src/item_view.rs
 msgid "Novo arquivo"
@@ -4483,3 +4483,76 @@ msgstr "Alt with a letter or number opens the menus in the menu bar (File, Edit�
 #: src/keymap.rs
 msgid "{} abre a barra de menus ou o menu de contexto."
 msgstr "{} opens the menu bar or the context menu."
+
+#: src/oplog.rs src/photo_info.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/oplog.rs
+msgid "{} min {} s"
+msgstr "{} min {} s"
+
+#: src/oplog.rs src/sysinfo.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/sysinfo.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/jobs.rs
+msgid "{}/s"
+msgstr "{}/s"
+
+#: src/audio.rs
+msgid "{} kbps"
+msgstr "{} kbps"
+
+#: src/photo_info.rs src/preview.rs
+msgid "{} × {} pixels"
+msgstr "{} × {} pixels"
+
+#: src/photo_info.rs
+msgid "Flash"
+msgstr "Flash"
+
+#: src/i18n.rs
+msgid "kB"
+msgstr "kB"
+
+#: src/search.rs src/duplicates.rs
+msgid "KB"
+msgstr "KB"
+
+#: src/i18n.rs src/search.rs src/duplicates.rs
+msgid "MB"
+msgstr "MB"
+
+#: src/i18n.rs src/search.rs
+msgid "GB"
+msgstr "GB"
+
+#: src/i18n.rs
+msgid "TB"
+msgstr "TB"
+
+#: src/i18n.rs
+msgid "PB"
+msgstr "PB"
+
+#: src/i18n.rs
+msgid "EB"
+msgstr "EB"
+
+#: src/file_ops.rs src/tab.rs src/admin.rs
+msgid "“{}”"
+msgstr "“{}”"
+
+#: src/archive.rs src/batch_rename.rs src/compare.rs src/file_diff.rs src/file_ops.rs
+msgid "“{}”: {}"
+msgstr "“{}”: {}"
+
+#: src/conflict.rs
+msgctxt "item-em-conflito"
+msgid "Novo"
+msgstr "New"

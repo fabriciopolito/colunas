@@ -1,0 +1,4449 @@
+# Tradução do Colunas para o japonês (Japanese translation of Colunas).
+# O texto em português (msgid) é a chave; msgstr é a tradução.
+# Para conferir se falta alguma tradução: cargo test todos_os_textos_tem_traducao
+msgid ""
+msgstr ""
+"Project-Id-Version: colunas\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/window.rs
+msgid "Lista"
+msgstr "リスト"
+
+#: src/window.rs
+msgctxt "modo-de-exibicao"
+msgid "Colunas"
+msgstr "カラム"
+
+#: src/window.rs
+msgid "Galeria"
+msgstr "ギャラリー"
+
+#: src/window.rs
+msgid "Buscar"
+msgstr "検索"
+
+#: src/window.rs
+msgid "Buscar nesta pasta e nas subpastas"
+msgstr "このフォルダーとサブフォルダーを検索"
+
+#: src/window.rs src/palette.rs
+msgid "Nova janela"
+msgstr "新しいウィンドウ"
+
+#: src/window.rs src/palette.rs
+msgid "Nova aba"
+msgstr "新しいタブ"
+
+#: src/window.rs src/undo.rs src/item_view.rs src/palette.rs
+msgid "Nova pasta"
+msgstr "新しいフォルダー"
+
+#: src/window.rs src/palette.rs
+msgid "Nova pasta com seleção"
+msgstr "選択項目から新しいフォルダー"
+
+#: src/window.rs src/util.rs src/palette.rs src/sidebar.rs
+msgid "Pasta pessoal"
+msgstr "ホーム"
+
+#: src/window.rs src/sidebar.rs
+msgid "Documentos"
+msgstr "ドキュメント"
+
+#: src/window.rs src/sidebar.rs
+msgid "Downloads"
+msgstr "ダウンロード"
+
+#: src/window.rs src/sidebar.rs
+msgid "Área de trabalho"
+msgstr "デスクトップ"
+
+#: src/window.rs
+msgid "Paleta de comandos…"
+msgstr "コマンドパレット…"
+
+#: src/window.rs src/palette.rs
+msgid "Ir para pasta…"
+msgstr "フォルダーへ移動…"
+
+#: src/window.rs src/palette.rs
+msgid "Conectar a servidor…"
+msgstr "サーバーへ接続…"
+
+#: src/window.rs
+msgid "Como ícones"
+msgstr "アイコン表示"
+
+#: src/window.rs
+msgid "Como lista"
+msgstr "リスト表示"
+
+#: src/window.rs
+msgid "Como colunas"
+msgstr "カラム表示"
+
+#: src/window.rs
+msgid "Como galeria"
+msgstr "ギャラリー表示"
+
+#: src/window.rs src/palette.rs
+msgid "Barra lateral"
+msgstr "サイドバー"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de caminho"
+msgstr "パスバー"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de status"
+msgstr "ステータスバー"
+
+#: src/window.rs src/palette.rs
+msgid "Painel de pré-visualização"
+msgstr "プレビューパネル"
+
+#: src/window.rs src/palette.rs
+msgid "Prateleira"
+msgstr "シェルフ"
+
+#: src/window.rs src/palette.rs
+msgid "Tocar músicas ao selecionar"
+msgstr "選択時に音楽を再生"
+
+#: src/window.rs src/palette.rs
+msgid "Arquivos ocultos"
+msgstr "隠しファイル"
+
+#: src/window.rs src/palette.rs
+msgid "Calcular tamanho das pastas"
+msgstr "フォルダーのサイズを計算"
+
+#: src/window.rs src/palette.rs
+msgid "Ícones no menu de contexto"
+msgstr "コンテキストメニューのアイコン"
+
+#: src/window.rs
+msgid "_Arquivo"
+msgstr "ファイル(_F)"
+
+#: src/window.rs
+msgid "_Editar"
+msgstr "編集(_E)"
+
+#: src/window.rs
+msgid "E_xibir"
+msgstr "表示(_V)"
+
+#: src/window.rs
+msgid "_Ir"
+msgstr "移動(_G)"
+
+#: src/window.rs
+msgid "_Ferramentas"
+msgstr "ツール(_T)"
+
+#: src/window.rs
+msgid "Aj_uda"
+msgstr "ヘルプ(_H)"
+
+#: src/window.rs
+msgid "Voltar"
+msgstr "戻る"
+
+#: src/window.rs
+msgid "Avançar"
+msgstr "進む"
+
+#: src/window.rs
+msgid "Idioma"
+msgstr "言語"
+
+#: src/window.rs src/shortcuts.rs
+msgid "Atalhos de teclado"
+msgstr "キーボードショートカット"
+
+#: src/shortcuts.rs
+msgid "Atualizar a pasta"
+msgstr "フォルダーを再読み込み"
+
+#: src/shortcuts.rs
+msgid "Janelas e abas"
+msgstr "ウィンドウとタブ"
+
+#: src/shortcuts.rs
+msgid "Navegação"
+msgstr "ナビゲーション"
+
+#: src/shortcuts.rs
+msgid "Arquivos"
+msgstr "ファイル"
+
+#: src/shortcuts.rs
+msgid "Exibição"
+msgstr "表示"
+
+#: src/shortcuts.rs
+msgid "Ajuda"
+msgstr "ヘルプ"
+
+#: src/shortcuts.rs
+msgid "Próxima aba"
+msgstr "次のタブ"
+
+#: src/shortcuts.rs
+msgid "Aba anterior"
+msgstr "前のタブ"
+
+#: src/shortcuts.rs
+msgid "Pré-visualização rápida"
+msgstr "クイックプレビュー"
+
+#: src/shortcuts.rs
+msgid "Pôr ou tirar as etiquetas 1 a 7"
+msgstr "タグ 1～7 を付ける/外す"
+
+#: src/window.rs src/jobs.rs src/palette.rs
+msgid "Operações de arquivo"
+msgstr "ファイル操作"
+
+#: src/window.rs src/palette.rs src/history.rs
+msgid "Histórico de operações"
+msgstr "操作履歴"
+
+#: src/window.rs src/item_view.rs src/tab.rs src/palette.rs
+msgid "Esvaziar Lixeira…"
+msgstr "ゴミ箱を空にする…"
+
+#: src/window.rs
+msgid "Selecione um ou dois arquivos"
+msgstr "ファイルを1つまたは2つ選択してください"
+
+#: src/window.rs
+msgid "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro."
+msgstr "2つのファイルを選択すると互いに比較します。1つの場合は、もう一方を選びます。"
+
+#: src/jobs.rs
+msgid "Nenhuma operação em andamento"
+msgstr "実行中の操作はありません"
+
+#: src/jobs.rs
+msgid "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem."
+msgstr "コピー、移動、圧縮、展開は、実行中にここに表示されます。"
+
+#: src/jobs.rs
+msgid "\nClique para ver as operações de arquivo"
+msgstr "\nクリックするとファイル操作を表示します"
+
+#: src/jobs.rs
+msgid "Limite de velocidade:"
+msgstr "速度制限:"
+
+#: src/jobs.rs
+msgid "Subir na fila"
+msgstr "キューの上へ移動"
+
+#: src/jobs.rs
+msgid "Descer na fila"
+msgstr "キューの下へ移動"
+
+#: src/jobs.rs src/audio.rs
+msgid "Pausar"
+msgstr "一時停止"
+
+#: src/jobs.rs src/admin.rs src/batch_rename.rs src/conflict.rs src/compare.rs src/connect_server.rs src/duplicates.rs src/file_diff.rs src/file_ops.rs
+msgid "Cancelar"
+msgstr "キャンセル"
+
+#: src/jobs.rs
+msgid "Na fila: é a próxima"
+msgstr "待機中: 次に実行"
+
+#: src/jobs.rs
+msgid "Na fila"
+msgstr "待機中"
+
+#: src/jobs.rs
+msgid "Continuar"
+msgstr "再開"
+
+#: src/jobs.rs
+msgid "Cancelando…"
+msgstr "キャンセル中…"
+
+#: src/jobs.rs
+msgid "Pausado"
+msgstr "一時停止中"
+
+#: src/jobs.rs
+msgid "“{}”: sem permissão"
+msgstr "「{}」: 権限がありません"
+
+#: src/jobs.rs
+msgid "administrador"
+msgstr "管理者"
+
+#: src/jobs.rs src/oplog.rs
+msgid " (como administrador)"
+msgstr " (管理者として)"
+
+#: src/jobs.rs
+msgid "Sem limite"
+msgstr "無制限"
+
+#: src/jobs.rs
+msgid ", {} na fila"
+msgstr "、{} 件待機中"
+
+#: src/jobs.rs src/file_diff.rs
+msgid "{} de {}"
+msgstr "{} / {}"
+
+#: src/jobs.rs
+msgid "Pausado: {}"
+msgstr "一時停止中: {}"
+
+#: src/jobs.rs
+msgid "faltam {} s"
+msgstr "残り {} 秒"
+
+#: src/jobs.rs
+msgid "faltam {} min"
+msgstr "残り {} 分"
+
+#: src/jobs.rs
+msgid "faltam {} h {} min"
+msgstr "残り {} 時間 {} 分"
+
+#: src/jobs.rs
+msgid "{} operação em andamento"
+msgid_plural "{} operações em andamento"
+msgstr[0] "{} 件の操作を実行中"
+
+#: src/jobs.rs
+msgid ", {} pausada"
+msgid_plural ", {} pausadas"
+msgstr[0] "、{} 件一時停止中"
+
+#: src/util.rs
+msgid "Hoje às {}"
+msgstr "今日 {}"
+
+#: src/util.rs
+msgid "Ontem às {}"
+msgstr "昨日 {}"
+
+#: src/util.rs src/compare.rs src/search.rs
+msgid "Pasta"
+msgstr "フォルダー"
+
+#: src/util.rs src/duplicates.rs
+msgid "Arquivo"
+msgstr "ファイル"
+
+#: src/util.rs src/duplicates.rs src/palette.rs src/sidebar.rs
+msgid "Lixeira"
+msgstr "ゴミ箱"
+
+#: src/util.rs src/sidebar.rs
+msgid "Sistema de arquivos"
+msgstr "ファイルシステム"
+
+#: src/util.rs
+msgid "Não foi possível abrir “{}”"
+msgstr "「{}」を開けませんでした"
+
+#: src/i18n.rs src/photo_info.rs
+msgid "{} às {}"
+msgstr "{} {}"
+
+#: src/i18n.rs
+msgid "{} byte"
+msgid_plural "{} bytes"
+msgstr[0] "{} バイト"
+
+#: src/archive.rs
+msgid "já existe um arquivo com este nome"
+msgstr "同じ名前のファイルがすでに存在します"
+
+#: src/archive.rs
+msgid "formato não reconhecido"
+msgstr "認識できない形式です"
+
+#: src/archive.rs
+msgid "o arquivo comprimido está vazio"
+msgstr "アーカイブは空です"
+
+#: src/archive.rs
+msgid "o arquivo comprimido parece danificado ou incompleto ({})"
+msgstr "アーカイブが破損しているか不完全なようです ({})"
+
+#: src/audio.rs
+msgid "Tocar"
+msgstr "再生"
+
+#: src/audio.rs
+msgid "Parar"
+msgstr "停止"
+
+#: src/audio.rs
+msgid "Não foi possível iniciar o som (GStreamer)."
+msgstr "音声の再生を開始できませんでした (GStreamer)。"
+
+#: src/audio.rs
+msgid "Falta o componente de reprodução do GStreamer (playbin)."
+msgstr "GStreamer の再生コンポーネント (playbin) がありません。"
+
+#: src/audio.rs
+msgid "Não foi possível tocar este arquivo."
+msgstr "このファイルを再生できませんでした。"
+
+#: src/audio.rs
+msgid "Título"
+msgstr "タイトル"
+
+#: src/audio.rs
+msgid "Artista"
+msgstr "アーティスト"
+
+#: src/audio.rs
+msgid "Álbum"
+msgstr "アルバム"
+
+#: src/audio.rs
+msgid "Ano"
+msgstr "年"
+
+#: src/audio.rs
+msgid "Gênero"
+msgstr "ジャンル"
+
+#: src/audio.rs
+msgid "Qualidade"
+msgstr "音質"
+
+#: src/audio.rs
+msgid "Música"
+msgstr "音楽"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta o decodificador deste formato."
+msgstr "再生できませんでした: この形式のデコーダーがありません。"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta {}."
+msgstr "再生できませんでした: {} がありません。"
+
+#: src/audio.rs
+msgid "Instale com: {}"
+msgstr "インストール方法: {}"
+
+#: src/audio.rs
+msgid "Instale os plugins do GStreamer (base, good, ugly e libav) pelo gerenciador de pacotes do sistema."
+msgstr "システムのパッケージマネージャーで GStreamer プラグイン (base、good、ugly、libav) をインストールしてください。"
+
+#: src/column_view.rs src/conflict.rs src/folder_view.rs
+msgid "Pasta vazia"
+msgstr "空のフォルダー"
+
+#: src/listing.rs
+msgid "Você não tem permissão para ver o conteúdo desta pasta."
+msgstr "このフォルダーの内容を表示する権限がありません。"
+
+#: src/listing.rs
+msgid "Esta pasta não existe mais."
+msgstr "このフォルダーはもう存在しません。"
+
+#: src/listing.rs
+msgid ""
+"Não foi possível abrir a pasta.\n"
+"{}"
+msgstr ""
+"フォルダーを開けませんでした。\n"
+"{}"
+
+#: src/provenance.rs
+msgid "Baixado de"
+msgstr "ダウンロード元"
+
+#: src/provenance.rs
+msgid "Endereço"
+msgstr "アドレス"
+
+#: src/provenance.rs
+msgid "Página"
+msgstr "ページ"
+
+#: src/provenance.rs
+msgid ", {} vezes"
+msgstr "、{} 回"
+
+#: src/provenance.rs
+msgid " — última em {}"
+msgstr " — 最後は {}"
+
+#: src/provenance.rs
+msgid "Aberto com"
+msgstr "開いたアプリ"
+
+#: src/quicklook.rs
+msgid "\n\n… (arquivo grande: mostrando só o começo)"
+msgstr "\n\n… (大きなファイル: 先頭部分のみ表示)"
+
+#: src/trash.rs
+msgid "Item não encontrado na Lixeira."
+msgstr "ゴミ箱に項目が見つかりません。"
+
+#: src/trash.rs
+msgid "Não se sabe de onde este item veio."
+msgstr "この項目の元の場所が不明です。"
+
+#: src/trash.rs
+msgid "Local não suportado."
+msgstr "サポートされていない場所です。"
+
+#: src/trash.rs
+msgid "Já existe um item em “{}”."
+msgstr "「{}」にはすでに項目が存在します。"
+
+#: src/undo.rs src/item_view.rs src/palette.rs
+msgid "Copiar"
+msgstr "コピー"
+
+#: src/undo.rs
+msgid "Mover"
+msgstr "移動"
+
+#: src/undo.rs
+msgid "Criar atalho"
+msgstr "リンクを作成"
+
+#: src/undo.rs
+msgid "Mover para a Lixeira"
+msgstr "ゴミ箱へ移動"
+
+#: src/undo.rs src/batch_rename.rs
+msgid "Renomear"
+msgstr "名前を変更"
+
+#: src/undo.rs src/file_ops.rs
+msgid "Nova pasta com itens"
+msgstr "項目入りの新しいフォルダー"
+
+#: src/undo.rs
+msgid "Não foi possível refazer"
+msgstr "やり直せませんでした"
+
+#: src/undo.rs
+msgid "Não foi possível desfazer"
+msgstr "元に戻せませんでした"
+
+#: src/undo.rs
+msgid "Desfazer {}"
+msgstr "元に戻す: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Desfazer"
+msgstr "元に戻す"
+
+#: src/undo.rs
+msgid "Refazer {}"
+msgstr "やり直す: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Refazer"
+msgstr "やり直す"
+
+#: src/admin.rs
+msgid "Sem permissão"
+msgstr "権限がありません"
+
+#: src/admin.rs
+msgid ""
+"Para fazer como administrador, instale o pkexec:\n"
+"{}"
+msgstr ""
+"管理者として実行するには、pkexec をインストールしてください:\n"
+"{}"
+
+#: src/admin.rs
+msgid "Para fazer como administrador, instale o pkexec pelo gerenciador de pacotes do sistema."
+msgstr "管理者として実行するには、システムのパッケージマネージャーで pkexec をインストールしてください。"
+
+#: src/admin.rs
+msgid "Excluir permanentemente como administrador…"
+msgstr "管理者として完全に削除…"
+
+#: src/admin.rs
+msgid "\n\nOs itens serão apagados de vez e não poderão ser recuperados."
+msgstr "\n\n項目は完全に削除され、復元できません。"
+
+#: src/admin.rs
+msgid "Excluir como administrador…"
+msgstr "管理者として削除…"
+
+#: src/admin.rs
+msgid "Fazer como administrador…"
+msgstr "管理者として実行…"
+
+#: src/admin.rs
+msgid "\n\nO que for feito como administrador não pode ser desfeito com Desfazer{}."
+msgstr "\n\n管理者として行った操作は「元に戻す」{}では取り消せません。"
+
+#: src/admin.rs
+msgid "Copiando"
+msgstr "コピー"
+
+#: src/admin.rs
+msgid "Movendo"
+msgstr "移動"
+
+#: src/admin.rs
+msgid "Criando atalhos para"
+msgstr "リンクの作成"
+
+#: src/admin.rs
+msgid "Excluindo"
+msgstr "削除"
+
+#: src/admin.rs
+msgid "Renomeando"
+msgstr "名前の変更"
+
+#: src/admin.rs
+msgid "Criando"
+msgstr "作成"
+
+#: src/admin.rs
+msgid "Processando"
+msgstr "処理"
+
+#: src/admin.rs
+msgid "Nem tudo foi feito como administrador"
+msgstr "一部は管理者として実行されませんでした"
+
+#: src/admin.rs
+msgid "Sem permissão para mandar {} para a Lixeira."
+msgstr "{}をゴミ箱へ移動する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para copiar {} para “{}”."
+msgstr "{}を「{}」へコピーする権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para mover {} para “{}”."
+msgstr "{}を「{}」へ移動する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para criar atalhos em “{}”."
+msgstr "「{}」にリンクを作成する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para excluir {}."
+msgstr "{}を削除する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para renomear {}."
+msgstr "{}の名前を変更する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para criar uma pasta em “{}”."
+msgstr "「{}」にフォルダーを作成する権限がありません。"
+
+#: src/admin.rs
+msgid "Sem permissão para {}."
+msgstr "{}に対する権限がありません。"
+
+#: src/admin.rs
+msgid "Este local pertence ao sistema ou a outro usuário. Você pode fazer a operação como administrador: o sistema vai pedir a sua senha."
+msgstr "この場所はシステムまたは別のユーザーのものです。管理者として操作を実行できます。その場合、システムがパスワードを尋ねます。"
+
+#: src/admin.rs
+msgid "\n\nComo administrador não há Lixeira: os itens serão EXCLUÍDOS PERMANENTEMENTE e não poderão ser recuperados."
+msgstr "\n\n管理者の場合はゴミ箱がありません。項目は完全に削除され、復元できません。"
+
+#: src/admin.rs
+msgid "Esperando a senha do administrador…"
+msgstr "管理者のパスワードを待っています…"
+
+#: src/admin.rs
+msgid "Não foi possível chamar o pkexec: {}"
+msgstr "pkexec を実行できませんでした: {}"
+
+#: src/admin.rs
+msgid "O administrador não autorizou (senha errada ou sem permissão para usar o pkexec)."
+msgstr "管理者が許可しませんでした (パスワードが間違っているか、pkexec を使う権限がありません)。"
+
+#: src/admin.rs
+msgid "Algumas operações não foram concluídas."
+msgstr "一部の操作が完了しませんでした。"
+
+#: src/admin.rs
+msgid "Já existe um item chamado “{}”."
+msgstr "「{}」という名前の項目がすでに存在します。"
+
+#: src/admin.rs
+msgid "Operação desconhecida: {}"
+msgstr "不明な操作: {}"
+
+#: src/admin.rs src/compare.rs src/file_ops.rs src/tab.rs src/preview.rs src/properties.rs src/shelf.rs
+msgid "{} item"
+msgid_plural "{} itens"
+msgstr[0] "{} 個の項目"
+
+#: src/admin.rs
+msgid "{} 1 item como administrador"
+msgid_plural "{} {} itens como administrador"
+msgstr[0] "{}: {} 個の項目 (管理者として)"
+
+#: src/batch_rename.rs
+msgid "Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:"
+msgstr "最初の項目の名前を自由に変更してください。ほかの項目もその例に従います:"
+
+#: src/batch_rename.rs
+msgid "Modelo"
+msgstr "テンプレート"
+
+#: src/batch_rename.rs
+msgid "Trocar texto"
+msgstr "テキストを置換"
+
+#: src/batch_rename.rs
+msgid "Por nome"
+msgstr "名前順"
+
+#: src/batch_rename.rs
+msgid "Por data (foto ou modificação)"
+msgstr "日付順 (撮影日または更新日)"
+
+#: src/batch_rename.rs
+msgid "Modelo:"
+msgstr "テンプレート:"
+
+#: src/batch_rename.rs
+msgid "Começar em:"
+msgstr "開始番号:"
+
+#: src/batch_rename.rs
+msgid "Trocar:"
+msgstr "置換前:"
+
+#: src/batch_rename.rs
+msgid "por:"
+msgstr "置換後:"
+
+#: src/batch_rename.rs
+msgid "Regra:"
+msgstr "ルール:"
+
+#: src/batch_rename.rs
+msgid "Ordem:"
+msgstr "順序:"
+
+#: src/batch_rename.rs
+msgid "Avançado"
+msgstr "詳細設定"
+
+#: src/batch_rename.rs
+msgid "Nome atual"
+msgstr "現在の名前"
+
+#: src/batch_rename.rs
+msgid "Novo nome"
+msgstr "新しい名前"
+
+#: src/batch_rename.rs
+msgid "Nem todos os itens foram renomeados"
+msgstr "一部の項目の名前が変更されませんでした"
+
+#: src/batch_rename.rs
+msgid "Tirar “{}” de todos os nomes"
+msgstr "すべての名前から「{}」を取り除く"
+
+#: src/batch_rename.rs
+msgid "Trocar “{}” por “{}” em todos os nomes"
+msgstr "すべての名前の「{}」を「{}」に置換する"
+
+#: src/batch_rename.rs
+msgid "Nenhuma mudança"
+msgstr "変更なし"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” antes do nome"
+msgstr "名前の前に「{}」を付ける"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” depois do nome"
+msgstr "名前の後に「{}」を付ける"
+
+#: src/batch_rename.rs
+msgid "manter o número de cada arquivo"
+msgstr "各ファイルの番号を残す"
+
+#: src/batch_rename.rs
+msgid "numerar em sequência a partir de {}"
+msgstr "{} から連番を付ける"
+
+#: src/batch_rename.rs
+msgid "usar a data (da foto, ou da modificação)"
+msgstr "日付を使う (撮影日または更新日)"
+
+#: src/batch_rename.rs
+msgid "Modelo: {}"
+msgstr "テンプレート: {}"
+
+#: src/batch_rename.rs
+msgid "Marcas: {nome} nome atual · {n} número em sequência ({n:3} = 001) · {num} número que já está no nome · {data} data da foto ou da modificação · {hora} hora · {camera} câmera · {pasta} nome da pasta"
+msgstr "タグ: {名前} 現在の名前 · {n} 連番 ({n:3} = 001) · {num} 名前にすでにある番号 · {日付} 撮影日または更新日 · {時刻} 時刻 · {camera} カメラ · {フォルダー} フォルダー名"
+
+#: src/batch_rename.rs
+msgid "O nome ficaria vazio"
+msgstr "名前が空になります"
+
+#: src/batch_rename.rs
+msgid "O nome não pode ter “/”"
+msgstr "名前に「/」は使えません"
+
+#: src/batch_rename.rs
+msgid "Dois itens ficariam com este nome"
+msgstr "2つの項目がこの名前になります"
+
+#: src/batch_rename.rs
+msgid "Já existe outro item com este nome na pasta"
+msgstr "フォルダーに同じ名前の項目がすでにあります"
+
+#: src/batch_rename.rs
+msgid "Sem mudança"
+msgstr "変更なし"
+
+#: src/batch_rename.rs
+msgid "Nenhum nome muda."
+msgstr "変更される名前はありません。"
+
+#: src/batch_rename.rs
+msgid ""
+"{}\n"
+"\n"
+"Use Desfazer{} para voltar os que já mudaram."
+msgstr ""
+"{}\n"
+"\n"
+"すでに変更された名前は「元に戻す」{}で戻せます。"
+
+#: src/batch_rename.rs
+msgid "Renomear {} item"
+msgid_plural "Renomear {} itens"
+msgstr[0] "{} 個の項目の名前を変更"
+
+#: src/batch_rename.rs
+msgid "{} item com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgid_plural "{} itens com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgstr[0] "{} 個の項目に問題があります (警告にマウスを重ねてください)。例を調整してください。"
+
+#: src/batch_rename.rs
+msgid "{} item será renomeado."
+msgid_plural "{} itens serão renomeados."
+msgstr[0] "{} 個の項目の名前が変更されます。"
+
+#: src/conflict.rs
+msgid "Item já existe"
+msgstr "項目がすでに存在します"
+
+#: src/conflict.rs
+msgid "Existente"
+msgstr "既存"
+
+#: src/conflict.rs src/item_view.rs
+msgid "Novo"
+msgstr "新規作成"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com as próximas pastas repetidas desta operação"
+msgstr "この操作の以降の重複フォルダーにも同じ処理をする"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com os próximos arquivos repetidos desta operação"
+msgstr "この操作の以降の重複ファイルにも同じ処理をする"
+
+#: src/conflict.rs
+msgid "Pular"
+msgstr "スキップ"
+
+#: src/conflict.rs
+msgid "Manter ambos"
+msgstr "両方とも残す"
+
+#: src/conflict.rs
+msgid "Substituir se mais antigo"
+msgstr "古い場合は置き換え"
+
+#: src/conflict.rs
+msgid "Substituir"
+msgstr "置き換え"
+
+#: src/conflict.rs
+msgid "Mesclar"
+msgstr "マージ"
+
+#: src/conflict.rs
+msgid "Esperando sua decisão sobre “{}”…"
+msgstr "「{}」の処理方法の選択を待っています…"
+
+#: src/conflict.rs
+msgid "Já existe um arquivo chamado “{}” em “{}”."
+msgstr "「{}」という名前のファイルが「{}」にすでに存在します。"
+
+#: src/conflict.rs
+msgid "Já existe uma pasta chamada “{}” em “{}”."
+msgstr "「{}」という名前のフォルダーが「{}」にすでに存在します。"
+
+#: src/conflict.rs
+msgid "Já existe um item chamado “{}” em “{}”."
+msgstr "「{}」という名前の項目が「{}」にすでに存在します。"
+
+#: src/conflict.rs
+msgid "“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” só troca se o existente for mais antigo; senão, pula. “Manter ambos” dá um número ao nome do novo."
+msgstr "「置き換え」は既存のファイルを新しいファイルに入れ替えます。「古い場合は置き換え」は既存のほうが古い場合だけ置き換え、そうでなければスキップします。「両方とも残す」は新しいほうの名前に番号を付けます。"
+
+#: src/conflict.rs
+msgid "“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo nome, você escolhe de novo. “Substituir” manda a pasta existente para a Lixeira e põe a nova no lugar."
+msgstr "「マージ」は両方の内容を1つにまとめます。中に同じ名前の項目がある場合は、もう一度選択します。「置き換え」は既存のフォルダーをゴミ箱へ移動し、新しいフォルダーを配置します。"
+
+#: src/conflict.rs
+msgid "Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para a Lixeira e põe o novo no lugar."
+msgstr "一方はフォルダーで、もう一方はファイルです。「置き換え」は既存の項目をゴミ箱へ移動し、新しい項目を配置します。"
+
+#: src/conflict.rs
+msgid "Pasta com mais de 9999 itens"
+msgstr "9999 個を超える項目を含むフォルダー"
+
+#: src/conflict.rs src/file_diff.rs
+msgid " · modificado {}"
+msgstr " · 更新: {}"
+
+#: src/conflict.rs
+msgid " · <b>mais novo</b>"
+msgstr " · <b>新しい</b>"
+
+#: src/conflict.rs
+msgid "Pasta com {} item"
+msgid_plural "Pasta com {} itens"
+msgstr[0] "{} 個の項目を含むフォルダー"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Não foi possível comparar"
+msgstr "比較できませんでした"
+
+#: src/compare.rs
+msgid "Só dá para comparar pastas deste computador ou montadas nele."
+msgstr "比較できるのは、このコンピューター上のフォルダーか、マウントされたフォルダーだけです。"
+
+#: src/compare.rs
+msgid "Escolha duas pastas diferentes, uma fora da outra."
+msgstr "互いに含まれていない、異なる2つのフォルダーを選んでください。"
+
+#: src/compare.rs src/item_view.rs
+msgid "Comparar pastas"
+msgstr "フォルダーを比較"
+
+#: src/compare.rs
+msgid "Mostrar itens iguais"
+msgstr "同一の項目を表示"
+
+#: src/compare.rs
+msgid "Item"
+msgstr "項目"
+
+#: src/compare.rs
+msgid "Esquerda"
+msgstr "左"
+
+#: src/compare.rs
+msgid "Direita"
+msgstr "右"
+
+#: src/compare.rs
+msgid "Ação"
+msgstr "操作"
+
+#: src/compare.rs
+msgid "Situação"
+msgstr "状態"
+
+#: src/compare.rs
+msgid "Comparar de novo"
+msgstr "もう一度比較"
+
+#: src/compare.rs
+msgid "Sincronizar…"
+msgstr "同期…"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparando…"
+msgstr "比較中…"
+
+#: src/compare.rs
+msgid "Tudo igual nas duas pastas."
+msgstr "2つのフォルダーは同一です。"
+
+#: src/compare.rs
+msgid "Nada é apagado: arquivos que forem substituídos vão antes para a Lixeira."
+msgstr "何も削除されません。置き換えられるファイルは先にゴミ箱へ移動します。"
+
+#: src/compare.rs
+msgid "Sincronizar"
+msgstr "同期"
+
+#: src/compare.rs
+msgid "Copiando…"
+msgstr "コピー中…"
+
+#: src/compare.rs
+msgid "Alguns itens não foram copiados"
+msgstr "一部の項目がコピーされませんでした"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar"
+msgstr "比較"
+
+#: src/compare.rs
+msgid "Há mais de {} itens; escolha pastas menores."
+msgstr "{} 個を超える項目があります。もっと小さいフォルダーを選んでください。"
+
+#: src/compare.rs
+msgid "“{}” não foi substituído: não deu para mandar a versão antiga para a Lixeira ({})."
+msgstr "「{}」は置き換えられませんでした: 古いバージョンをゴミ箱へ移動できませんでした ({})。"
+
+#: src/compare.rs
+msgid "Clique na seta para escolher: copiar para a direita, para a esquerda ou não fazer nada"
+msgstr "矢印をクリックして選択: 右へコピー、左へコピー、または何もしない"
+
+#: src/compare.rs
+msgid "{} só na esquerda"
+msgstr "左のみ {} 個"
+
+#: src/compare.rs
+msgid "{} só na direita"
+msgstr "右のみ {} 個"
+
+#: src/compare.rs
+msgid "{} pasta × arquivo"
+msgstr "フォルダー × ファイル {} 個"
+
+#: src/compare.rs
+msgid "Nada a copiar."
+msgstr "コピーするものはありません。"
+
+#: src/compare.rs
+msgid "Vai copiar: {} → direita, {} ← esquerda."
+msgstr "コピー予定: {} → 右、{} ← 左。"
+
+#: src/compare.rs
+msgid "Copiar {} para a direita e {} para a esquerda?"
+msgstr "{}を右へ、{}を左へコピーしますか?"
+
+#: src/compare.rs
+msgid "Copiando {} de {}: {}"
+msgstr "コピー中 {} / {}: {}"
+
+#: src/compare.rs
+msgid "Só na esquerda"
+msgstr "左のみ"
+
+#: src/compare.rs
+msgid "Só na direita"
+msgstr "右のみ"
+
+#: src/compare.rs
+msgid "Pasta de um lado, arquivo do outro"
+msgstr "一方がフォルダー、もう一方がファイル"
+
+#: src/compare.rs
+msgid "Igual"
+msgstr "同一"
+
+#: src/compare.rs
+msgid "Diferente — esquerda mais nova"
+msgstr "相違 — 左が新しい"
+
+#: src/compare.rs
+msgid "Diferente — direita mais nova"
+msgstr "相違 — 右が新しい"
+
+#: src/compare.rs
+msgid "Diferente"
+msgstr "相違"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar “{}” com…"
+msgstr "「{}」の比較対象…"
+
+#: src/compare.rs
+msgid "{} diferente"
+msgid_plural "{} diferentes"
+msgstr[0] "相違 {} 個"
+
+#: src/compare.rs
+msgid "{} igual"
+msgid_plural "{} iguais"
+msgstr[0] "同一 {} 個"
+
+#: src/compare.rs
+msgid "\n\n…e mais {} problema."
+msgid_plural "\n\n…e mais {} problemas."
+msgstr[0] "\n\n…ほか {} 件の問題。"
+
+#: src/connect_server.rs
+msgid "usuario"
+msgstr "user"
+
+#: src/connect_server.rs
+msgid "servidor"
+msgstr "server"
+
+#: src/connect_server.rs
+msgid "Conectar a Servidor"
+msgstr "サーバーへ接続"
+
+#: src/connect_server.rs
+msgid "Conectar"
+msgstr "接続"
+
+#: src/connect_server.rs
+msgid "smb://computador/compartilhamento"
+msgstr "smb://computer/share"
+
+#: src/connect_server.rs
+msgid "Exemplos: smb://computador/pasta (Windows), sftp://usuario@servidor (SSH), sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta"
+msgstr "例: smb://computer/folder (Windows)、sftp://user@server (SSH)、sftp://user@server:2222 (別のポートの SSH)、ftp://server、dav://server/folder"
+
+#: src/connect_server.rs
+msgid "sftp://usuario@servidor"
+msgstr "sftp://user@server"
+
+#: src/connect_server.rs
+msgid "<b>Servidores recentes</b>"
+msgstr "<b>最近使ったサーバー</b>"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada."
+msgstr "接続をキャンセルしました。"
+
+#: src/connect_server.rs
+msgid "Digite o endereço do servidor."
+msgstr "サーバーのアドレスを入力してください。"
+
+#: src/connect_server.rs
+msgid ""
+"Endereço incompleto: falta o nome ou IP do servidor.\n"
+"Ex.: <tt>sftp://usuario@servidor</tt>"
+msgstr ""
+"アドレスが不完全です: サーバーの名前または IP がありません。\n"
+"例: <tt>sftp://user@server</tt>"
+
+#: src/connect_server.rs
+msgid "Conectando…"
+msgstr "接続中…"
+
+#: src/connect_server.rs
+msgid "\nAviso: sem usuário no endereço, será usado o seu usuário local ({}). Se o servidor usar outro, escreva sftp://usuario@{}"
+msgstr "\n注意: アドレスにユーザーがないため、ローカルユーザー ({}) を使用します。サーバーが別のユーザーを使う場合は sftp://user@{} と入力してください"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O endereço SSH é inválido.</b>\n"
+"<small>{}</small>"
+msgstr ""
+"<b>SSH アドレスが無効です。</b>\n"
+"<small>{}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale-o com: <tt>{}</tt>"
+msgstr ""
+"<b><tt>ssh</tt> プログラムが見つかりません。</b>\n"
+"インストール方法: <tt>{}</tt>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+msgstr ""
+"<b><tt>ssh</tt> プログラムが見つかりません。</b>\n"
+"システムのパッケージマネージャーで OpenSSH クライアントをインストールしてください。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor <tt>{}</tt> não respondeu na porta {}.</b>\n"
+"• Confira o endereço e a porta (o SSH usa a 22; para outra escreva <tt>sftp://usuario@servidor:PORTA</tt>).\n"
+"• Verifique sua internet/VPN e firewall."
+msgstr ""
+"<b>サーバー <tt>{}</tt> がポート {} で応答しませんでした。</b>\n"
+"• アドレスとポートを確認してください (SSH は 22 を使います。別のポートの場合は <tt>sftp://user@server:PORT</tt> と入力してください)。\n"
+"• インターネット/VPN とファイアウォールを確認してください。"
+
+#: src/connect_server.rs
+msgid "Primeira conexão com este servidor"
+msgstr "このサーバーへの初めての接続"
+
+#: src/connect_server.rs
+msgid ""
+"O computador ainda não conhece <tt>{}</tt>.\n"
+"Esta é a identidade que ele enviou:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Se o servidor é seu ou da sua hospedagem, pode confiar. Para ter certeza absoluta, compare com a impressão digital informada pelo administrador.\n"
+"Ela será guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta."
+msgstr ""
+"このコンピューターはまだ <tt>{}</tt> を認識していません。\n"
+"サーバーから送られた識別情報は次のとおりです:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"ご自身またはホスティング事業者のサーバーであれば信頼できます。確実を期すには、管理者から提供されたフィンガープリントと比較してください。\n"
+"識別情報は <tt>~/.ssh/known_hosts</tt> に保存され、次回からは確認されません。"
+
+#: src/connect_server.rs
+msgid "Confiar e conectar"
+msgstr "信頼して接続"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada: a identidade do servidor não foi confirmada."
+msgstr "接続をキャンセルしました: サーバーの識別情報が確認されませんでした。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível guardar a identidade do servidor</b> em <tt>{}</tt>: {}\n"
+"Confira as permissões da pasta <tt>~/.ssh</tt>."
+msgstr ""
+"<b>サーバーの識別情報を保存できませんでした</b>: <tt>{}</tt>: {}\n"
+"<tt>~/.ssh</tt> フォルダーのアクセス権を確認してください。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor não respondeu em {} segundos.</b>\n"
+"• Confira o endereço e a porta"
+msgstr ""
+"<b>サーバーが {} 秒以内に応答しませんでした。</b>\n"
+"• アドレスとポートを確認してください"
+
+#: src/connect_server.rs
+msgid " (SSH usa a 22; para outra, escreva <tt>sftp://{}:PORTA</tt>)"
+msgstr " (SSH は 22 を使います。別のポートの場合は <tt>sftp://{}:PORT</tt> と入力してください)"
+
+#: src/connect_server.rs
+msgid ""
+".\n"
+"• Verifique sua internet/VPN e se um firewall não bloqueia a porta."
+msgstr ""
+"。\n"
+"• インターネット/VPN と、ファイアウォールがポートをブロックしていないかを確認してください。"
+
+#: src/connect_server.rs
+msgid "\n• Teste no terminal: <tt>ssh{} {}</tt>"
+msgstr "\n• 端末でテスト: <tt>ssh{} {}</tt>"
+
+#: src/connect_server.rs
+msgid "\n<small>Detalhe do sistema: {}</small>"
+msgstr "\n<small>システムの詳細: {}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Conexão cancelada: a identidade do servidor não foi confirmada.</b>\n"
+"Isso é normal na primeira conexão com um servidor. Se ele é seu (ou da sua hospedagem), clique em <b>Conectar</b> de novo e escolha <b>“Efetuar login mesmo assim”</b>. A identidade fica guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta.\n"
+"Para conferir antes, rode no terminal {} e compare a impressão digital (SHA256) com a informada pelo administrador."
+msgstr ""
+"<b>接続をキャンセルしました: サーバーの識別情報が確認されませんでした。</b>\n"
+"これはサーバーへの初回接続では正常な動作です。ご自身 (またはホスティング事業者) のサーバーであれば、もう一度<b>接続</b>をクリックし、<b>「とにかくログインする」</b>を選んでください。識別情報は <tt>~/.ssh/known_hosts</tt> に保存され、次回からは確認されません。\n"
+"事前に確認するには、端末で {} を実行し、フィンガープリント (SHA256) を管理者から提供されたものと比較してください。"
+
+#: src/connect_server.rs
+msgid "Login cancelado (a senha não foi informada)."
+msgstr "ログインをキャンセルしました (パスワードが入力されませんでした)。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>A identidade do servidor é diferente da guardada.</b>\n"
+"Se o servidor foi reinstalado ou trocado, apague a identidade antiga e conecte de novo:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Se você não esperava essa mudança, não continue e fale com o administrador.{}"
+msgstr ""
+"<b>サーバーの識別情報が保存されているものと異なります。</b>\n"
+"サーバーが再インストールまたは交換された場合は、古い識別情報を削除してもう一度接続してください:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"この変更に心当たりがない場合は、続行せずに管理者へ連絡してください。{}"
+
+#: src/connect_server.rs
+msgid "<b>O servidor recusou o login.</b>\n"
+msgstr "<b>サーバーがログインを拒否しました。</b>\n"
+
+#: src/connect_server.rs
+msgid "• Falta o usuário no endereço: foi usado <tt>{}</tt>. Escreva <tt>sftp://usuario@{}</tt>.\n"
+msgstr "• アドレスにユーザーがありません: <tt>{}</tt> が使われました。<tt>sftp://user@{}</tt> と入力してください。\n"
+
+#: src/connect_server.rs
+msgid "• Confira usuário e senha. Muitos servidores (e hospedagens) aceitam só <b>chave SSH</b>, sem senha.\n\n"
+msgstr "• ユーザーとパスワードを確認してください。多くのサーバー (やホスティング事業者) はパスワードなしの <b>SSH 鍵</b>だけを受け付けます。\n\n"
+
+#: src/connect_server.rs
+msgid "Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio)."
+msgstr "ユーザー、パスワード、ドメインを確認してください (Windows の共有ではワークグループ/ドメイン名が必要な場合があります)。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Servidor não encontrado:</b> <tt>{}</tt>\n"
+"Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}"
+msgstr ""
+"<b>サーバーが見つかりません:</b> <tt>{}</tt>\n"
+"名前または IP が正しいか、正しいネットワーク/VPN に接続しているかを確認してください。{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor recusou a conexão.</b>\n"
+"A porta pode estar errada ou o serviço desligado."
+msgstr ""
+"<b>サーバーが接続を拒否しました。</b>\n"
+"ポートが間違っているか、サービスが停止している可能性があります。"
+
+#: src/connect_server.rs
+msgid " O SSH usa a porta 22; se o seu usa outra (ex.: 65002 em algumas hospedagens), escreva <tt>sftp://{}:PORTA</tt>."
+msgstr " SSH はポート 22 を使います。別のポートの場合 (例: 一部のホスティング事業者では 65002) は <tt>sftp://{}:PORT</tt> と入力してください。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO e abra o Colunas de novo:\n"
+"<tt>{}</tt>{}"
+msgstr ""
+"<b>システムは <tt>{}://</tt> をサポートしていません。</b>\n"
+"GIO のネットワークモジュールをインストールし、Colunas を開き直してください:\n"
+"<tt>{}</tt>{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes do sistema e abra o Colunas de novo.{}"
+msgstr ""
+"<b>システムは <tt>{}://</tt> をサポートしていません。</b>\n"
+"システムのパッケージマネージャーで GIO のネットワークモジュール (GVfs) をインストールし、Colunas を開き直してください。{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível conectar.</b>\n"
+"{}"
+msgstr ""
+"<b>接続できませんでした。</b>\n"
+"{}"
+
+#: src/connect_server.rs
+msgid ""
+"\n"
+"\n"
+"Para ver o motivo exato, teste no terminal: {}\n"
+"Se lá funcionar com chave, aqui também funciona (o sistema usa o mesmo <tt>~/.ssh</tt>)."
+msgstr ""
+"\n"
+"\n"
+"正確な理由を確認するには、端末でテストしてください: {}\n"
+"端末で鍵を使って接続できれば、ここでも接続できます (システムは同じ <tt>~/.ssh</tt> を使います)。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Entrar com chave SSH:</b>\n"
+"1. Crie uma chave (só uma vez; se já tem <tt>~/.ssh/id_ed25519</tt>, pule):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Envie a chave pública para o servidor:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (ou cole o conteúdo de <tt>~/.ssh/id_ed25519.pub</tt> no painel da hospedagem / em <tt>~/.ssh/authorized_keys</tt> no servidor)\n"
+"3. Teste no terminal: <tt>ssh{0} {1}</tt>\n"
+"4. Se a chave tem outro nome/lugar, diga qual usar em <tt>~/.ssh/config</tt>:\n"
+"<tt> Host meuservidor\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/minha_chave</tt>\n"
+" e conecte com <tt>sftp://meuservidor</tt>\n"
+"Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes)."
+msgstr ""
+"<b>SSH 鍵でログイン:</b>\n"
+"1. 鍵を作成します (1回だけ。<tt>~/.ssh/id_ed25519</tt> がすでにある場合は省略):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. 公開鍵をサーバーへ送ります:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (または <tt>~/.ssh/id_ed25519.pub</tt> の内容を、ホスティングの管理画面 / サーバーの <tt>~/.ssh/authorized_keys</tt> に貼り付けます)\n"
+"3. 端末でテストします: <tt>ssh{0} {1}</tt>\n"
+"4. 鍵の名前や場所が異なる場合は、使う鍵を <tt>~/.ssh/config</tt> で指定します:\n"
+"<tt> Host myserver\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/my_key</tt>\n"
+" そして <tt>sftp://myserver</tt> で接続します\n"
+"鍵にパスワードがある場合は、その場でシステムが尋ねます (または事前に <tt>ssh-add</tt> を実行します)。"
+
+#: src/duplicates.rs
+msgid "Não foi possível procurar"
+msgstr "検索できませんでした"
+
+#: src/duplicates.rs
+msgid "Só é possível procurar duplicados em pastas deste computador."
+msgstr "重複を検索できるのは、このコンピューター上のフォルダーだけです。"
+
+#: src/duplicates.rs
+msgid "Incluir arquivos ocultos"
+msgstr "隠しファイルを含める"
+
+#: src/duplicates.rs
+msgid "Procurar de novo"
+msgstr "もう一度検索"
+
+#: src/duplicates.rs
+msgid "Ignorar menores que"
+msgstr "次より小さいものを無視"
+
+#: src/duplicates.rs
+msgid "Escolha uma regra…"
+msgstr "ルールを選択…"
+
+#: src/duplicates.rs
+msgid "Manter o mais antigo de cada grupo"
+msgstr "各グループの最も古いものを残す"
+
+#: src/duplicates.rs
+msgid "Manter o mais novo de cada grupo"
+msgstr "各グループの最も新しいものを残す"
+
+#: src/duplicates.rs
+msgid "Manter os que estão numa pasta…"
+msgstr "特定のフォルダーにあるものを残す…"
+
+#: src/duplicates.rs
+msgid "Aplicar"
+msgstr "適用"
+
+#: src/duplicates.rs
+msgid "Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)"
+msgstr "各グループのほかのコピーをゴミ箱行きとしてマークします (まだ何も削除されません)"
+
+#: src/duplicates.rs
+msgid "Desmarcar tudo"
+msgstr "すべてのマークを外す"
+
+#: src/duplicates.rs
+msgid "<b>Procurar em:</b>"
+msgstr "<b>検索場所:</b>"
+
+#: src/duplicates.rs src/search_filters.rs
+msgid "Modificado"
+msgstr "更新日時"
+
+#: src/duplicates.rs
+msgid "Listando arquivos…"
+msgstr "ファイルを一覧にしています…"
+
+#: src/duplicates.rs
+msgid "Adicionar outra pasta…"
+msgstr "別のフォルダーを追加…"
+
+#: src/duplicates.rs
+msgid "Procurar na pasta pessoal inteira"
+msgstr "ホームフォルダー全体を検索"
+
+#: src/duplicates.rs
+msgid "Pode demorar alguns minutos se a pasta pessoal for grande"
+msgstr "ホームフォルダーが大きい場合は数分かかることがあります"
+
+#: src/duplicates.rs
+msgid "Mandar marcados para a Lixeira…"
+msgstr "マークした項目をゴミ箱へ移動…"
+
+#: src/duplicates.rs
+msgid "Tirar esta pasta da procura"
+msgstr "このフォルダーを検索から外す"
+
+#: src/duplicates.rs
+msgid "+ Adicionar pasta…"
+msgstr "+ フォルダーを追加…"
+
+#: src/duplicates.rs
+msgid "Procurar também em outra pasta (ex.: onde está a cópia)"
+msgstr "別のフォルダーも検索 (例: コピーがある場所)"
+
+#: src/duplicates.rs
+msgid "Procurar duplicados também em…"
+msgstr "重複を検索する場所を追加…"
+
+#: src/duplicates.rs
+msgid "Pelo menos uma cópia de cada grupo fica. Desmarque outra antes."
+msgstr "各グループには少なくとも1つのコピーが残ります。先に別のマークを外してください。"
+
+#: src/duplicates.rs
+msgid "Manter as cópias que estão em qual pasta?"
+msgstr "どのフォルダーにあるコピーを残しますか?"
+
+#: src/duplicates.rs
+msgid "Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado."
+msgstr "そのフォルダーの内と外の両方にコピーがあるグループはありません。何もマークされませんでした。"
+
+#: src/duplicates.rs
+msgid "Mandar para a Lixeira"
+msgstr "ゴミ箱へ移動"
+
+#: src/duplicates.rs
+msgid "Não sobrou nenhum arquivo repetido."
+msgstr "重複ファイルは残っていません。"
+
+#: src/duplicates.rs
+msgid "Busca cancelada."
+msgstr "検索をキャンセルしました。"
+
+#: src/duplicates.rs
+msgid "Listando arquivos… {}"
+msgstr "ファイルを一覧にしています… {}"
+
+#: src/duplicates.rs
+msgid "Comparando o começo e o fim… {} de {}"
+msgstr "先頭と末尾を比較中… {} / {}"
+
+#: src/duplicates.rs
+msgid "Comparando o conteúdo… {}"
+msgstr "内容を比較中… {}"
+
+#: src/duplicates.rs
+msgid ""
+"{}\n"
+"Clique para mostrar na janela do Colunas"
+msgstr ""
+"{}\n"
+"クリックすると Colunas のウィンドウに表示します"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}”"
+msgstr "「{}」の重複"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}” e “{}”"
+msgstr "「{}」と「{}」の重複"
+
+#: src/duplicates.rs
+msgid "Duplicados em {} pastas"
+msgstr "{} 個のフォルダーの重複"
+
+#: src/duplicates.rs
+msgid "Adicionar"
+msgstr "追加"
+
+#: src/duplicates.rs
+msgid "Escolher"
+msgstr "選択"
+
+#: src/duplicates.rs
+msgid "dentro de “{}” e das subpastas"
+msgstr "「{}」とそのサブフォルダーに"
+
+#: src/duplicates.rs
+msgid "dentro destas pastas e das subpastas"
+msgstr "これらのフォルダーとそのサブフォルダーに"
+
+#: src/duplicates.rs
+msgid ""
+"<b>Nenhum arquivo repetido {}.</b>\n"
+"\n"
+"A procura só compara os arquivos que estão nas pastas de “Procurar em”. Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), adicione esse lugar também."
+msgstr ""
+"<b>{}重複ファイルはありません。</b>\n"
+"\n"
+"検索では「検索場所」のフォルダーにあるファイルだけを比較します。コピーが別の場所にある場合 (例: このフォルダーを Backup にコピーした場合) は、その場所も追加してください。"
+
+#: src/duplicates.rs
+msgid "<b>{}</b>   <span alpha=\"65%\">{} cópias · {} cada · libera {}</span>"
+msgstr "<b>{}</b>   <span alpha=\"65%\">コピー {} 個 · 各 {} · {} を解放</span>"
+
+#: src/duplicates.rs
+msgid "{} · {} · <b>{}</b> podem ser liberados"
+msgstr "{} · {} · <b>{}</b> を解放できます"
+
+#: src/duplicates.rs
+msgid "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar."
+msgstr "何もマークされていません。手動でコピーをマークするか、ルールを選んで「適用」をクリックしてください。"
+
+#: src/duplicates.rs
+msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou com Desfazer{} na janela do Colunas."
+msgstr "各グループには少なくとも1つのコピーが残ります。ファイルはゴミ箱から、または Colunas のウィンドウの「元に戻す」{}で復元できます。"
+
+#: src/duplicates.rs
+msgid "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgid_plural "{} links físicos ignorados (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgstr[0] "{} 個のハードリンクを無視しました (同じファイルに2つの名前があっても余分な容量は使いません)。"
+
+#: src/duplicates.rs
+msgid "<b>{} grupo</b>"
+msgid_plural "<b>{} grupos</b>"
+msgstr[0] "<b>{} グループ</b>"
+
+#: src/duplicates.rs
+msgid "{} cópia a mais"
+msgid_plural "{} cópias a mais"
+msgstr[0] "余分なコピー {} 個"
+
+#: src/duplicates.rs
+msgid "Marcados: {} arquivo · {}"
+msgid_plural "Marcados: {} arquivos · {}"
+msgstr[0] "マーク: {} 個のファイル · {}"
+
+#: src/duplicates.rs
+msgid "Mandar {} arquivo ({}) para a Lixeira?"
+msgid_plural "Mandar {} arquivos ({}) para a Lixeira?"
+msgstr[0] "{} 個のファイル ({}) をゴミ箱へ移動しますか?"
+
+#: src/file_diff.rs
+msgid "Só é possível comparar arquivos deste computador."
+msgstr "比較できるのは、このコンピューター上のファイルだけです。"
+
+#: src/file_diff.rs
+msgid "Abrir no Meld"
+msgstr "Meld で開く"
+
+#: src/file_diff.rs src/history.rs src/properties.rs
+msgid "Fechar"
+msgstr "閉じる"
+
+#: src/file_diff.rs
+msgid "Não foi possível abrir o Meld"
+msgstr "Meld を開けませんでした"
+
+#: src/file_diff.rs
+msgid "Diferença anterior (Alt+↑)"
+msgstr "前の相違点 (Alt+↑)"
+
+#: src/file_diff.rs
+msgid "Próxima diferença (Alt+↓)"
+msgstr "次の相違点 (Alt+↓)"
+
+#: src/file_diff.rs
+msgid "Ignorar espaços em branco"
+msgstr "空白を無視"
+
+#: src/file_diff.rs
+msgid "Linhas que só mudam em espaços, tabulações ou recuo contam como iguais"
+msgstr "スペース、タブ、インデントだけが異なる行は同一とみなします"
+
+#: src/file_diff.rs
+msgid "Para editar os arquivos e juntar as mudanças"
+msgstr "ファイルを編集して変更をマージするには"
+
+#: src/file_diff.rs
+msgid "“{}” é uma pasta. Para pastas, use “Comparar pastas”."
+msgstr "「{}」はフォルダーです。フォルダーには「フォルダーを比較」を使ってください。"
+
+#: src/file_diff.rs
+msgid "Os arquivos são idênticos"
+msgstr "ファイルは同一です"
+
+#: src/file_diff.rs
+msgid "Os arquivos são diferentes"
+msgstr "ファイルは異なります"
+
+#: src/file_diff.rs
+msgid "Eles são grandes demais para comparar aqui (mais de {})."
+msgstr "ここで比較するには大きすぎます ({} 超)。"
+
+#: src/file_diff.rs
+msgid "Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "少なくとも一方がテキストではないため (画像、プログラム、PDF…)、行を表示できません。"
+
+#: src/file_diff.rs
+msgid "Comparar “{}”"
+msgstr "「{}」の比較"
+
+#: src/file_diff.rs
+msgid "Comparar “{}” × “{}”"
+msgstr "「{}」 × 「{}」の比較"
+
+#: src/file_diff.rs
+msgid "– de {}"
+msgstr "– / {}"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b> (ignorando espaços em branco)"
+msgstr "<b>ファイルは同じです</b> (空白を無視)"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b>"
+msgstr "<b>ファイルは同じです</b>"
+
+#: src/file_diff.rs
+msgid "{} linha alterada"
+msgid_plural "{} linhas alteradas"
+msgstr[0] "{} 行変更"
+
+#: src/file_diff.rs
+msgid "{} removida"
+msgid_plural "{} removidas"
+msgstr[0] "{} 行削除"
+
+#: src/file_diff.rs
+msgid "{} adicionada"
+msgid_plural "{} adicionadas"
+msgstr[0] "{} 行追加"
+
+#: src/file_diff.rs
+msgid "{} diferença"
+msgid_plural "{} diferenças"
+msgstr[0] "相違点 {} 個"
+
+#: src/file_ops.rs
+msgid "Alguns itens não foram transferidos"
+msgstr "一部の項目が転送されませんでした"
+
+#: src/file_ops.rs
+msgid "Apagar permanentemente todos os itens da Lixeira?"
+msgstr "ゴミ箱のすべての項目を完全に削除しますか?"
+
+#: src/file_ops.rs
+msgid "Esta ação não pode ser desfeita."
+msgstr "この操作は元に戻せません。"
+
+#: src/file_ops.rs
+msgid "Esvaziar Lixeira"
+msgstr "ゴミ箱を空にする"
+
+#: src/file_ops.rs
+msgid "Excluir"
+msgstr "削除"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar a pasta"
+msgstr "フォルダーを作成できませんでした"
+
+#: src/file_ops.rs
+msgid "Houve problemas na operação"
+msgstr "操作中に問題が発生しました"
+
+#: src/file_ops.rs
+msgid "A operação não foi concluída"
+msgstr "操作が完了しませんでした"
+
+#: src/file_ops.rs
+msgid "Nome inválido"
+msgstr "無効な名前です"
+
+#: src/file_ops.rs
+msgid "O nome não pode conter “/”."
+msgstr "名前に「/」は使えません。"
+
+#: src/file_ops.rs
+msgid "Não foi possível comprimir"
+msgstr "圧縮できませんでした"
+
+#: src/file_ops.rs
+msgid "Só é possível comprimir arquivos de pastas locais."
+msgstr "圧縮できるのはローカルフォルダーのファイルだけです。"
+
+#: src/file_ops.rs
+msgid "Não foi possível extrair"
+msgstr "展開できませんでした"
+
+#: src/file_ops.rs
+msgid "Só é possível extrair arquivos de pastas locais."
+msgstr "展開できるのはローカルフォルダーのファイルだけです。"
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir o terminal"
+msgstr "端末を開けませんでした"
+
+#: src/file_ops.rs
+msgid "Esta pasta não é local."
+msgstr "このフォルダーはローカルではありません。"
+
+#: src/file_ops.rs
+msgid "Nenhum terminal foi encontrado."
+msgstr "端末が見つかりませんでした。"
+
+#: src/file_ops.rs
+msgid "Não foi possível ocultar"
+msgstr "隠せませんでした"
+
+#: src/file_ops.rs
+msgid "Não é possível pôr “{}” dentro dela mesma."
+msgstr "「{}」をそれ自身の中に入れることはできません。"
+
+#: src/file_ops.rs
+msgid "Copiando {} para “{}”"
+msgstr "{}を「{}」へコピー"
+
+#: src/file_ops.rs
+msgid "Movendo {} para “{}”"
+msgstr "{}を「{}」へ移動"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {} em “{}”"
+msgstr "{}のリンクを「{}」に作成"
+
+#: src/file_ops.rs
+msgid "{} cópia{}"
+msgstr "{} のコピー{}"
+
+#: src/file_ops.rs
+msgid "{} cópia {}{}"
+msgstr "{} のコピー {}{}"
+
+#: src/file_ops.rs
+msgid "Duplicando {}"
+msgstr "{}を複製"
+
+#: src/file_ops.rs
+msgid "Movendo {} para a Lixeira"
+msgstr "{}をゴミ箱へ移動"
+
+#: src/file_ops.rs
+msgid "Copiando {}"
+msgstr "{}をコピー"
+
+#: src/file_ops.rs
+msgid "Movendo {}"
+msgstr "{}を移動"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {}"
+msgstr "{}のリンクを作成"
+
+#: src/file_ops.rs
+msgid "Movendo para a Lixeira {}"
+msgstr "ゴミ箱へ移動: {}"
+
+#: src/file_ops.rs
+msgid "Colocando de volta {}"
+msgstr "復元: {}"
+
+#: src/file_ops.rs
+msgid "Esvaziando a Lixeira {}"
+msgstr "ゴミ箱を空にする: {}"
+
+#: src/file_ops.rs
+msgid "Excluindo permanentemente {}"
+msgstr "完全に削除: {}"
+
+#: src/file_ops.rs
+msgid "Excluir “{}” permanentemente?"
+msgstr "「{}」を完全に削除しますか?"
+
+#: src/file_ops.rs
+msgid "Excluir {} itens permanentemente?"
+msgstr "{} 個の項目を完全に削除しますか?"
+
+#: src/file_ops.rs
+msgid ""
+"Os itens não vão para a Lixeira: serão apagados de vez.\n"
+"Esta ação não pode ser desfeita."
+msgstr ""
+"項目はゴミ箱へ移動せず、完全に削除されます。\n"
+"この操作は元に戻せません。"
+
+#: src/file_ops.rs
+msgid "Excluindo {} permanentemente"
+msgstr "{}を完全に削除"
+
+#: src/file_ops.rs
+msgid "Nova pasta com itens {}"
+msgstr "項目入りの新しいフォルダー {}"
+
+#: src/file_ops.rs
+msgid "\n… e mais {} erro(s)."
+msgstr "\n… ほか {} 件のエラー。"
+
+#: src/file_ops.rs
+msgid "“{}”: este local não tem Lixeira. O item NÃO foi apagado."
+msgstr "「{}」: この場所にはゴミ箱がありません。項目は削除されていません。"
+
+#: src/file_ops.rs
+msgid "Cancelado"
+msgstr "キャンセルしました"
+
+#: src/file_ops.rs
+msgid "o item existente não pôde ir para a Lixeira ({}), então não foi substituído"
+msgstr "既存の項目をゴミ箱へ移動できなかったため ({})、置き換えられませんでした"
+
+#: src/file_ops.rs
+msgid "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem"
+msgstr "「{}」: 操作中にフォルダーへ新しい項目が追加されました。それらは元の場所に残っています"
+
+#: src/file_ops.rs
+msgid "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada"
+msgstr "「{}」はコピー中に変更されました。元のファイルは元の場所に残されており、コピー先は最新でない可能性があります"
+
+#: src/file_ops.rs
+msgid "Destino inválido"
+msgstr "無効な保存先です"
+
+#: src/file_ops.rs
+msgid "Já existe um item com esse nome"
+msgstr "その名前の項目がすでに存在します"
+
+#: src/file_ops.rs
+msgid "Não há espaço suficiente no destino"
+msgstr "保存先の空き容量が足りません"
+
+#: src/file_ops.rs
+msgid "Permissão negada"
+msgstr "権限がありません"
+
+#: src/file_ops.rs
+msgid "O destino é somente leitura"
+msgstr "保存先は読み取り専用です"
+
+#: src/file_ops.rs
+msgid "Arquivo não encontrado"
+msgstr "ファイルが見つかりません"
+
+#: src/file_ops.rs
+msgid "Já existe uma pasta com esse nome"
+msgstr "その名前のフォルダーがすでに存在します"
+
+#: src/file_ops.rs
+msgid "O destino não é uma pasta"
+msgstr "保存先はフォルダーではありません"
+
+#: src/file_ops.rs
+msgid "O nome é longo demais para o destino"
+msgstr "名前が保存先に対して長すぎます"
+
+#: src/file_ops.rs
+msgid "Erro de leitura ou gravação no disco"
+msgstr "ディスクの読み書きエラー"
+
+#: src/file_ops.rs
+msgid "Já existe um item chamado “{}” nesta pasta."
+msgstr "このフォルダーには「{}」という名前の項目がすでに存在します。"
+
+#: src/file_ops.rs
+msgid "Não foi possível renomear “{}”"
+msgstr "「{}」の名前を変更できませんでした"
+
+#: src/file_ops.rs
+msgid "pasta sem título"
+msgstr "無題のフォルダー"
+
+#: src/file_ops.rs
+msgid "pasta sem título {}"
+msgstr "無題のフォルダー {}"
+
+#: src/file_ops.rs
+msgid "Arquivo.zip"
+msgstr "アーカイブ.zip"
+
+#: src/file_ops.rs
+msgid "Arquivo {}.zip"
+msgstr "アーカイブ {}.zip"
+
+#: src/file_ops.rs
+msgid "Comprimindo {}"
+msgstr "{}を圧縮"
+
+#: src/file_ops.rs
+msgid "Comprimir"
+msgstr "圧縮"
+
+#: src/file_ops.rs
+msgid "Extraindo “{}”"
+msgstr "「{}」を展開"
+
+#: src/file_ops.rs
+msgid "Extraindo {}"
+msgstr "{}を展開"
+
+#: src/file_ops.rs
+msgid "Extrair"
+msgstr "展開"
+
+#: src/file_ops.rs
+msgid "Formato não suportado"
+msgstr "サポートされていない形式です"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n"
+"{}"
+msgstr ""
+"Colunas は zip、tar、tar.gz、tar.bz2、tar.xz、.gz、.bz2、.xz を展開できます。\n"
+"ほかの形式 (7z、rar...) には、アーカイブマネージャーをインストールしてください:\n"
+"{}"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação (file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+msgstr ""
+"Colunas は zip、tar、tar.gz、tar.bz2、tar.xz、.gz、.bz2、.xz を展開できます。\n"
+"ほかの形式 (7z、rar...) には、システムのパッケージマネージャーでアーカイブマネージャー (file-roller) と 7-Zip をインストールしてください。"
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir com {}"
+msgstr "{} で開けませんでした"
+
+#: src/folder_view.rs
+msgid "Buscando…"
+msgstr "検索中…"
+
+#: src/folder_view.rs
+msgid "Nome"
+msgstr "名前"
+
+#: src/folder_view.rs src/photo_info.rs src/properties.rs
+msgid "Local"
+msgstr "場所"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Modificado em"
+msgstr "更新日時"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tamanho"
+msgstr "サイズ"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tipo"
+msgstr "種類"
+
+#: src/folder_view.rs src/preview.rs
+msgid "Origem"
+msgstr "入手元"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Calculando…"
+msgstr "計算中…"
+
+#: src/folder_view.rs
+msgid "Carregando…"
+msgstr "読み込み中…"
+
+#: src/item_view.rs src/tab.rs
+msgid "Colocar de volta"
+msgstr "元の場所に戻す"
+
+#: src/item_view.rs src/palette.rs
+msgid "Excluir permanentemente…"
+msgstr "完全に削除…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Propriedades"
+msgstr "プロパティ"
+
+#: src/item_view.rs src/palette.rs
+msgid "Colar"
+msgstr "貼り付け"
+
+#: src/item_view.rs src/palette.rs
+msgid "Abrir no terminal"
+msgstr "端末で開く"
+
+#: src/item_view.rs
+msgid "Comparar esta pasta com…"
+msgstr "このフォルダーの比較対象…"
+
+#: src/item_view.rs
+msgid "Achar duplicados nesta pasta…"
+msgstr "このフォルダーの重複を検索…"
+
+#: src/item_view.rs src/shelf.rs
+msgid "Abrir"
+msgstr "開く"
+
+#: src/item_view.rs
+msgid "Abrir em nova aba"
+msgstr "新しいタブで開く"
+
+#: src/item_view.rs
+msgid "Outro aplicativo…"
+msgstr "ほかのアプリケーション…"
+
+#: src/item_view.rs
+msgid "Abrir com"
+msgstr "アプリケーションで開く"
+
+#: src/item_view.rs
+msgid "Renomear {} itens…"
+msgstr "{} 個の項目の名前を変更…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Renomear…"
+msgstr "名前を変更…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Duplicar"
+msgstr "複製"
+
+#: src/item_view.rs src/palette.rs
+msgid "Extrair aqui"
+msgstr "ここに展開"
+
+#: src/item_view.rs src/palette.rs
+msgid "Comprimir em .zip"
+msgstr ".zip に圧縮"
+
+#: src/item_view.rs
+msgid "Comparar com…"
+msgstr "比較対象…"
+
+#: src/item_view.rs
+msgid "Achar duplicados…"
+msgstr "重複を検索…"
+
+#: src/item_view.rs
+msgid "Comparar arquivos"
+msgstr "ファイルを比較"
+
+#: src/item_view.rs src/palette.rs
+msgid "Recortar"
+msgstr "切り取り"
+
+#: src/item_view.rs src/palette.rs
+msgid "Adicionar à Prateleira"
+msgstr "シェルフに追加"
+
+#: src/item_view.rs src/palette.rs
+msgid "Mover para a lixeira"
+msgstr "ゴミ箱へ移動"
+
+#: src/item_view.rs src/sidebar.rs
+msgid "Ocultar"
+msgstr "隠す"
+
+#: src/item_view.rs
+msgid "Deixar de ocultar"
+msgstr "隠さない"
+
+#: src/item_view.rs
+msgid "Nova pasta com seleção ({} item)"
+msgid_plural "Nova pasta com seleção ({} itens)"
+msgstr[0] "選択項目から新しいフォルダー ({} 個の項目)"
+
+#: src/tab.rs
+msgid "A busca só funciona em pastas deste computador."
+msgstr "検索は、このコンピューター上のフォルダーでのみ使えます。"
+
+#: src/tab.rs
+msgid "Nenhum resultado"
+msgstr "結果なし"
+
+#: src/tab.rs
+msgid "Digite um caminho, ex.: ~/Documentos"
+msgstr "パスを入力 (例: ~/ドキュメント)"
+
+#: src/tab.rs
+msgid "“{}” ({})"
+msgstr "「{}」 ({})"
+
+#: src/tab.rs
+msgid "Buscando {} em “{}”…"
+msgstr "「{1}」で{0}を検索中…"
+
+#: src/tab.rs
+msgid "{} para {} em “{}” e subpastas"
+msgstr "「{2}」とサブフォルダーで{1}を検索: {0}"
+
+#: src/tab.rs
+msgid "Buscando… {}"
+msgstr "検索中… {}"
+
+#: src/tab.rs
+msgid "Nenhum item"
+msgstr "項目なし"
+
+#: src/tab.rs
+msgid "{}, {} livres"
+msgstr "{}、空き {}"
+
+#: src/tab.rs
+msgid "{} resultado"
+msgid_plural "{} resultados"
+msgstr[0] "{} 件の結果"
+
+#: src/palette.rs
+msgid "Pasta ou comando…"
+msgstr "フォルダーまたはコマンド…"
+
+#: src/palette.rs
+msgid "Pastas"
+msgstr "フォルダー"
+
+#: src/palette.rs
+msgid "Comandos"
+msgstr "コマンド"
+
+#: src/palette.rs
+msgid "Ir para {}"
+msgstr "{} へ移動"
+
+#: src/palette.rs
+msgid "Caminho digitado"
+msgstr "入力したパス"
+
+#: src/palette.rs
+msgid "Ligado"
+msgstr "オン"
+
+#: src/palette.rs
+msgid "Desligado"
+msgstr "オフ"
+
+#: src/palette.rs
+msgid "Fechar aba"
+msgstr "タブを閉じる"
+
+#: src/palette.rs
+msgid "Ver como ícones"
+msgstr "アイコンで表示"
+
+#: src/palette.rs
+msgid "Ver como lista"
+msgstr "リストで表示"
+
+#: src/palette.rs
+msgid "Ver como colunas"
+msgstr "カラムで表示"
+
+#: src/palette.rs
+msgid "Ver como galeria"
+msgstr "ギャラリーで表示"
+
+#: src/palette.rs
+msgid "Buscar nesta pasta"
+msgstr "このフォルダーを検索"
+
+#: src/palette.rs
+msgid "Comparar pastas…"
+msgstr "フォルダーを比較…"
+
+#: src/palette.rs
+msgid "Comparar arquivos…"
+msgstr "ファイルを比較…"
+
+#: src/palette.rs
+msgid "Achar arquivos duplicados…"
+msgstr "重複ファイルを検索…"
+
+#: src/palette.rs src/sidebar.rs
+msgid "Recentes"
+msgstr "最近使ったファイル"
+
+#: src/palette.rs
+msgid "criar diretorio"
+msgstr "作成 ディレクトリ 新規"
+
+#: src/palette.rs
+msgid "agrupar juntar"
+msgstr "グループ まとめる"
+
+#: src/palette.rs
+msgid "bandeja guardar juntar shelf"
+msgstr "トレイ 保管 集める シェルフ shelf"
+
+#: src/palette.rs
+msgid "mostrar ocultar painel bandeja shelf"
+msgstr "表示 非表示 パネル シェルフ shelf"
+
+#: src/palette.rs
+msgid "reproducao automatica mp3 audio som player"
+msgstr "自動再生 mp3 オーディオ 音声 プレーヤー"
+
+#: src/palette.rs
+msgid "mostrar ocultar escondidos ponto"
+msgstr "表示 非表示 隠し ドット"
+
+#: src/palette.rs
+msgid "mostrar ocultar previa detalhes"
+msgstr "表示 非表示 プレビュー 詳細"
+
+#: src/palette.rs
+msgid "mostrar ocultar"
+msgstr "表示 非表示"
+
+#: src/palette.rs
+msgid "icones menu contexto botao direito"
+msgstr "アイコン メニュー コンテキスト 右クリック"
+
+#: src/palette.rs
+msgid "espaco"
+msgstr "容量 スペース"
+
+#: src/palette.rs
+msgid "visualizacao exibir"
+msgstr "表示 ビュー モード"
+
+#: src/palette.rs
+msgid "visualizacao exibir fotos"
+msgstr "表示 ビュー モード 写真"
+
+#: src/palette.rs
+msgid "procurar pesquisar"
+msgstr "探す 検索 見つける"
+
+#: src/palette.rs
+msgid "caminho digitar"
+msgstr "パス 入力 場所"
+
+#: src/palette.rs
+msgid "rede smb sftp ftp webdav ssh windows"
+msgstr "ネットワーク smb sftp ftp webdav ssh windows"
+
+#: src/palette.rs
+msgid "console shell"
+msgstr "コンソール ターミナル シェル shell"
+
+#: src/palette.rs
+msgid "nome lote varios"
+msgstr "名前 一括 複数 リネーム"
+
+#: src/palette.rs
+msgid "copia"
+msgstr "コピー 複製"
+
+#: src/palette.rs
+msgid "diferenca diferencas sincronizar backup pendrive copia igual"
+msgstr "違い 差分 同期 バックアップ usb コピー 同じ"
+
+#: src/palette.rs
+msgid "diff diferenca diferencas linhas texto codigo meld"
+msgstr "diff 差分 違い 行 テキスト コード meld"
+
+#: src/palette.rs
+msgid "duplicados repetidos copias iguais liberar espaco limpar"
+msgstr "重複 繰り返し コピー 同一 容量 解放 整理"
+
+#: src/palette.rs
+msgid "zip compactar"
+msgstr "zip 圧縮 アーカイブ"
+
+#: src/palette.rs
+msgid "descompactar descomprimir unzip zip tar gz rar 7z"
+msgstr "解凍 展開 unzip zip tar gz rar 7z"
+
+#: src/palette.rs
+msgid "mover"
+msgstr "移動"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover"
+msgstr "消去 削除 取り除く"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover definitivo shift"
+msgstr "消去 削除 取り除く 永久 完全 shift"
+
+#: src/palette.rs
+msgid "apagar limpar"
+msgstr "消去 空にする"
+
+#: src/palette.rs
+msgid "fila progresso copias pausar velocidade transferencias"
+msgstr "キュー 進捗 コピー 一時停止 速度 転送"
+
+#: src/palette.rs
+msgid "log registro historico operacoes copias feito"
+msgstr "ログ 記録 履歴 操作 コピー 完了"
+
+#: src/palette.rs
+msgid "informacoes detalhes permissoes"
+msgstr "情報 詳細 アクセス権 権限"
+
+#: src/palette.rs
+msgid "voltar"
+msgstr "戻す 取り消し"
+
+#: src/palette.rs
+msgid "inicio home casa"
+msgstr "最初 ホーム home 家"
+
+#: src/palette.rs
+msgid "abrir"
+msgstr "開く"
+
+#: src/palette.rs
+msgid "abrir ultimos usados"
+msgstr "開く 最近 使った"
+
+#: src/oplog.rs
+msgid "Lixeira esvaziada"
+msgstr "ゴミ箱を空にしました"
+
+#: src/oplog.rs
+msgid "“{}” copiado para “{}”"
+msgstr "「{}」を「{}」へコピーしました"
+
+#: src/oplog.rs
+msgid "{} itens copiados para “{}”"
+msgstr "{} 個の項目を「{}」へコピーしました"
+
+#: src/oplog.rs
+msgid "“{}” movido para “{}”"
+msgstr "「{}」を「{}」へ移動しました"
+
+#: src/oplog.rs
+msgid "{} itens movidos para “{}”"
+msgstr "{} 個の項目を「{}」へ移動しました"
+
+#: src/oplog.rs
+msgid "“{}” ganhou um atalho em “{}”"
+msgstr "「{}」のリンクを「{}」に作成しました"
+
+#: src/oplog.rs
+msgid "{} itens ganharam atalhos em “{}”"
+msgstr "{} 個の項目のリンクを「{}」に作成しました"
+
+#: src/oplog.rs
+msgid "“{}” movido para a Lixeira"
+msgstr "「{}」をゴミ箱へ移動しました"
+
+#: src/oplog.rs
+msgid "{} itens movidos para a Lixeira"
+msgstr "{} 個の項目をゴミ箱へ移動しました"
+
+#: src/oplog.rs
+msgid "“{}” colocado de volta"
+msgstr "「{}」を復元しました"
+
+#: src/oplog.rs
+msgid "{} itens colocados de volta"
+msgstr "{} 個の項目を復元しました"
+
+#: src/oplog.rs
+msgid "“{}” excluído permanentemente"
+msgstr "「{}」を完全に削除しました"
+
+#: src/oplog.rs
+msgid "{} itens excluídos permanentemente"
+msgstr "{} 個の項目を完全に削除しました"
+
+#: src/oplog.rs
+msgid "Comprimido em “{}”"
+msgstr "「{}」に圧縮しました"
+
+#: src/oplog.rs
+msgid "“{}” extraído em “{}”"
+msgstr "「{}」を「{}」に展開しました"
+
+#: src/oplog.rs
+msgid "{} arquivos extraídos em “{}”"
+msgstr "{} 個のアーカイブを「{}」に展開しました"
+
+#: src/oplog.rs
+msgid "Renomeado para “{}”"
+msgstr "名前を「{}」に変更しました"
+
+#: src/oplog.rs
+msgid "{} itens renomeados em “{}”"
+msgstr "{} 個の項目の名前を「{}」で変更しました"
+
+#: src/oplog.rs
+msgid "Pasta “{}” criada em “{}”"
+msgstr "フォルダー「{}」を「{}」に作成しました"
+
+#: src/history.rs
+msgid "Limpar histórico"
+msgstr "履歴を消去"
+
+#: src/history.rs
+msgid "Apaga só o histórico; nenhum arquivo é mexido"
+msgstr "履歴だけを消去します。ファイルには影響しません"
+
+#: src/history.rs
+msgid "Ver os erros"
+msgstr "エラーを表示"
+
+#: src/history.rs src/shelf.rs
+msgid "Mostrar na pasta"
+msgstr "フォルダーで表示"
+
+#: src/history.rs
+msgid "Os itens não estão mais lá"
+msgstr "項目はもうそこにありません"
+
+#: src/history.rs
+msgid "Eles foram movidos, renomeados ou apagados depois desta operação."
+msgstr "この操作の後に移動、名前変更、または削除されました。"
+
+#: src/history.rs
+msgid "<b>Cancelada</b>"
+msgstr "<b>キャンセル</b>"
+
+#: src/history.rs
+msgid "\n… e mais {}."
+msgstr "\n… ほか {} 個。"
+
+#: src/history.rs
+msgid ""
+"Nenhuma operação registrada ainda.\n"
+"\n"
+"Cópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui."
+msgstr ""
+"記録された操作はまだありません。\n"
+"\n"
+"コピー、移動、名前の変更、ゴミ箱への移動などの操作がここに表示されます。"
+
+#: src/history.rs
+msgid "<b>{} erro</b>"
+msgid_plural "<b>{} erros</b>"
+msgstr[0] "<b>{} 件のエラー</b>"
+
+#: src/photo_info.rs
+msgid "Dimensões"
+msgstr "寸法"
+
+#: src/photo_info.rs
+msgid "Tirada em"
+msgstr "撮影日時"
+
+#: src/photo_info.rs
+msgid "Câmera"
+msgstr "カメラ"
+
+#: src/photo_info.rs
+msgid "Lente"
+msgstr "レンズ"
+
+#: src/photo_info.rs
+msgid " (equivale a {} mm)"
+msgstr " ({} mm 相当)"
+
+#: src/photo_info.rs
+msgid "Distância focal"
+msgstr "焦点距離"
+
+#: src/photo_info.rs
+msgid "Abertura"
+msgstr "絞り"
+
+#: src/photo_info.rs
+msgid "Exposição"
+msgstr "露出"
+
+#: src/photo_info.rs
+msgid "Disparado"
+msgstr "発光"
+
+#: src/photo_info.rs
+msgid "Não disparado"
+msgstr "非発光"
+
+#: src/preview.rs
+msgid "<b>Informações</b>"
+msgstr "<b>情報</b>"
+
+#: src/preview.rs src/properties.rs
+msgid "Criado em"
+msgstr "作成日時"
+
+#: src/preview.rs src/properties.rs
+msgid "{} ({} bytes)"
+msgstr "{} ({} バイト)"
+
+#: src/preview.rs
+msgid "Detalhes da foto"
+msgstr "写真の詳細"
+
+#: src/preview.rs
+msgid "Copiar informações"
+msgstr "情報をコピー"
+
+#: src/preview.rs src/properties.rs
+msgid "{} em {}"
+msgstr "{}、{}"
+
+#: src/preview.rs
+msgid "<b>{} itens</b>"
+msgstr "<b>{} 個の項目</b>"
+
+#: src/preview.rs
+msgid "{} arquivo — {}"
+msgid_plural "{} arquivos — {}"
+msgstr[0] "{} 個のファイル — {}"
+
+#: src/preview.rs
+msgid "{} pasta"
+msgid_plural "{} pastas"
+msgstr[0] "{} 個のフォルダー"
+
+#: src/properties.rs
+msgid "Somas de verificação"
+msgstr "チェックサム"
+
+#: src/properties.rs
+msgid "Cole aqui o hash publicado para conferir"
+msgstr "公開されているハッシュをここに貼り付けて確認"
+
+#: src/properties.rs
+msgid "Informações de “{}”"
+msgstr "「{}」のプロパティ"
+
+#: src/properties.rs
+msgid "Acessado em"
+msgstr "アクセス日時"
+
+#: src/properties.rs
+msgid "Dono"
+msgstr "所有者"
+
+#: src/properties.rs
+msgid "Você pode"
+msgstr "あなたの権限"
+
+#: src/properties.rs
+msgid "Abre com"
+msgstr "開くアプリ"
+
+#: src/properties.rs
+msgid "Ler e alterar"
+msgstr "読み書き"
+
+#: src/properties.rs
+msgid "Somente ler"
+msgstr "読み取りのみ"
+
+#: src/properties.rs
+msgid "Somente alterar"
+msgstr "書き込みのみ"
+
+#: src/properties.rs
+msgid "Nada (sem acesso)"
+msgstr "なし (アクセス不可)"
+
+#: src/properties.rs
+msgid "Copiar o {}"
+msgstr "{} をコピー"
+
+#: src/properties.rs
+msgid "Aguardando o cálculo…"
+msgstr "計算を待っています…"
+
+#: src/properties.rs
+msgid "<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>"
+msgstr "<span foreground=\"#26a269\"><b>✓ {} と一致します</b></span>"
+
+#: src/properties.rs
+msgid "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+msgstr "<span foreground=\"#e01b24\"><b>✗ このファイルのどのチェックサムとも一致しません</b></span>"
+
+#: src/properties.rs
+msgid "Calculando… {}%"
+msgstr "計算中… {}%"
+
+#: src/properties.rs
+msgid "Não foi possível ler: {}"
+msgstr "読み取れませんでした: {}"
+
+#: src/search.rs
+msgid "Qualquer tipo"
+msgstr "すべての種類"
+
+#: src/search.rs
+msgid "Imagem"
+msgstr "画像"
+
+#: src/search.rs
+msgid "Vídeo"
+msgstr "動画"
+
+#: src/search.rs
+msgid "Música e áudio"
+msgstr "音楽とオーディオ"
+
+#: src/search.rs
+msgid "Documento (PDF, Office…)"
+msgstr "ドキュメント (PDF、Office…)"
+
+#: src/search.rs
+msgid "Texto e código"
+msgstr "テキストとコード"
+
+#: src/search.rs
+msgid "Compactado"
+msgstr "アーカイブ"
+
+#: src/search.rs
+msgid "maior que {} {}"
+msgstr "{} {} より大きい"
+
+#: src/search.rs
+msgid "menor que {} {}"
+msgstr "{} {} より小さい"
+
+#: src/search.rs
+msgid "Qualquer data"
+msgstr "すべての日付"
+
+#: src/search.rs
+msgid "Hoje"
+msgstr "今日"
+
+#: src/search.rs
+msgid "Últimos 7 dias"
+msgstr "過去 7 日間"
+
+#: src/search.rs
+msgid "Últimos 30 dias"
+msgstr "過去 30 日間"
+
+#: src/search.rs
+msgid "Este ano"
+msgstr "今年"
+
+#: src/search.rs
+msgid "Há mais de 1 ano"
+msgstr "1 年以上前"
+
+#: src/search.rs
+msgid "modificado entre {} e {}"
+msgstr "{} から {} の間に更新"
+
+#: src/search.rs
+msgid "modificado: {}"
+msgstr "更新日: {}"
+
+#: src/search.rs
+msgid "Expressão regular inválida: {}"
+msgstr "無効な正規表現です: {}"
+
+#: src/search.rs
+msgid "Expressão regular grande demais"
+msgstr "正規表現が大きすぎます"
+
+#: src/search.rs
+msgid "Expressão regular inválida"
+msgstr "無効な正規表現です"
+
+#: src/search_filters.rs
+msgid "Limpar"
+msgstr "クリア"
+
+#: src/search_filters.rs
+msgid "Volta todos os filtros ao padrão"
+msgstr "すべてのフィルターを既定値に戻します"
+
+#: src/search_filters.rs
+msgid "Fechar a busca (Esc)"
+msgstr "検索を閉じる (Esc)"
+
+#: src/search_filters.rs
+msgid "Tamanho do arquivo"
+msgstr "ファイルサイズ"
+
+#: src/search_filters.rs
+msgid "Qualquer tamanho"
+msgstr "すべてのサイズ"
+
+#: src/search_filters.rs
+msgid "Maior que"
+msgstr "次より大きい"
+
+#: src/search_filters.rs
+msgid "Menor que"
+msgstr "次より小さい"
+
+#: src/search_filters.rs
+msgid "Vale só para arquivos: as pastas ficam de fora."
+msgstr "ファイルのみに適用されます。フォルダーは除外されます。"
+
+#: src/search_filters.rs
+msgid "Data de modificação"
+msgstr "更新日"
+
+#: src/search_filters.rs
+msgid "Entre datas"
+msgstr "期間を指定"
+
+#: src/search_filters.rs
+msgid "De"
+msgstr "開始日"
+
+#: src/search_filters.rs
+msgid "Até (inclusive)"
+msgstr "終了日 (当日を含む)"
+
+#: src/search_filters.rs
+msgid "{} a {}"
+msgstr "{} ～ {}"
+
+#: src/search_filters.rs
+msgid "Em “{}” e subpastas"
+msgstr "「{}」とサブフォルダー"
+
+#: src/search_filters.rs
+msgid ""
+"Nome como expressão regular (regex)\n"
+"\n"
+"Ex.: ^IMG_\\d+\\.jpe?g$ acha IMG_4821.jpg e IMG_7.jpeg\n"
+"relat(ó|o)rio acha “relatório” e “relatorio”\n"
+"Maiúsculas e minúsculas não fazem diferença."
+msgstr ""
+"正規表現 (regex) による名前\n"
+"\n"
+"例: ^IMG_\\d+\\.jpe?g$ は IMG_4821.jpg や IMG_7.jpeg に一致します\n"
+"報告(書|会) は「報告書」や「報告会」に一致します\n"
+"大文字と小文字は区別しません。"
+
+#: src/duplicates.rs
+msgid ""
+"Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n"
+"Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também."
+msgstr ""
+"これらのフォルダー (とサブフォルダー) にあるファイルだけを互いに比較します。\n"
+"別の場所にあるフォルダーのコピーを見つけるには、その場所も追加してください。"
+
+#: src/palette.rs
+msgid ""
+"Digite parte do nome de uma pasta ou de um comando.\n"
+"Enter abre aqui; Ctrl+Enter abre numa aba nova."
+msgstr ""
+"フォルダーまたはコマンドの名前の一部を入力してください。\n"
+"Enter でここに開き、Ctrl+Enter で新しいタブに開きます。"
+
+#: src/connect_server.rs
+msgid "Endereço do servidor:"
+msgstr "サーバーのアドレス:"
+
+#: src/connect_server.rs
+msgid "Como entrar com chave SSH (sem senha)"
+msgstr "SSH 鍵でログインする方法 (パスワードなし)"
+
+#: src/sidebar.rs
+msgid "Não foi possível montar “{}”"
+msgstr "「{}」をマウントできませんでした"
+
+#: src/sidebar.rs
+msgid "Não foi possível ejetar “{}”"
+msgstr "「{}」を取り出せませんでした"
+
+#: src/sidebar.rs
+msgid "Locais"
+msgstr "場所"
+
+#: src/sidebar.rs
+msgid "Marcadores"
+msgstr "ブックマーク"
+
+#: src/sidebar.rs
+msgid "Remover dos marcadores"
+msgstr "ブックマークから削除"
+
+#: src/sidebar.rs
+msgid "Não foi possível adicionar o marcador"
+msgstr "ブックマークを追加できませんでした"
+
+#: src/palette.rs
+msgid "Adicionar pasta aos marcadores"
+msgstr "フォルダーをブックマークに追加"
+
+#: src/palette.rs
+msgid "Remover pasta dos marcadores"
+msgstr "フォルダーをブックマークから削除"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral fixar atalho bookmark"
+msgstr "ブックマーク お気に入り サイドバー 固定 ショートカット bookmark"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral tirar desfixar bookmark"
+msgstr "ブックマーク お気に入り サイドバー 削除 固定解除 bookmark"
+
+#: src/sidebar.rs
+msgid "Não foi possível remover o marcador"
+msgstr "ブックマークを削除できませんでした"
+
+#: src/sidebar.rs
+msgid "Não foi possível renomear o marcador"
+msgstr "ブックマークの名前を変更できませんでした"
+
+#: src/sidebar.rs
+msgid "Dispositivos"
+msgstr "デバイス"
+
+#: src/sidebar.rs
+msgid "Imagens"
+msgstr "ピクチャ"
+
+#: src/sidebar.rs
+msgid "Músicas"
+msgstr "ミュージック"
+
+#: src/sidebar.rs
+msgid "Vídeos"
+msgstr "ビデオ"
+
+#: src/sidebar.rs
+msgid "Mostrar"
+msgstr "表示"
+
+#: src/sidebar.rs
+msgid "Ejetar"
+msgstr "取り出す"
+
+#: src/shelf.rs
+msgid "Esconder a Prateleira"
+msgstr "シェルフを隠す"
+
+#: src/shelf.rs
+msgid "Copiar aqui"
+msgstr "ここにコピー"
+
+#: src/shelf.rs
+msgid "Mover aqui"
+msgstr "ここに移動"
+
+#: src/shelf.rs
+msgid "Limpar a Prateleira (os arquivos não são apagados)"
+msgstr "シェルフを空にする (ファイルは削除されません)"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira"
+msgstr "シェルフから外す"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira (o arquivo não é apagado)"
+msgstr "シェルフから外す (ファイルは削除されません)"
+
+#: src/shelf.rs
+msgid "<b>Prateleira</b>"
+msgstr "<b>シェルフ</b>"
+
+#: src/shelf.rs
+msgid ""
+"Arraste arquivos para cá para juntá-los enquanto navega.\n"
+"\n"
+"Depois, arraste tudo para o destino ou use os botões abaixo."
+msgstr ""
+"ここにファイルをドラッグすると、移動しながら集められます。\n"
+"\n"
+"その後、まとめて目的の場所へドラッグするか、下のボタンを使ってください。"
+
+#: src/shelf.rs
+msgid "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "シェルフの項目 (または選択した項目のみ) を開いているフォルダーへコピーします"
+
+#: src/shelf.rs
+msgid "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "シェルフの項目 (または選択した項目のみ) を開いているフォルダーへ移動します"
+
+#: src/duplicates.rs
+msgid "Marcar:"
+msgstr "マーク:"
+
+#: src/tab.rs
+msgid "<b>Lixeira</b>"
+msgstr "<b>ゴミ箱</b>"
+
+#: src/window.rs src/about.rs src/palette.rs
+msgid "Sobre o Colunas"
+msgstr "Colunas について"
+
+#: src/palette.rs
+msgid "versao creditos licenca autor"
+msgstr "バージョン クレジット ライセンス 作者"
+
+#: src/about.rs
+msgid "Seus arquivos, uma coluna de cada vez."
+msgstr "あなたのファイルを、1カラムずつ。"
+
+#: src/about.rs
+msgid "Gerenciador de arquivos para Linux, feito para se sentir em casa no seu sistema: respeita o tema, os ícones e as cores que você escolheu."
+msgstr "Linux 用のファイルマネージャー。選んだテーマ、アイコン、色を尊重し、お使いのシステムに自然になじみます。"
+
+#: src/about.rs
+msgid "Feito no Brasil, em Rust + GTK."
+msgstr "ブラジル製、Rust + GTK で開発。"
+
+#: src/about.rs
+msgid "Ideia, arquitetura e direção"
+msgstr "アイデア、設計、ディレクション"
+
+#: src/about.rs
+msgid "Desenvolvimento com IA"
+msgstr "AI による開発支援"
+
+#: src/about.rs
+msgid "Claude, da Anthropic https://www.anthropic.com/claude"
+msgstr "Claude (Anthropic) https://www.anthropic.com/claude"
+
+#: src/about.rs
+msgid "Testes e compilação"
+msgstr "テストとビルド"
+
+#: src/about.rs
+msgid "Construído sobre"
+msgstr "使用技術"
+
+#: src/about.rs
+msgid "GtkSourceView 4 (cores de sintaxe)"
+msgstr "GtkSourceView 4 (構文の色分け)"
+
+#: src/about.rs
+msgid "GStreamer (músicas)"
+msgstr "GStreamer (音楽)"
+
+#: src/about.rs
+msgid "gdk-pixbuf · kamadak-exif (fotos e dados EXIF)"
+msgstr "gdk-pixbuf · kamadak-exif (写真と EXIF データ)"
+
+#: src/about.rs
+msgid "zip · tar · flate2 · bzip2 · xz2 (comprimir/extrair)"
+msgstr "zip · tar · flate2 · bzip2 · xz2 (圧縮/展開)"
+
+#: src/about.rs
+msgid "similar (comparar arquivos)"
+msgstr "similar (ファイルの比較)"
+
+#: src/about.rs
+msgid "regex (busca e renomear em lote)"
+msgstr "regex (検索と一括名前変更)"
+
+#: src/about.rs
+msgid "Tradução"
+msgstr "翻訳"
+
+#: src/item_view.rs
+msgid "Novo arquivo"
+msgstr "新しいファイル"
+
+#: src/file_ops.rs
+msgid "arquivo sem título"
+msgstr "無題のファイル"
+
+#: src/file_ops.rs
+msgid "arquivo sem título {}"
+msgstr "無題のファイル {}"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar o arquivo"
+msgstr "ファイルを作成できませんでした"
+
+#: src/oplog.rs
+msgid "Arquivo “{}” criado em “{}”"
+msgstr "ファイル「{}」を「{}」に作成しました"
+
+#: src/item_view.rs
+msgid "Copiar caminho"
+msgstr "パスをコピー"
+
+#: src/item_view.rs
+msgid "Copiar caminhos"
+msgstr "パスをコピー"
+
+#: src/palette.rs
+msgid "criar documento vazio texto"
+msgstr "作成 ドキュメント 空 テキスト"
+
+#: src/palette.rs
+msgid "endereco absoluto completo"
+msgstr "アドレス 絶対パス フルパス"
+
+#: src/item_view.rs
+msgid "Nova pasta em “{}”"
+msgstr "「{}」に新しいフォルダー"
+
+#: src/item_view.rs
+msgid "Novo arquivo em “{}”"
+msgstr "「{}」に新しいファイル"
+
+#: src/conflict.rs
+msgid "O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas opções estão desativadas. Use “Manter ambos” ou “Pular”."
+msgstr "既存の項目は、コピーまたは移動しようとしている項目そのものか、それを含むフォルダーです。置き換えやマージを行うと残したいものが削除されるため、これらの選択肢は無効になっています。「両方とも残す」または「スキップ」を使ってください。"
+
+#: src/file_ops.rs
+msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
+msgstr "既存の項目に、コピーまたは移動しようとしているものが含まれています。安全のため、何も置き換えませんでした"
+
+#: src/admin.rs
+msgid "Sem permissão para criar um arquivo em “{}”."
+msgstr "「{}」にファイルを作成する権限がありません。"
+
+#: src/tags.rs
+msgid "Vermelho"
+msgstr "赤"
+
+#: src/tags.rs
+msgid "Laranja"
+msgstr "オレンジ"
+
+#: src/tags.rs
+msgid "Amarelo"
+msgstr "黄"
+
+#: src/tags.rs
+msgid "Verde"
+msgstr "緑"
+
+#: src/tags.rs
+msgid "Azul"
+msgstr "青"
+
+#: src/tags.rs
+msgid "Roxo"
+msgstr "紫"
+
+#: src/tags.rs
+msgid "Cinza"
+msgstr "グレー"
+
+#: src/tags.rs src/undo.rs
+msgid "Etiquetas"
+msgstr "タグ"
+
+#: src/tags.rs
+msgid "Este local não aceita etiquetas"
+msgstr "この場所はタグに対応していません"
+
+#: src/tags.rs
+msgid "Atalhos não aceitam etiquetas"
+msgstr "リンクにはタグを付けられません"
+
+#: src/tags.rs
+msgid "Não foi possível mudar as etiquetas"
+msgstr "タグを変更できませんでした"
+
+#: src/tags.rs
+msgid "Você não tem permissão para mudar este item."
+msgstr "この項目を変更する権限がありません。"
+
+#: src/tags.rs
+msgid "O item não existe mais."
+msgstr "項目はもう存在しません。"
+
+#: src/palette.rs
+msgid "Etiqueta: {}"
+msgstr "タグ: {}"
+
+#: src/palette.rs
+msgid "Pôr ou tirar nos itens selecionados"
+msgstr "選択した項目に付ける/外す"
+
+#: src/palette.rs
+msgid "Tirar todas as etiquetas"
+msgstr "すべてのタグを外す"
+
+#: src/palette.rs
+msgid "etiqueta etiquetas tag marcar cor"
+msgstr "タグ ラベル tag マーク 色"
+
+#: src/palette.rs
+msgid "etiquetas tags cores remover limpar marcacao"
+msgstr "タグ tags 色 外す 削除 クリア"
+
+#: src/item_view.rs src/palette.rs
+msgid "Etiquetas…"
+msgstr "タグ…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores marcar criar nova"
+msgstr "タグ tags 色 マーク 作成 新規"
+
+#: src/tags_dialog.rs
+msgid "Buscar ou criar etiqueta…"
+msgstr "タグを検索または作成…"
+
+#: src/tags_dialog.rs
+msgid "Criar etiqueta “{}”"
+msgstr "タグ「{}」を作成"
+
+#: src/tags_dialog.rs
+msgid "Digite o nome de uma etiqueta nova e aperte Enter."
+msgstr "新しいタグの名前を入力して Enter を押してください。"
+
+#: src/tags_dialog.rs
+msgid "Enter cria a etiqueta digitada, ou marca a única que aparecer."
+msgstr "Enter を押すと、入力したタグを作成するか、表示されている唯一のタグを付けます。"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de {} item"
+msgid_plural "Etiquetas de {} itens"
+msgstr[0] "{} 個の項目のタグ"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de “{}”"
+msgstr "「{}」のタグ"
+
+#: src/tags_dialog.rs
+msgid "Adicionar…"
+msgstr "追加…"
+
+#: src/tags_dialog.rs
+msgid "Editar…"
+msgstr "編集…"
+
+#: src/palette.rs src/tags_manage.rs
+msgid "Gerenciar etiquetas…"
+msgstr "タグを管理…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores renomear excluir ordem atalhos criar"
+msgstr "タグ tags 色 名前変更 削除 順序 ショートカット 作成"
+
+#: src/tags.rs
+msgid "Rosa"
+msgstr "ピンク"
+
+#: src/tags.rs
+msgid "Turquesa"
+msgstr "ターコイズ"
+
+#: src/tags.rs
+msgid "Sem cor"
+msgstr "色なし"
+
+#: src/tags_dialog.rs
+msgid "Gerenciar…"
+msgstr "管理…"
+
+#: src/tags_dialog.rs
+msgid "Renomear, trocar a cor, mudar a ordem ou excluir etiquetas"
+msgstr "タグの名前、色、順序の変更、または削除"
+
+#: src/tags_dialog.rs
+msgid "Aplique ou cancele as mudanças antes de gerenciar as etiquetas"
+msgstr "タグを管理する前に、変更を適用するかキャンセルしてください"
+
+#: src/tags_manage.rs
+msgid "Gerenciar etiquetas"
+msgstr "タグを管理"
+
+#: src/tags_manage.rs
+msgid "A ordem define os atalhos: as 7 primeiras usam Ctrl+Alt+1 a 7. Renomear ou excluir uma etiqueta muda também os itens que a têm."
+msgstr "順序によってショートカットが決まります。最初の 7 個は Ctrl+Alt+1～7 を使います。タグの名前を変更または削除すると、そのタグが付いた項目も変更されます。"
+
+#: src/tags_manage.rs
+msgid "Achadas em arquivos, fora da lista"
+msgstr "ファイルで見つかった、リストにないタグ"
+
+#: src/tags_manage.rs
+msgid "Nova etiqueta"
+msgstr "新しいタグ"
+
+#: src/tags_manage.rs
+msgid "Excluir etiqueta… (Delete)"
+msgstr "タグを削除… (Delete)"
+
+#: src/tags_manage.rs
+msgid "Renomear (F2)"
+msgstr "名前を変更 (F2)"
+
+#: src/tags_manage.rs
+msgid "Subir (Alt+↑)"
+msgstr "上へ (Alt+↑)"
+
+#: src/tags_manage.rs
+msgid "Descer (Alt+↓)"
+msgstr "下へ (Alt+↓)"
+
+#: src/tags_manage.rs
+msgid "Mudar a cor"
+msgstr "色を変更"
+
+#: src/tags_manage.rs
+msgid "Pôr na lista"
+msgstr "リストに追加"
+
+#: src/tags_manage.rs
+msgid "Juntar “{}” com “{}”?"
+msgstr "「{}」を「{}」に統合しますか?"
+
+#: src/tags_manage.rs
+msgid "Juntar"
+msgstr "統合"
+
+#: src/tags_manage.rs
+msgid "Já existe uma etiqueta “{}”. A etiqueta “{}” sai da lista, e os itens que a têm ficam com “{}”."
+msgstr "タグ「{}」はすでに存在します。タグ「{}」はリストから外れ、そのタグが付いた項目には「{}」が付きます。"
+
+#: src/tags_manage.rs
+msgid "Excluir a etiqueta “{}”?"
+msgstr "タグ「{}」を削除しますか?"
+
+#: src/tags_manage.rs
+msgid "Ela será tirada de {} item conhecido. Não dá para desfazer."
+msgid_plural "Ela será tirada de {} itens conhecidos. Não dá para desfazer."
+msgstr[0] "{} 個の既知の項目から外されます。元に戻せません。"
+
+#: src/tags_manage.rs
+msgid "Nenhum item conhecido tem esta etiqueta."
+msgstr "このタグが付いた既知の項目はありません。"
+
+#: src/sidebar.rs
+msgid "Todas as etiquetas…"
+msgstr "すべてのタグ…"
+
+#: src/tab.rs
+msgid ""
+"Nenhum item com esta etiqueta.\n"
+"O Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+msgstr ""
+"このタグが付いた項目はありません。\n"
+"Colunas は、開いたフォルダーと検索でタグを見つけます。"
+
+#: src/tab.rs
+msgid "Procurando itens com a etiqueta “{}”…"
+msgstr "タグ「{}」が付いた項目を検索中…"
+
+#: src/tab.rs
+msgid "{} item com a etiqueta “{}”"
+msgid_plural "{} itens com a etiqueta “{}”"
+msgstr[0] "{} 個の項目にタグ「{}」"
+
+#: src/properties.rs
+msgid "Permissões"
+msgstr "アクセス権"
+
+#: src/permissions.rs
+msgid "Você (dono)"
+msgstr "あなた (所有者)"
+
+#: src/permissions.rs
+msgid "Dono ({})"
+msgstr "所有者 ({})"
+
+#: src/permissions.rs
+msgid "Grupo"
+msgstr "グループ"
+
+#: src/permissions.rs
+msgid "Grupo ({})"
+msgstr "グループ ({})"
+
+#: src/permissions.rs
+msgid "Todos os outros"
+msgstr "その他の全員"
+
+#: src/permissions.rs
+msgid "Ver e alterar o conteúdo"
+msgstr "内容の表示と変更"
+
+#: src/permissions.rs
+msgid "Somente ver o conteúdo"
+msgstr "内容の表示のみ"
+
+#: src/permissions.rs
+msgid "Nenhum acesso"
+msgstr "アクセス不可"
+
+#: src/permissions.rs
+msgid "Combinação especial"
+msgstr "特別な組み合わせ"
+
+#: src/permissions.rs
+msgid "Permitir executar como programa"
+msgstr "プログラムとして実行を許可"
+
+#: src/permissions.rs
+msgid "Necessário para rodar scripts e programas baixados"
+msgstr "ダウンロードしたスクリプトやプログラムの実行に必要です"
+
+#: src/permissions.rs
+msgid "Comando equivalente no terminal"
+msgstr "端末での同等のコマンド"
+
+#: src/permissions.rs
+msgid "Não foi possível mudar: {}"
+msgstr "変更できませんでした: {}"
+
+#: src/permissions.rs
+msgid "Este local não permite mudar as permissões."
+msgstr "この場所ではアクセス権を変更できません。"
+
+#: src/permissions.rs
+msgid "O disco está protegido contra alterações (somente leitura)."
+msgstr "ディスクは変更から保護されています (読み取り専用)。"
+
+#: src/permissions.rs
+msgid "Só o dono ou um administrador pode mudar as permissões."
+msgstr "アクセス権を変更できるのは所有者または管理者だけです。"
+
+#: src/permissions.rs
+msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
+msgstr "アクセス権を変更できるのは {} (所有者) または管理者だけです。"
+
+#: src/jobs.rs
+msgid "Há {} operação em andamento"
+msgid_plural "Há {} operações em andamento"
+msgstr[0] "{} 件の操作を実行中です"
+
+#: src/jobs.rs
+msgid "… e mais {}"
+msgstr "… ほか {} 件"
+
+#: src/jobs.rs
+msgid "Se o Colunas fechar agora, o que ainda não terminou seria interrompido. “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de arquivo” aberta; o Colunas sai sozinho quando tudo terminar."
+msgstr "今 Colunas を閉じると、まだ終わっていない操作は中断されます。「バックグラウンドで続行」を選ぶと、ウィンドウを閉じて「ファイル操作」ウィンドウだけを残し、すべて終わると Colunas は自動的に終了します。"
+
+#: src/jobs.rs
+msgid "Cancelar operações e fechar"
+msgstr "操作をキャンセルして閉じる"
+
+#: src/jobs.rs
+msgid "Continuar em segundo plano"
+msgstr "バックグラウンドで続行"
+
+#: src/jobs.rs
+msgid "Não fechar"
+msgstr "閉じない"
+
+#: src/archive.rs
+msgid "não foi possível criar o arquivo provisório"
+msgstr "一時ファイルを作成できませんでした"
+
+#: src/archive.rs
+msgid "não há um nome livre para o resultado"
+msgstr "結果に使える名前がありません"
+
+#: src/file_ops.rs
+msgid "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos"
+msgstr "保存先への書き込みを確認できませんでした ({})。元のファイルは残されています"
+
+#: src/jobs.rs
+msgid "A operação parou por um erro interno inesperado."
+msgstr "予期しない内部エラーのため、操作が停止しました。"
+
+#: src/admin.rs
+msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
+msgstr "項目を配置できませんでした。「{}」に保管されています。"
+
+#: src/audio.rs
+msgid "Volume"
+msgstr "音量"
+
+#: src/audio.rs
+msgid "Silenciar"
+msgstr "ミュート"
+
+#: src/audio.rs
+msgid "Ativar o som"
+msgstr "ミュートを解除"
+
+#: src/audio.rs
+msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+msgstr "耳を守るため、音量は小さめから始まります。「停止」の横にある音量ボタンで調整してください。"
+
+#: src/editor.rs
+msgid "Não é um arquivo comum"
+msgstr "通常のファイルではありません"
+
+#: src/editor.rs
+msgid "É um link simbólico; edite o arquivo original"
+msgstr "シンボリックリンクです。元のファイルを編集してください"
+
+#: src/editor.rs
+msgid "O arquivo tem outros nomes (hardlinks); salvar separaria as cópias"
+msgstr "このファイルには別の名前 (ハードリンク) があります。保存すると分離されます"
+
+#: src/editor.rs
+msgid "Arquivo grande demais para editar (limite: {})"
+msgstr "ファイルが大きすぎて編集できません (上限: {})"
+
+#: src/editor.rs
+msgid "Este tipo de arquivo não pode ser editado aqui"
+msgstr "この種類のファイルはここでは編集できません"
+
+#: src/editor.rs
+msgid "O arquivo pertence a outro usuário"
+msgstr "ファイルは別のユーザーのものです"
+
+#: src/editor.rs
+msgid "Sem permissão para alterar o arquivo"
+msgstr "ファイルを変更する権限がありません"
+
+#: src/editor.rs
+msgid "Sem permissão para gravar na pasta do arquivo"
+msgstr "ファイルのフォルダーに書き込む権限がありません"
+
+#: src/editor.rs
+msgid "O arquivo tem conteúdo binário"
+msgstr "ファイルにバイナリデータが含まれています"
+
+#: src/editor.rs
+msgid "A codificação não é UTF-8"
+msgstr "文字コードが UTF-8 ではありません"
+
+#: src/editor.rs
+msgid "Quebras de linha no formato antigo (CR)"
+msgstr "古い形式の改行 (CR)"
+
+#: src/editor.rs
+msgid "Quebras de linha misturadas (LF e CRLF)"
+msgstr "改行が混在しています (LF と CRLF)"
+
+#: src/editor.rs
+msgid "JSON com comentários ou fora do padrão"
+msgstr "コメント付き、または標準外の JSON"
+
+#: src/editor.rs
+msgid "O arquivo mudou enquanto era lido; tente de novo"
+msgstr "読み込み中にファイルが変更されました。もう一度お試しください"
+
+#: src/editor.rs
+msgid "Não foi possível ler o arquivo: {}"
+msgstr "ファイルを読み取れませんでした: {}"
+
+#: src/editor.rs
+msgid "O arquivo mudou no disco depois de aberto"
+msgstr "開いた後にディスク上のファイルが変更されました"
+
+#: src/editor.rs
+msgid "O arquivo não existe mais no disco"
+msgstr "ファイルはもうディスク上に存在しません"
+
+#: src/editor.rs
+msgid "O texto tem caracteres nulos"
+msgstr "テキストにヌル文字が含まれています"
+
+#: src/editor.rs
+msgid "O texto passou do limite de {}"
+msgstr "テキストが上限の {} を超えています"
+
+#: src/editor.rs
+msgid "JSON inválido na linha {}, coluna {}"
+msgstr "{} 行 {} 列の JSON が無効です"
+
+#: src/editor.rs
+msgid "Não foi possível salvar: {}"
+msgstr "保存できませんでした: {}"
+
+#: src/preview.rs
+msgid "Editar arquivo"
+msgstr "ファイルを編集"
+
+#: src/preview.rs src/editor_window.rs
+msgid "Não é possível editar: {}"
+msgstr "編集できません: {}"
+
+#: src/editor_window.rs
+msgid "Salvar"
+msgstr "保存"
+
+#: src/editor_window.rs
+msgid "Salvar (Ctrl+S)"
+msgstr "保存 (Ctrl+S)"
+
+#: src/editor_window.rs
+msgid "Cancelar alteração"
+msgstr "変更を破棄"
+
+#: src/editor_window.rs
+msgid "Volta ao conteúdo original (Ctrl+Z desfaz)"
+msgstr "元の内容に戻します (Ctrl+Z で取り消し)"
+
+#: src/editor_window.rs
+msgid "Alterado, aguardando salvamento"
+msgstr "変更あり、未保存"
+
+#: src/editor_window.rs
+msgid "Copiar meu texto"
+msgstr "自分のテキストをコピー"
+
+#: src/editor_window.rs
+msgid "Recarregar do disco"
+msgstr "ディスクから再読み込み"
+
+#: src/editor_window.rs
+msgid "Troca o texto pelo que está no disco (Ctrl+Z desfaz)"
+msgstr "テキストをディスク上の内容に置き換えます (Ctrl+Z で取り消し)"
+
+#: src/editor_window.rs
+msgid "UTF-8 com BOM"
+msgstr "UTF-8 (BOM 付き)"
+
+#: src/editor_window.rs
+msgid "Linha {}, coluna {}"
+msgstr "{} 行、{} 列"
+
+#: src/editor_window.rs
+msgid "Não foi salvo: {}"
+msgstr "保存されませんでした: {}"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao abrir"
+msgstr "開くときに予期しないエラーが発生しました"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao salvar"
+msgstr "保存時に予期しないエラーが発生しました"
+
+#: src/editor_window.rs
+msgid "Você tem alterações não salvas"
+msgstr "保存していない変更があります"
+
+#: src/editor_window.rs
+msgid "As alterações em “{}” ainda não foram gravadas."
+msgstr "「{}」の変更はまだ保存されていません。"
+
+#: src/editor_window.rs
+msgid "Descartar"
+msgstr "破棄"
+
+#: src/editor_window.rs
+msgid "Há alterações não salvas em “{}”"
+msgstr "「{}」に保存していない変更があります"
+
+#: src/editor_window.rs
+msgid "Buscar no arquivo (Ctrl+F)"
+msgstr "ファイル内を検索 (Ctrl+F)"
+
+#: src/editor_window.rs
+msgid "Anterior (Shift+Enter)"
+msgstr "前へ (Shift+Enter)"
+
+#: src/editor_window.rs
+msgid "Próximo (Enter)"
+msgstr "次へ (Enter)"
+
+#: src/editor_window.rs
+msgid "Salvar e manter cópia"
+msgstr "保存してコピーを残す"
+
+#: src/editor_window.rs
+msgid "Salva e guarda o arquivo anterior como “{}”"
+msgstr "保存し、以前のファイルを「{}」として残します"
+
+#: src/editor_window.rs
+msgid "Cópia do original guardada como “{}”"
+msgstr "元のファイルのコピーを「{}」として残しました"
+
+#: src/editor.rs
+msgid "O arquivo é de um grupo do qual você não faz parte"
+msgstr "あなたが所属していないグループのファイルです"
+
+#: src/editor.rs
+msgid "O arquivo está numa pasta de rede ou montada por FUSE"
+msgstr "ファイルはネットワークフォルダーまたは FUSE でマウントされたフォルダーにあります"
+
+#: src/editor.rs
+msgid "O nome do arquivo é longo demais para salvar com segurança"
+msgstr "ファイル名が長すぎて安全に保存できません"
+
+#: src/editor.rs
+msgid "O arquivo ganhou outro nome (hardlink) depois de aberto"
+msgstr "開いた後にファイルに別の名前 (ハードリンク) が付きました"
+
+#: src/file_ops.rs
+msgid "O arquivo passou do tamanho máximo permitido pelo sistema"
+msgstr "ファイルがシステムの許可する最大サイズを超えました"
+
+#: src/editor_window.rs
+msgctxt "alteracoes-nao-salvas"
+msgid "Voltar"
+msgstr "編集を続ける"
+
+#: src/properties.rs
+msgid "Informações de {} item"
+msgid_plural "Informações de {} itens"
+msgstr[0] "{} 個の項目のプロパティ"
+
+#: src/properties.rs
+msgid "{} arquivo"
+msgid_plural "{} arquivos"
+msgstr[0] "{} 個のファイル"
+
+#: src/properties.rs
+msgid "Conteúdo"
+msgstr "内容"
+
+#: src/properties.rs
+msgid "Vários locais"
+msgstr "複数の場所"
+
+#: src/properties.rs
+msgid "Vários tipos"
+msgstr "複数の種類"
+
+#: src/location.rs
+msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para mudar o arquivo, abra a pasta onde ele está."
+msgstr "「最近使ったファイル」の各項目は、実際のファイルへの参照にすぎません。ファイルを変更するには、そのファイルがあるフォルダーを開いてください。"
+
+#: src/location.rs
+msgid "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. Abra uma pasta para criar, colar ou ver as informações dela."
+msgstr "検索結果やタグの項目は、1つのフォルダーにまとまっているわけではありません。作成、貼り付け、情報の表示を行うには、フォルダーを開いてください。"
+
+#: src/location.rs
+msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
+msgstr "ゴミ箱では、項目を元の場所に戻すか、完全に削除することしかできません。"
+
+#: src/location.rs
+msgid "Este item representa um disco ou um local da rede, não um arquivo."
+msgstr "この項目はファイルではなく、ディスクまたはネットワーク上の場所を表しています。"
+
+#: src/location.rs
+msgid "Por segurança, o Colunas não move, não renomeia e não exclui a raiz do sistema, as pastas principais do sistema, a sua pasta pessoal nem discos montados."
+msgstr "安全のため、Colunas はシステムのルート、主要なシステムフォルダー、ホームフォルダー、マウントされたディスクの移動、名前の変更、削除を行いません。"
+
+#: src/location.rs
+msgid "Em admin:// o Colunas só permite abrir e copiar. Para mudar arquivos do sistema, use a pasta normal: o Colunas pede a senha quando precisa."
+msgstr "admin:// では、開くこととコピーだけができます。システムファイルを変更するには通常のフォルダーを使ってください。必要に応じて Colunas がパスワードを尋ねます。"
+
+#: src/location.rs
+msgid "Este local não aceita esta operação."
+msgstr "この場所はこの操作に対応していません。"
+
+#: src/location.rs
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}."
+msgstr "この場所にはゴミ箱がありません。削除するには「完全に削除」{}を使ってください。"
+
+#: src/location.rs
+msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
+msgstr "Colunas はこの種類の場所を認識できないため、安全のため何も変更しません。"
+
+#: src/location.rs
+msgid "Não é possível criar nem colar itens neste local."
+msgstr "この場所では項目の作成や貼り付けはできません。"
+
+#: src/window.rs
+msgid "Esta operação não está disponível aqui"
+msgstr "この操作はここでは使えません"
+
+#: src/file_ops.rs
+msgid "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, substituídos nem excluídos."
+msgstr "「{}」: 安全のため、システムのルート、主要なシステムフォルダー、ホームフォルダー、マウントされたディスクの移動、置き換え、削除は行いません。"
+
+#: src/admin.rs
+msgid "Operação recusada por segurança"
+msgstr "安全のため操作を拒否しました"
+
+#: src/admin.rs
+msgid ""
+"A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n"
+"{}"
+msgstr ""
+"システムのルート、主要なシステムフォルダー、ホームフォルダー、マウントされたディスクの移動、名前の変更、置き換え、削除は、管理者としても行いません:\n"
+"{}"
+
+#: src/dnd.rs src/sidebar.rs
+msgid "Não é possível soltar aqui"
+msgstr "ここにはドロップできません"
+
+#: src/location.rs
+msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
+msgstr "この項目は、ゴミ箱へ移動したフォルダーの中にあります。フォルダー全体を元に戻すか、削除してください。"
+
+#: src/mountable.rs
+msgid "Este item não tem um local que o Colunas possa abrir."
+msgstr "この項目には Colunas が開ける場所がありません。"
+
+#: src/item_view.rs
+msgid "Montar"
+msgstr "マウント"
+
+#: src/item_view.rs
+msgid "Desmontar"
+msgstr "アンマウント"
+
+#: src/mountable.rs
+msgid "Este disco não pode ser ejetado."
+msgstr "このディスクは取り出せません。"
+
+#: src/mountable.rs
+msgid "Não foi possível desmontar “{}”"
+msgstr "「{}」をアンマウントできませんでした"
+
+#: src/mountable.rs
+msgid "O disco já está montado ou não pode ser montado por aqui."
+msgstr "ディスクはすでにマウントされているか、ここからはマウントできません。"
+
+#: src/mountable.rs
+msgid "O disco não está montado ou não pode ser desmontado por aqui."
+msgstr "ディスクはマウントされていないか、ここからはアンマウントできません。"
+
+#: src/properties.rs
+msgid "Capacidade"
+msgstr "容量"
+
+#: src/properties.rs
+msgid "Disco"
+msgstr "ディスク"
+
+#: src/properties.rs
+msgid "Dispositivo"
+msgstr "デバイス"
+
+#: src/properties.rs
+msgid "Livre"
+msgstr "空き"
+
+#: src/properties.rs
+msgid "Montado em"
+msgstr "マウント先"
+
+#: src/properties.rs
+msgid "Não montado"
+msgstr "未マウント"
+
+#: src/properties.rs
+msgid "Não"
+msgstr "いいえ"
+
+#: src/properties.rs
+msgid "Sim"
+msgstr "はい"
+
+#: src/properties.rs
+msgid "Somente leitura"
+msgstr "読み取り専用"
+
+#: src/properties.rs
+msgid "Usado"
+msgstr "使用済み"
+
+#: src/listing.rs
+msgid "A lista de recentes não está disponível."
+msgstr "最近使ったファイルの一覧は利用できません。"
+
+#: src/window.rs
+msgid "Não foi possível remover da lista de recentes"
+msgstr "最近使ったファイルの一覧から削除できませんでした"
+
+#: src/item_view.rs
+msgid "Abrir local do item"
+msgstr "項目の場所を開く"
+
+#: src/item_view.rs
+msgid "Remover da lista de recentes"
+msgstr "最近使ったファイルから削除"
+
+#: src/util.rs
+msgid "Computador"
+msgstr "コンピューター"
+
+#: src/util.rs
+msgid "Rede"
+msgstr "ネットワーク"
+
+#: src/util.rs
+msgid "Sistema de arquivos (administrador)"
+msgstr "ファイルシステム (管理者)"
+
+#: src/window.rs
+msgid "Verificar por atualizações…"
+msgstr "アップデートを確認…"
+
+#: src/update_check.rs
+msgid "Verificar por atualizações"
+msgstr "アップデートを確認"
+
+#: src/update_check.rs
+msgid "Verificando atualizações…"
+msgstr "アップデートを確認中…"
+
+#: src/update_check.rs
+msgid "Consultando o GitHub…"
+msgstr "GitHub に問い合わせ中…"
+
+#: src/update_check.rs
+msgid "Há uma atualização disponível"
+msgstr "アップデートがあります"
+
+#: src/update_check.rs
+msgid "Você usa uma versão mais nova que a última publicada"
+msgstr "最新の公開版より新しいバージョンを使用しています"
+
+#: src/update_check.rs
+msgid "O Colunas está atualizado"
+msgstr "Colunas は最新です"
+
+#: src/update_check.rs
+msgid "Abrir página do Release"
+msgstr "リリースページを開く"
+
+#: src/update_check.rs
+msgid "Não foi possível verificar atualizações"
+msgstr "アップデートを確認できませんでした"
+
+#: src/update_check.rs
+msgid "Abrir página de Releases"
+msgstr "リリース一覧ページを開く"
+
+#: src/update_check.rs
+msgid "Sem resposta do GitHub. Confira a conexão com a internet."
+msgstr "GitHub から応答がありません。インターネット接続を確認してください。"
+
+#: src/update_check.rs
+msgid "O GitHub respondeu em um formato inesperado."
+msgstr "GitHub から予期しない形式の応答がありました。"
+
+#: src/update_check.rs
+msgid "Para verificar atualizações é preciso ter o curl ou o wget instalado."
+msgstr "アップデートの確認には curl または wget のインストールが必要です。"
+
+#: src/update_check.rs
+msgid "Instalada"
+msgstr "インストール済み"
+
+#: src/update_check.rs
+msgid "Mais recente"
+msgstr "最新"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. Veja as novidades e baixe pela página do Release."
+msgstr "Colunas の新しいバージョンが公開されました。リリースページで新機能を確認し、ダウンロードしてください。"
+
+#: src/update_check.rs
+msgid "Esta versão ainda não foi publicada como Release no GitHub."
+msgstr "このバージョンはまだ GitHub でリリースされていません。"
+
+#: src/update_check.rs
+msgid "Você já usa a versão mais recente publicada."
+msgstr "すでに最新の公開版を使用しています。"
+
+#: src/terminal.rs src/window.rs src/shortcuts.rs
+msgid "Terminal"
+msgstr "端末"
+
+#: src/terminal.rs
+msgid "Abrir em janela separada"
+msgstr "別のウィンドウで開く"
+
+#: src/terminal.rs
+msgid "Ocultar terminal"
+msgstr "端末を隠す"
+
+#: src/terminal.rs
+msgid "Mover para a direita"
+msgstr "右側へ移動"
+
+#: src/terminal.rs
+msgid "Mover para baixo"
+msgstr "下側へ移動"
+
+#: src/terminal.rs
+msgid "Selecionar tudo"
+msgstr "すべて選択"
+
+#: src/terminal.rs
+msgid "Um programa ainda está rodando no terminal"
+msgstr "端末でまだプログラムが実行中です"
+
+#: src/terminal.rs
+msgid "O terminal ainda está rodando “{}”"
+msgstr "端末でまだ「{}」が実行中です"
+
+#: src/terminal.rs
+msgid "Fechar a janela encerra esse programa."
+msgstr "ウィンドウを閉じると、そのプログラムは終了します。"
+
+#: src/terminal.rs
+msgid "Fechar mesmo assim"
+msgstr "それでも閉じる"
+
+#: src/shortcuts.rs
+msgid "Mostrar ou ocultar o terminal"
+msgstr "端末の表示/非表示"
+
+#: src/shortcuts.rs
+msgid "Copiar no terminal"
+msgstr "端末でコピー"
+
+#: src/shortcuts.rs
+msgid "Colar no terminal"
+msgstr "端末に貼り付け"
+
+#: src/terminal.rs
+msgid "{} item não foi inserido (nome com caracteres que o terminal não aceita com segurança ou local sem caminho)."
+msgid_plural "{} itens não foram inseridos (nomes com caracteres que o terminal não aceita com segurança ou locais sem caminho)."
+msgstr[0] "{} 個の項目は挿入されませんでした (名前に端末が安全に扱えない文字が含まれるか、場所にパスがありません)。"
+
+#: src/terminal.rs
+msgid "Texto em {}%"
+msgstr "文字サイズ {}%"
+
+#: src/shortcuts.rs
+msgid "Aumentar o texto do terminal"
+msgstr "端末の文字を大きくする"
+
+#: src/shortcuts.rs
+msgid "Diminuir o texto do terminal"
+msgstr "端末の文字を小さくする"
+
+#: src/shortcuts.rs
+msgid "Texto do terminal no tamanho normal"
+msgstr "端末の文字を標準サイズにする"
+
+#: src/terminal.rs
+msgid "Nova aba de terminal (Ctrl+Shift+T)"
+msgstr "新しい端末タブ (Ctrl+Shift+T)"
+
+#: src/terminal.rs
+msgid "Fechar aba (Ctrl+Shift+W)"
+msgstr "タブを閉じる (Ctrl+Shift+W)"
+
+#: src/terminal.rs
+msgid "Fechar a aba encerra esse programa."
+msgstr "タブを閉じると、そのプログラムは終了します。"
+
+#: src/terminal.rs
+msgid "Fechar a aba"
+msgstr "タブを閉じる"
+
+#: src/terminal.rs
+msgid "{} programa ainda está rodando nas abas do terminal"
+msgid_plural "{} programas ainda estão rodando nas abas do terminal"
+msgstr[0] "端末のタブでまだ {} 個のプログラムが実行中です"
+
+#: src/shortcuts.rs
+msgid "Nova aba de terminal"
+msgstr "新しい端末タブ"
+
+#: src/shortcuts.rs
+msgid "Fechar aba de terminal"
+msgstr "端末タブを閉じる"
+
+#: src/shortcuts.rs
+msgid "Próxima aba de terminal"
+msgstr "次の端末タブ"
+
+#: src/shortcuts.rs
+msgid "Aba de terminal anterior"
+msgstr "前の端末タブ"
+
+#: src/terminal.rs
+msgid "Soltar arquivos no terminal só funciona com bash ou sh."
+msgstr "端末へのファイルのドロップは bash または sh でのみ使えます。"
+
+#: src/sysinfo.rs
+msgid "Sistema"
+msgstr "システム"
+
+#: src/sysinfo.rs
+msgid "Kernel"
+msgstr "カーネル"
+
+#: src/sysinfo.rs
+msgid "Tempo ligado"
+msgstr "稼働時間"
+
+#: src/sysinfo.rs
+msgid "Ambiente"
+msgstr "デスクトップ環境"
+
+#: src/sysinfo.rs
+msgid "Tema"
+msgstr "テーマ"
+
+#: src/sysinfo.rs
+msgid "Ícones"
+msgstr "アイコン"
+
+#: src/sysinfo.rs
+msgid "Resolução"
+msgstr "解像度"
+
+#: src/sysinfo.rs
+msgid "Shell"
+msgstr "シェル"
+
+#: src/sysinfo.rs
+msgid "Processador"
+msgstr "プロセッサー"
+
+#: src/sysinfo.rs
+msgid "Placa de vídeo"
+msgstr "グラフィックス"
+
+#: src/sysinfo.rs
+msgid "Memória"
+msgstr "メモリ"
+
+#: src/sysinfo.rs
+msgid "Swap"
+msgstr "スワップ"
+
+#: src/sysinfo.rs
+msgid "Disco (/)"
+msgstr "ディスク (/)"
+
+#: src/sysinfo.rs
+msgid "{} dia"
+msgid_plural "{} dias"
+msgstr[0] "{} 日"
+
+#: src/preview.rs
+msgid "Uso do disco"
+msgstr "ディスク使用量"
+
+#: src/preview.rs
+msgid "Este computador"
+msgstr "このコンピューター"
+
+#: src/item_view.rs
+msgid "Ordenar por"
+msgstr "並べ替え"
+
+#: src/item_view.rs
+msgid "Tamanho (maiores primeiro)"
+msgstr "サイズ (大きい順)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais recentes primeiro)"
+msgstr "更新日 (新しい順)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais antigos primeiro)"
+msgstr "更新日 (古い順)"
+
+#: src/item_view.rs
+msgid "Pastas primeiro"
+msgstr "フォルダーを先に表示"
+
+#: src/util.rs
+msgid "Não foi possível executar “{}”"
+msgstr "「{}」を実行できませんでした"
+
+#: src/util.rs
+msgid "O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."
+msgstr "ファイルに実行権限がありません。実行するには、「プロパティ › アクセス権」で「プログラムとして実行を許可」にチェックを入れてください。"
+
+#: src/util.rs
+msgid "O programa fechou logo ao abrir (código {})."
+msgstr "プログラムは起動直後に終了しました (コード {})。"
+
+#: src/util.rs
+msgid "O programa foi interrompido logo ao abrir."
+msgstr "プログラムは起動直後に中断されました。"
+
+#: src/util.rs
+msgid "O arquivo não é um programa compatível com este computador."
+msgstr "このファイルは、このコンピューターに対応したプログラムではありません。"
+
+#: src/util.rs
+msgid "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+msgstr "システムがプログラムの実行を許可しませんでした。プログラムのあるディスクまたはフォルダーが、実行権限なしでマウントされている可能性があります。"
+
+#: src/util.rs
+msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+msgstr "ファイルが見つからないか、プログラムの実行に必要なコンポーネントがありません。"
+
+#: src/folder_view.rs
+msgid "Exibindo {} item…"
+msgid_plural "Exibindo {} itens…"
+msgstr[0] "{} 個の項目を表示中…"
+
+#: src/folder_view.rs
+msgid "Ajustando {} item ao novo tamanho…"
+msgid_plural "Ajustando {} itens ao novo tamanho…"
+msgstr[0] "{} 個の項目を新しいサイズに調整中…"
+
+#: src/window.rs
+msgid "Aumentar zoom"
+msgstr "拡大"
+
+#: src/window.rs
+msgid "Reduzir zoom"
+msgstr "縮小"
+
+#: src/window.rs
+msgid "Tamanho normal"
+msgstr "標準サイズ"
+
+#: src/preview.rs
+msgid "Código"
+msgstr "コード"
+
+#: src/preview.rs
+msgid "Detalhes da imagem"
+msgstr "画像の詳細"
+
+#: src/preview.rs
+msgid "Partes ativas ou externas do SVG foram ignoradas."
+msgstr "SVG のアクティブな部分または外部の部分は無視されました。"
+
+#: src/preview.rs
+msgid "Abrir no visualizador de imagens"
+msgstr "画像ビューアーで開く"
+
+#: src/preview.rs
+msgid "GIF animado: aqui aparece só um quadro."
+msgstr "アニメーション GIF: ここでは1フレームだけを表示します。"
+
+#: src/svg_preview.rs
+msgid "Não foi possível desenhar o SVG."
+msgstr "SVG を描画できませんでした。"
+
+#: src/svg_preview.rs
+msgid "O SVG demorou demais para ser desenhado."
+msgstr "SVG の描画に時間がかかりすぎました。"
+
+#: src/svg_preview.rs
+msgid "O SVG tem erros e não pôde ser mostrado como imagem."
+msgstr "SVG にエラーがあり、画像として表示できませんでした。"
+
+#: src/svg_preview.rs
+msgid "O SVG usa entidades XML não permitidas."
+msgstr "SVG が許可されていない XML エンティティを使用しています。"
+
+#: src/svg_preview.rs
+msgid "O SVG é complexo demais (referências demais ou em ciclo)."
+msgstr "SVG が複雑すぎます (参照が多すぎるか循環しています)。"
+
+#: src/svg_preview.rs
+msgid "O suporte a SVG (librsvg) não está instalado."
+msgstr "SVG サポート (librsvg) がインストールされていません。"
+
+#: src/svg_preview.rs
+msgid "SVG grande demais para mostrar como imagem."
+msgstr "SVG が大きすぎて画像として表示できません。"
+
+#: src/window.rs
+msgid "Ao iniciar, abrir"
+msgstr "起動時に開く"
+
+#: src/window.rs
+msgid "Última sessão"
+msgstr "前回のセッション"
+
+#: src/window.rs
+msgid "Outra pasta…"
+msgstr "別のフォルダー…"
+
+#: src/window.rs
+msgid "Pasta ao iniciar"
+msgstr "起動時のフォルダー"
+
+#: src/permissions.rs
+msgid "{} (número no servidor)"
+msgstr "{} (サーバー上の番号)"
+
+#: src/keymap.rs
+msgid "As combinações com a tecla Super são do ambiente gráfico."
+msgstr "Super キーとの組み合わせはデスクトップ環境のものです。"
+
+#: src/keymap.rs
+msgid "Backspace sozinho deixa a ação sem atalho nesta janela."
+msgstr "このウィンドウで Backspace だけを押すと、操作のショートカットを外します。"
+
+#: src/keymap.rs
+msgid "Esc cancela e fecha; não pode ser atalho."
+msgstr "Esc はキャンセルして閉じるため、ショートカットには使えません。"
+
+#: src/keymap.rs
+msgid "Letras, números e símbolos sem Ctrl ou Alt servem para achar itens pelo nome nas listas."
+msgstr "Ctrl や Alt を伴わない文字、数字、記号は、リストで項目を名前で探すために使います。"
+
+#: src/keymap.rs
+msgid "O atalho padrão {} está agora em “{}”. Mude aquele atalho antes."
+msgstr "既定のショートカット {} は現在「{}」に使われています。先にそちらのショートカットを変更してください。"
+
+#: src/keymap.rs
+msgid "Sem Ctrl ou Alt, só as teclas F1 a F12 podem ser atalho da janela: as outras servem para digitar."
+msgstr "Ctrl や Alt を伴わない場合、ウィンドウのショートカットに使えるのは F1～F12 キーだけです。ほかのキーは文字入力に使います。"
+
+#: src/keymap.rs
+msgid "Tab passa o foco de uma parte da janela para outra."
+msgstr "Tab はウィンドウ内でフォーカスを移動します。"
+
+#: src/keymap.rs
+msgid "{} abre o item ou sobe para a pasta de cima nas listas (atalho fixo)."
+msgstr "{} は、リストで項目を開くか、上のフォルダーへ移動します (固定のショートカット)。"
+
+#: src/keymap.rs
+msgid "{} abre o resultado numa aba nova na paleta de comandos."
+msgstr "{} は、コマンドパレットで結果を新しいタブに開きます。"
+
+#: src/keymap.rs
+msgid "{} já é de “{}”."
+msgstr "{} はすでに「{}」に使われています。"
+
+#: src/keymap.rs
+msgid "{} não pode ser usado como atalho."
+msgstr "{} はショートカットに使えません。"
+
+#: src/keymap.rs
+msgid "{} põe ou tira uma das etiquetas 1 a 7 (atalho fixo)."
+msgstr "{} はタグ 1～7 のいずれかを付ける/外します (固定のショートカット)。"
+
+#: src/keymap.rs
+msgid "{} seleciona tudo nas listas e nos campos de texto."
+msgstr "{} は、リストとテキスト欄ですべてを選択します。"
+
+#: src/keymap.rs
+msgid "{} é do sistema ({}): a tecla não chegaria ao Colunas."
+msgstr "{} はシステムのもの ({}) で、キー入力が Colunas に届きません。"
+
+#: src/keymap.rs
+msgid "{} é usado para editar o texto nos campos de texto."
+msgstr "{} はテキスト欄でテキストを編集するために使います。"
+
+#: src/keymap.rs
+msgid "{} é usado para navegar nas listas e mover o cursor nos campos de texto."
+msgstr "{} は、リストの移動とテキスト欄のカーソル移動に使います。"
+
+#: src/shortcuts.rs
+msgid "Buscar atalho"
+msgstr "ショートカットを検索"
+
+#: src/shortcuts.rs
+msgid "Clique num atalho para trocá-lo e pressione as teclas novas. Esc cancela; Backspace deixa a ação sem atalho."
+msgstr "変更するショートカットをクリックして、新しいキーを押してください。Esc でキャンセル、Backspace で操作のショートカットを外します。"
+
+#: src/shortcuts.rs
+msgid "Clique para trocar o atalho"
+msgstr "クリックしてショートカットを変更"
+
+#: src/shortcuts.rs
+msgid "Este atalho é fixo e não pode ser mudado."
+msgstr "このショートカットは固定されており、変更できません。"
+
+#: src/shortcuts.rs
+msgid "Os atalhos que você mudou voltam a ser os originais do Colunas."
+msgstr "変更したショートカットが Colunas の初期設定に戻ります。"
+
+#: src/shortcuts.rs
+msgid "Os atalhos voltaram ao padrão."
+msgstr "ショートカットを既定値に戻しました。"
+
+#: src/shortcuts.rs
+msgid "Pressione as teclas novas…"
+msgstr "新しいキーを押してください…"
+
+#: src/shortcuts.rs
+msgid "Restaurar padrões"
+msgstr "既定値に戻す"
+
+#: src/shortcuts.rs
+msgid "Restaurar todos os atalhos?"
+msgstr "すべてのショートカットを元に戻しますか?"
+
+#: src/shortcuts.rs
+msgid "Sem atalho"
+msgstr "ショートカットなし"
+
+#: src/shortcuts.rs
+msgid "Volta todos os atalhos aos originais do Colunas"
+msgstr "すべてのショートカットを Colunas の初期設定に戻します"
+
+#: src/shortcuts.rs
+msgid "Voltar ao padrão ({})"
+msgstr "既定値に戻す ({})"
+
+#: src/shortcuts.rs
+msgid "fixo"
+msgstr "固定"
+
+#: src/shortcuts.rs
+msgid "{} também é usado pelo sistema ({}) e pode não chegar ao Colunas."
+msgstr "{} はシステムでも使われており ({})、Colunas に届かない場合があります。"
+
+#: src/shortcuts.rs
+msgid "“{}” ficou sem atalho."
+msgstr "「{}」のショートカットがなくなりました。"
+
+#: src/system_keys.rs
+msgid "alternar entre janelas"
+msgstr "ウィンドウの切り替え"
+
+#: src/system_keys.rs
+msgid "atalho personalizado"
+msgstr "カスタムショートカット"
+
+#: src/system_keys.rs
+msgid "capturar a tela"
+msgstr "スクリーンショットの撮影"
+
+#: src/system_keys.rs
+msgid "fechar a janela"
+msgstr "ウィンドウを閉じる"
+
+#: src/system_keys.rs
+msgid "menu da janela"
+msgstr "ウィンドウメニュー"
+
+#: src/system_keys.rs
+msgid "reiniciar a sessão gráfica"
+msgstr "グラフィカルセッションの再起動"
+
+#: src/system_keys.rs
+msgid "sair ou desligar"
+msgstr "ログアウトまたはシャットダウン"
+
+#: src/system_keys.rs
+msgid "trocar de terminal virtual"
+msgstr "仮想端末の切り替え"
+
+#: src/keymap.rs
+msgid "Alt com uma letra ou número abre os menus da barra (Arquivo, Editar…)."
+msgstr "Alt と文字または数字の組み合わせは、メニューバーのメニュー (ファイル、編集…) を開きます。"
+
+#: src/keymap.rs
+msgid "{} abre a barra de menus ou o menu de contexto."
+msgstr "{} はメニューバーまたはコンテキストメニューを開きます。"
+
+#: src/oplog.rs src/photo_info.rs
+msgid "{} s"
+msgstr "{} 秒"
+
+#: src/oplog.rs
+msgid "{} min {} s"
+msgstr "{} 分 {} 秒"
+
+#: src/oplog.rs src/sysinfo.rs
+msgid "{} h {} min"
+msgstr "{} 時間 {} 分"
+
+#: src/sysinfo.rs
+msgid "{} min"
+msgstr "{} 分"
+
+#: src/jobs.rs
+msgid "{}/s"
+msgstr "{}/秒"
+
+#: src/audio.rs
+msgid "{} kbps"
+msgstr "{} kbps"
+
+#: src/photo_info.rs src/preview.rs
+msgid "{} × {} pixels"
+msgstr "{} × {} ピクセル"
+
+#: src/photo_info.rs
+msgid "Flash"
+msgstr "フラッシュ"
+
+#: src/i18n.rs
+msgid "kB"
+msgstr "kB"
+
+#: src/search.rs src/duplicates.rs
+msgid "KB"
+msgstr "KB"
+
+#: src/i18n.rs src/search.rs src/duplicates.rs
+msgid "MB"
+msgstr "MB"
+
+#: src/i18n.rs src/search.rs
+msgid "GB"
+msgstr "GB"
+
+#: src/i18n.rs
+msgid "TB"
+msgstr "TB"
+
+#: src/i18n.rs
+msgid "PB"
+msgstr "PB"
+
+#: src/i18n.rs
+msgid "EB"
+msgstr "EB"
+
+#: src/file_ops.rs src/tab.rs src/admin.rs
+msgid "“{}”"
+msgstr "「{}」"
+
+#: src/archive.rs src/batch_rename.rs src/compare.rs src/file_diff.rs src/file_ops.rs
+msgid "“{}”: {}"
+msgstr "「{}」: {}"
+
+#: src/conflict.rs
+msgctxt "item-em-conflito"
+msgid "Novo"
+msgstr "新規"

@@ -252,7 +252,7 @@ fn format_uptime(secs: u64) -> String {
     let days = secs / 86_400;
     let hours = (secs % 86_400) / 3600;
     let mins = (secs % 3600) / 60;
-    let hm = if hours > 0 { format!("{hours} h {mins} min") } else { format!("{mins} min") };
+    let hm = if hours > 0 { tr!("{} h {} min", hours, mins) } else { tr!("{} min", mins) };
     if days > 0 {
         format!("{}, {hm}", trn!("{} dia", "{} dias", days))
     } else {

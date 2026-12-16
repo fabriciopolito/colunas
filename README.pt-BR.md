@@ -599,27 +599,30 @@ barra lateral, passe o mouse num título para ocultar/mostrar a seção.
 
 ## Idioma
 
-O Colunas está em **Português (Brasil)** e **English**. Na primeira
-execução ele segue o idioma do sistema: se o sistema estiver em português
-(Brasil, Portugal ou qualquer outra variante), abre em português; em
-qualquer outro idioma, ou se não der para saber, abre em inglês. O idioma é
+O Colunas está em 9 idiomas: **Português (Brasil)**, **English**,
+**Español**, **Deutsch**, **Français**, **Italiano**, **Русский**,
+**简体中文** (chinês simplificado) e **日本語**. Na primeira execução ele segue
+o idioma do sistema, em qualquer variante regional (português de Portugal,
+espanhol do México, alemão da Áustria...). Do chinês, só há o simplificado:
+com o sistema em chinês tradicional (Taiwan, Hong Kong, Macau), em outro
+idioma, ou se não der para saber, abre em inglês. O idioma é
 lido das variáveis `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` e `LANG` (nessa
 ordem, como faz o gettext) e, se nenhuma disser o idioma, dos arquivos de
 locale do sistema (`~/.config/locale.conf`, `/etc/locale.conf`,
 `/etc/default/locale`, `/etc/sysconfig/i18n`, `/etc/env.d/02locale`,
 `/etc/locale`).
 
-Para trocar, use o menu ≡ → **Idioma** / **Language**. A troca vale na hora: as janelas
+Para trocar, use **Editar → Idioma** (**Edit → Language**). A troca vale na hora: as janelas
 são refeitas no idioma novo, com as mesmas abas, e a escolha fica guardada.
 Datas, horas, números e tamanhos também seguem o idioma ("21/11/2026 às
-14:05" e "2,3 MB" / "Nov 21, 2026 at 2:05 PM" e "2.3 MB"), assim como os
-textos do próprio GTK (seletor de arquivos, menus dos campos de texto).
+14:05" e "2,3 MB" em português, "Nov 21, 2026 at 2:05 PM" e "2.3 MB" em inglês), assim como os
+textos do próprio GTK (seletor de arquivos, menus dos campos de texto), se o sistema tiver as traduções do GTK nesse idioma.
 
-As traduções ficam em `po/en.po` (formato gettext, embutido no programa na
-compilação). No código, os textos passam por `tr!("…")` (ou `trn!` para
+As traduções ficam em `po/`, um arquivo por idioma (formato gettext, embutidos
+no programa na compilação). Um texto que falte num idioma aparece em inglês. No código, os textos passam por `tr!("…")` (ou `trn!` para
 singular/plural, e `trc!("contexto", "…")` quando o mesmo texto precisa de
 traduções diferentes, como “Voltar” = “Back” ou “Keep Editing”); o teste `cargo test todos_os_textos_tem_traducao` acusa
-qualquer texto marcado que ainda não tenha tradução.
+qualquer texto marcado que ainda não tenha tradução em algum dos idiomas.
 
 ## Configurações
 
@@ -648,7 +651,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 ## Estrutura do projeto
 
 - `src/main.rs` — inicia o aplicativo
-- `src/i18n.rs` e `po/en.po` — idiomas: tradução, detecção do idioma do sistema, datas, números e tamanhos
+- `src/i18n.rs` e `po/*.po` — idiomas: tradução, detecção do idioma do sistema, datas, números e tamanhos
 - `src/window.rs` — janela, barra de ferramentas, abas, ações e atalhos
 - `src/tab.rs` — uma aba: visualizações, histórico, busca, Ctrl+L, status
 - `src/sidebar.rs` — Locais, Marcadores, Dispositivos, Lixeira, Etiquetas

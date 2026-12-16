@@ -584,7 +584,7 @@ fn svg_start_render(view: &std::rc::Rc<SvgView>) {
                 view.state.set(SvgState::Ready);
                 let (w, h) = r.intrinsic;
                 if w > 0 && h > 0 {
-                    let rows = [(tr!("Dimensões").to_string(), format!("{w} × {h} pixels"))];
+                    let rows = [(tr!("Dimensões").to_string(), tr!("{} × {} pixels", w, h))];
                     add_section(&view.parts.content, tr!("Detalhes da imagem"), &rows);
                 }
                 if r.removed > 0 {

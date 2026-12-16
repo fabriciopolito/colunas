@@ -836,7 +836,7 @@ impl OpsWindow {
         label.style_context().add_class("dim-label");
         let combo = gtk::ComboBoxText::new();
         for limit in LIMITS {
-            let text = if limit == 0 { tr!("Sem limite").to_string() } else { format!("{}/s", util::format_size(limit)) };
+            let text = if limit == 0 { tr!("Sem limite").to_string() } else { tr!("{}/s", util::format_size(limit)) };
             combo.append(Some(&limit.to_string()), &text);
         }
         let current = SPEED_LIMIT.load(Ordering::Relaxed);
@@ -1003,7 +1003,7 @@ impl Row {
             } else if paused {
                 text = tr!("Pausado: {}", text);
             } else if let Some(speed) = speed.filter(|s| *s >= 1.0) {
-                text.push_str(&format!(" · {}/s", util::format_size(speed as u64)));
+                text.push_str(&format!(" · {}", tr!("{}/s", util::format_size(speed as u64))));
                 let left = (total - done) as f64 / speed;
                 text.push_str(&format!(" · {}", remaining_text(left)));
             }

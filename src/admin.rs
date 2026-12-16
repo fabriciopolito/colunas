@@ -150,7 +150,7 @@ pub fn offer(parent: Option<gtk::Window>, kind: oplog::Kind, reason: Reason, ops
     }
 
     let first = ops[0].a.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let what = if ops.len() == 1 { format!("“{first}”") } else { trn!("{} item", "{} itens", ops.len()) };
+    let what = if ops.len() == 1 { tr!("“{}”", first) } else { trn!("{} item", "{} itens", ops.len()) };
     let folder = ops[0]
         .b
         .parent()

@@ -128,7 +128,7 @@ impl FilterBar {
         size_amount.set_activates_default(false);
         let size_unit = gtk::ComboBoxText::new();
         for (i, (_, label)) in SizeUnit::ALL.iter().enumerate() {
-            size_unit.append(Some(&i.to_string()), label);
+            size_unit.append(Some(&i.to_string()), crate::i18n::tr(label));
         }
         size_unit.set_active(Some(1)); // MB
         let size_row = gtk::Box::new(gtk::Orientation::Horizontal, 6);
@@ -323,10 +323,10 @@ impl FilterBar {
             DateFilter::Any => None,
             DateFilter::Range(a, b) => Some(tr!(
                 "{} a {}",
-                crate::i18n::format_day_month(a.1, a.2),
+                crate::i18n::format_range_start(a.0, a.1, a.2),
                 crate::i18n::format_day(b.0, b.1, b.2)
             )),
-            other => DateFilter::PRESETS.iter().find(|p| p.0 == other).map(|p| crate::i18n::tr(p.1).to_lowercase()),
+            other => DateFilter::PRESETS.iter().find(|p| p.0 == other).map(|p| crate::i18n::lower_in_sentence(crate::i18n::tr(p.1))),
         };
         self.date_chip.set_value(date.as_deref());
 

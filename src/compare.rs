@@ -258,8 +258,9 @@ fn run_jobs(jobs: Vec<Job>, tx: mpsc::Sender<Progress>, cancel: Arc<AtomicBool>)
         // Comparando uma pasta com outra que está dentro dela: nunca troca
         // um item que contém a origem (iria junto para a Lixeira).
         if crate::conflict::contains_source(&gio::File::for_path(&job.src), &gio::File::for_path(&job.dst)) {
-            let _ = tx.send(Progress::Error(format!(
-                "“{name}”: {}",
+            let _ = tx.send(Progress::Error(tr!(
+                "“{}”: {}",
+                name,
                 tr!("o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído")
             )));
             continue;
@@ -297,7 +298,7 @@ fn copy_file(src: &Path, dst: &Path) -> Result<(), String> {
             gio::Cancellable::NONE,
             None,
         )
-        .map_err(|err| format!("“{}”: {}", src.display(), err.message()))
+        .map_err(|err| tr!("“{}”: {}", src.display(), err.message()))
 }
 
 fn copy_tree(src: &Path, dst: &Path, cancel: &AtomicBool) -> Result<(), String> {

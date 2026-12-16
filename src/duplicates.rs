@@ -326,8 +326,8 @@ impl DupWindow {
         min_amount.set_value(1.0);
         min_amount.set_width_chars(5);
         let min_unit = gtk::ComboBoxText::new();
-        min_unit.append(Some("1000"), "KB");
-        min_unit.append(Some("1000000"), "MB");
+        min_unit.append(Some("1000"), tr!("KB"));
+        min_unit.append(Some("1000000"), tr!("MB"));
         min_unit.set_active(Some(0));
         let rescan = gtk::Button::with_label(tr!("Procurar de novo"));
         let options = gtk::Box::new(gtk::Orientation::Horizontal, 6);

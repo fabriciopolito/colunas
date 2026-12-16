@@ -651,7 +651,7 @@ impl Player {
             put(tr!("Gênero"), v.get().to_string());
         }
         if let Some(v) = tags.get::<gst::tags::Bitrate>() {
-            put(tr!("Qualidade"), format!("{} kbps", v.get() / 1000));
+            put(tr!("Qualidade"), tr!("{} kbps", v.get() / 1000));
         }
         drop(rows);
 

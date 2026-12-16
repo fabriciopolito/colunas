@@ -351,7 +351,7 @@ fn show_dialog(
     grid.set_column_spacing(12);
     grid.set_row_spacing(10);
     grid.set_margin_top(6);
-    let rows = [(tr!("Existente"), &q.dst, q.dst.mtime > q.src.mtime), (tr!("Novo"), &q.src, q.src.mtime > q.dst.mtime)];
+    let rows = [(tr!("Existente"), &q.dst, q.dst.mtime > q.src.mtime), (trc!("item-em-conflito", "Novo"), &q.src, q.src.mtime > q.dst.mtime)];
     for (i, (label, side, newer)) in rows.into_iter().enumerate() {
         let gicon = if side.is_dir {
             gio::ThemedIcon::new("folder").upcast::<gio::Icon>()

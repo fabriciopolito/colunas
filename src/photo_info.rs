@@ -20,7 +20,7 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
         } else {
             String::new()
         };
-        rows.push((tr!("Dimensões").to_string(), format!("{w} × {h} pixels{mp}")));
+        rows.push((tr!("Dimensões").to_string(), format!("{}{mp}", tr!("{} × {} pixels", w, h))));
     }
 
     let Ok(file) = std::fs::File::open(path) else { return rows };
@@ -85,9 +85,9 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
     }
     if let Some(t) = rational(Tag::ExposureTime) {
         let v = if t > 0.0 && t < 1.0 {
-            format!("1/{} s", (1.0 / t).round() as u64)
+            tr!("{} s", format!("1/{}", (1.0 / t).round() as u64))
         } else {
-            format!("{} s", decimal(t, 1))
+            tr!("{} s", decimal(t, 1))
         };
         rows.push((tr!("Exposição").to_string(), v));
     }
@@ -96,7 +96,7 @@ pub fn read(path: &Path) -> Vec<(String, String)> {
     }
     if let Some(flash) = uint(Tag::Flash) {
         let v = if flash & 1 == 1 { tr!("Disparado") } else { tr!("Não disparado") };
-        rows.push(("Flash".to_string(), v.to_string()));
+        rows.push((tr!("Flash").to_string(), v.to_string()));
     }
 
     // Localização (GPS), em graus decimais.

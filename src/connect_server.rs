@@ -589,6 +589,48 @@ fn timeout_message(t: &Target) -> String {
     m
 }
 
+// Trechos, em minúsculas, das mensagens do GVfs e do sistema, que vêm no
+// idioma do Colunas (inglês, português, espanhol, alemão, francês, italiano,
+// russo, chinês e japonês). Só servem quando o código do erro não diz a causa.
+const HOST_KEY_CHANGED: &[&str] = &[
+    "changed", "mudou", "alterad", "host key verification", "does not match",
+    "verificación de la clave del servidor", "server-schlüssels fehlgeschlagen", "vérification de la clé de l’hôte",
+    "verifica della chiave dell'host", "проверки сертификата узла", "主机密钥认证失败", "ホストの鍵を検証できません",
+];
+const LOGIN_REFUSED: &[&str] = &[
+    "permission denied", "permissão negada", "authentication", "autentica", "too many", "login",
+    "permiso denegado", "zugriff verweigert", "keine berechtigung", "accès refusé", "permission non accordée",
+    "permesso negato", "доступ запрещён", "отказано в доступе", "权限不足", "权限不够", "権限がありません",
+    "許可がありません", "authentifi", "аутентифи", "身份验证", "認証",
+];
+const HOST_NOT_FOUND: &[&str] = &[
+    "not known", "could not resolve", "resolve", "desconhecido", "não encontrado",
+    "servicio desconocido", "resolución del nombre", "error al resolver", "dienst ist nicht bekannt",
+    "namensauflösung", "fehler beim auflösen", "service inconnu", "résolution du nom", "erreur de résolution",
+    "servizio sconosciuto", "risoluzione del nome", "errore nel risolvere", "неизвестное имя", "разрешении имен",
+    "ошибка разрешения", "名称或服务未知", "域名解析", "名前またはサービスが不明", "名前解決", "の解決中にエラー",
+];
+const CONNECTION_REFUSED: &[&str] = &[
+    "refused", "recusad",
+    "conexión rehusada", "verbindungsaufbau abgelehnt", "connexion refusée", "connessione rifiutata",
+    "в соединении отказано", "连接被拒绝", "接続を拒否",
+];
+const UNREACHABLE: &[&str] = &[
+    "timed out", "tempo esgotado", "unreachable", "inacessível", "no route",
+    "expiró el tiempo", "ruta al servidor", "ruta hasta el", "red es inaccesible", "zeitüberschreitung",
+    "wartezeit für die verbindung", "keine verbindung zum server", "keine route", "netzwerk ist nicht erreichbar",
+    "délai d’attente expiré", "expiration du délai", "pas de route", "aucun chemin d'accès", "réseau n'est pas accessible",
+    "tempo scaduto", "connessione scaduta", "nessun instradamento", "rete non è raggiungibile",
+    "время ожидания", "нет маршрута", "сеть недоступна", "超时", "没有到主机的路由", "网络不可达",
+    "タイムアウト", "ホストへの経路がありません", "ネットワークに届きません",
+];
+const NOT_SUPPORTED: &[&str] = &[
+    "not supported", "não suportad", "não é suportad",
+    "no soportada", "no está soportada", "nicht unterstützt", "pas pris en charge", "non prise en charge",
+    "non supportée", "non supportata", "non è supportata", "не поддерживается", "неподдерживаемая", "不支持",
+    "サポートしていな", "サポートされていな",
+];
+
 /// Traduz o erro do GIO em algo que diga o que falta e como resolver.
 fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     let raw = e.message().to_string();
@@ -616,7 +658,7 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     }
 
     // Identidade do servidor mudou (possível troca de servidor... ou ataque).
-    if t.is_ssh() && has(&["changed", "mudou", "alterad", "host key verification", "does not match"]) {
+    if t.is_ssh() && has(HOST_KEY_CHANGED) {
         let host_ref = match &t.port {
             Some(p) if p != "22" => format!("[{}]:{}", t.host, p),
             _ => t.host.clone(),
@@ -632,7 +674,7 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     }
 
     if e.matches(gio::IOErrorEnum::PermissionDenied)
-        || has(&["permission denied", "permissão negada", "authentication", "autentica", "too many", "login"])
+        || has(LOGIN_REFUSED)
     {
         let mut m = String::from(tr!("<b>O servidor recusou o login.</b>\n"));
         if t.is_ssh() {
@@ -656,7 +698,7 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
         return m;
     }
 
-    if e.matches(gio::IOErrorEnum::HostNotFound) || has(&["not known", "could not resolve", "resolve", "desconhecido", "não encontrado"]) {
+    if e.matches(gio::IOErrorEnum::HostNotFound) || has(HOST_NOT_FOUND) {
         return tr!(
             "<b>Servidor não encontrado:</b> <tt>{}</tt>\n\
              Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}",
@@ -665,7 +707,7 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
         );
     }
 
-    if e.matches(gio::IOErrorEnum::ConnectionRefused) || has(&["refused", "recusad"]) {
+    if e.matches(gio::IOErrorEnum::ConnectionRefused) || has(CONNECTION_REFUSED) {
         let mut m = String::from(tr!("<b>O servidor recusou a conexão.</b>\nA porta pode estar errada ou o serviço desligado."));
         if t.is_ssh() {
             m.push_str(&tr!(
@@ -681,12 +723,12 @@ fn explain(e: &glib::Error, t: &Target, prompt: Prompt) -> String {
     if e.matches(gio::IOErrorEnum::TimedOut)
         || e.matches(gio::IOErrorEnum::HostUnreachable)
         || e.matches(gio::IOErrorEnum::NetworkUnreachable)
-        || has(&["timed out", "tempo esgotado", "unreachable", "inacessível", "no route"])
+        || has(UNREACHABLE)
     {
         return format!("{}{detail}", timeout_message(t));
     }
 
-    if e.matches(gio::IOErrorEnum::NotSupported) || has(&["not supported", "não suportad", "não é suportad"]) {
+    if e.matches(gio::IOErrorEnum::NotSupported) || has(NOT_SUPPORTED) {
         return match install_hint::command(install_hint::Need::Network) {
             Some(cmd) => tr!(
                 "<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n\

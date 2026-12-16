@@ -221,14 +221,14 @@ enum Loaded {
 
 fn load(path: &Path) -> Result<Loaded, String> {
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let meta = std::fs::metadata(path).map_err(|e| format!("“{name}”: {e}"))?;
+    let meta = std::fs::metadata(path).map_err(|e| tr!("“{}”: {}", name, e))?;
     if meta.is_dir() {
         return Err(tr!("“{}” é uma pasta. Para pastas, use “Comparar pastas”.", name));
     }
     if meta.len() > MAX_BYTES {
         return Ok(Loaded::TooBig);
     }
-    let bytes = std::fs::read(path).map_err(|e| format!("“{name}”: {e}"))?;
+    let bytes = std::fs::read(path).map_err(|e| tr!("“{}”: {}", name, e))?;
     // Um byte zero no começo: é binário (imagem, programa, PDF...).
     if bytes.iter().take(8000).any(|&b| b == 0) {
         return Ok(Loaded::Binary);

@@ -1,0 +1,4486 @@
+# Tradução do Colunas para o alemão (German translation of Colunas).
+# O texto em português (msgid) é a chave; msgstr é a tradução.
+# Para conferir se falta alguma tradução: cargo test todos_os_textos_tem_traducao
+msgid ""
+msgstr ""
+"Project-Id-Version: colunas\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/window.rs
+msgid "Lista"
+msgstr "Liste"
+
+#: src/window.rs
+msgctxt "modo-de-exibicao"
+msgid "Colunas"
+msgstr "Spalten"
+
+#: src/window.rs
+msgid "Galeria"
+msgstr "Galerie"
+
+#: src/window.rs
+msgid "Buscar"
+msgstr "Suchen"
+
+#: src/window.rs
+msgid "Buscar nesta pasta e nas subpastas"
+msgstr "In diesem Ordner und seinen Unterordnern suchen"
+
+#: src/window.rs src/palette.rs
+msgid "Nova janela"
+msgstr "Neues Fenster"
+
+#: src/window.rs src/palette.rs
+msgid "Nova aba"
+msgstr "Neuer Reiter"
+
+#: src/window.rs src/undo.rs src/item_view.rs src/palette.rs
+msgid "Nova pasta"
+msgstr "Neuer Ordner"
+
+#: src/window.rs src/palette.rs
+msgid "Nova pasta com seleção"
+msgstr "Neuer Ordner mit Auswahl"
+
+#: src/window.rs src/util.rs src/palette.rs src/sidebar.rs
+msgid "Pasta pessoal"
+msgstr "Persönlicher Ordner"
+
+#: src/window.rs src/sidebar.rs
+msgid "Documentos"
+msgstr "Dokumente"
+
+#: src/window.rs src/sidebar.rs
+msgid "Downloads"
+msgstr "Downloads"
+
+#: src/window.rs src/sidebar.rs
+msgid "Área de trabalho"
+msgstr "Schreibtisch"
+
+#: src/window.rs
+msgid "Paleta de comandos…"
+msgstr "Befehlspalette …"
+
+#: src/window.rs src/palette.rs
+msgid "Ir para pasta…"
+msgstr "Gehe zu Ordner …"
+
+#: src/window.rs src/palette.rs
+msgid "Conectar a servidor…"
+msgstr "Mit Server verbinden …"
+
+#: src/window.rs
+msgid "Como ícones"
+msgstr "Als Symbole"
+
+#: src/window.rs
+msgid "Como lista"
+msgstr "Als Liste"
+
+#: src/window.rs
+msgid "Como colunas"
+msgstr "Als Spalten"
+
+#: src/window.rs
+msgid "Como galeria"
+msgstr "Als Galerie"
+
+#: src/window.rs src/palette.rs
+msgid "Barra lateral"
+msgstr "Seitenleiste"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de caminho"
+msgstr "Pfadleiste"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de status"
+msgstr "Statusleiste"
+
+#: src/window.rs src/palette.rs
+msgid "Painel de pré-visualização"
+msgstr "Vorschaubereich"
+
+#: src/window.rs src/palette.rs
+msgid "Prateleira"
+msgstr "Ablage"
+
+#: src/window.rs src/palette.rs
+msgid "Tocar músicas ao selecionar"
+msgstr "Musik beim Auswählen abspielen"
+
+#: src/window.rs src/palette.rs
+msgid "Arquivos ocultos"
+msgstr "Verborgene Dateien"
+
+#: src/window.rs src/palette.rs
+msgid "Calcular tamanho das pastas"
+msgstr "Ordnergrößen berechnen"
+
+#: src/window.rs src/palette.rs
+msgid "Ícones no menu de contexto"
+msgstr "Symbole im Kontextmenü"
+
+#: src/window.rs
+msgid "_Arquivo"
+msgstr "_Datei"
+
+#: src/window.rs
+msgid "_Editar"
+msgstr "_Bearbeiten"
+
+#: src/window.rs
+msgid "E_xibir"
+msgstr "_Ansicht"
+
+#: src/window.rs
+msgid "_Ir"
+msgstr "_Gehe zu"
+
+#: src/window.rs
+msgid "_Ferramentas"
+msgstr "_Werkzeuge"
+
+#: src/window.rs
+msgid "Aj_uda"
+msgstr "_Hilfe"
+
+#: src/window.rs
+msgid "Voltar"
+msgstr "Zurück"
+
+#: src/window.rs
+msgid "Avançar"
+msgstr "Vor"
+
+#: src/window.rs
+msgid "Idioma"
+msgstr "Sprache"
+
+#: src/window.rs src/shortcuts.rs
+msgid "Atalhos de teclado"
+msgstr "Tastenkürzel"
+
+#: src/shortcuts.rs
+msgid "Atualizar a pasta"
+msgstr "Ordner neu laden"
+
+#: src/shortcuts.rs
+msgid "Janelas e abas"
+msgstr "Fenster und Reiter"
+
+#: src/shortcuts.rs
+msgid "Navegação"
+msgstr "Navigation"
+
+#: src/shortcuts.rs
+msgid "Arquivos"
+msgstr "Dateien"
+
+#: src/shortcuts.rs
+msgid "Exibição"
+msgstr "Ansicht"
+
+#: src/shortcuts.rs
+msgid "Ajuda"
+msgstr "Hilfe"
+
+#: src/shortcuts.rs
+msgid "Próxima aba"
+msgstr "Nächster Reiter"
+
+#: src/shortcuts.rs
+msgid "Aba anterior"
+msgstr "Vorheriger Reiter"
+
+#: src/shortcuts.rs
+msgid "Pré-visualização rápida"
+msgstr "Schnellvorschau"
+
+#: src/shortcuts.rs
+msgid "Pôr ou tirar as etiquetas 1 a 7"
+msgstr "Etiketten 1 bis 7 setzen oder entfernen"
+
+#: src/window.rs src/jobs.rs src/palette.rs
+msgid "Operações de arquivo"
+msgstr "Dateivorgänge"
+
+#: src/window.rs src/palette.rs src/history.rs
+msgid "Histórico de operações"
+msgstr "Vorgangsverlauf"
+
+#: src/window.rs src/item_view.rs src/tab.rs src/palette.rs
+msgid "Esvaziar Lixeira…"
+msgstr "Papierkorb leeren …"
+
+#: src/window.rs
+msgid "Selecione um ou dois arquivos"
+msgstr "Wählen Sie eine oder zwei Dateien aus"
+
+#: src/window.rs
+msgid "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro."
+msgstr "Sind zwei Dateien ausgewählt, werden sie verglichen; bei einer wählen Sie die andere aus."
+
+#: src/jobs.rs
+msgid "Nenhuma operação em andamento"
+msgstr "Keine laufenden Vorgänge"
+
+#: src/jobs.rs
+msgid "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem."
+msgstr "Kopieren, Verschieben, Komprimieren und Entpacken werden hier angezeigt, solange sie laufen."
+
+#: src/jobs.rs
+msgid "\nClique para ver as operações de arquivo"
+msgstr "\nKlicken, um die Dateivorgänge anzuzeigen"
+
+#: src/jobs.rs
+msgid "Limite de velocidade:"
+msgstr "Geschwindigkeitsbegrenzung:"
+
+#: src/jobs.rs
+msgid "Subir na fila"
+msgstr "In der Warteschlange nach oben"
+
+#: src/jobs.rs
+msgid "Descer na fila"
+msgstr "In der Warteschlange nach unten"
+
+#: src/jobs.rs src/audio.rs
+msgid "Pausar"
+msgstr "Anhalten"
+
+#: src/jobs.rs src/admin.rs src/batch_rename.rs src/conflict.rs src/compare.rs src/connect_server.rs src/duplicates.rs src/file_diff.rs src/file_ops.rs
+msgid "Cancelar"
+msgstr "Abbrechen"
+
+#: src/jobs.rs
+msgid "Na fila: é a próxima"
+msgstr "In der Warteschlange: als Nächstes"
+
+#: src/jobs.rs
+msgid "Na fila"
+msgstr "In der Warteschlange"
+
+#: src/jobs.rs
+msgid "Continuar"
+msgstr "Fortsetzen"
+
+#: src/jobs.rs
+msgid "Cancelando…"
+msgstr "Wird abgebrochen …"
+
+#: src/jobs.rs
+msgid "Pausado"
+msgstr "Angehalten"
+
+#: src/jobs.rs
+msgid "“{}”: sem permissão"
+msgstr "„{}“: keine Berechtigung"
+
+#: src/jobs.rs
+msgid "administrador"
+msgstr "Administrator"
+
+#: src/jobs.rs src/oplog.rs
+msgid " (como administrador)"
+msgstr " (als Administrator)"
+
+#: src/jobs.rs
+msgid "Sem limite"
+msgstr "Unbegrenzt"
+
+#: src/jobs.rs
+msgid ", {} na fila"
+msgstr ", {} in der Warteschlange"
+
+#: src/jobs.rs src/file_diff.rs
+msgid "{} de {}"
+msgstr "{} von {}"
+
+#: src/jobs.rs
+msgid "Pausado: {}"
+msgstr "Angehalten: {}"
+
+#: src/jobs.rs
+msgid "faltam {} s"
+msgstr "noch {} s"
+
+#: src/jobs.rs
+msgid "faltam {} min"
+msgstr "noch {} min"
+
+#: src/jobs.rs
+msgid "faltam {} h {} min"
+msgstr "noch {} h {} min"
+
+#: src/jobs.rs
+msgid "{} operação em andamento"
+msgid_plural "{} operações em andamento"
+msgstr[0] "{} laufender Vorgang"
+msgstr[1] "{} laufende Vorgänge"
+
+#: src/jobs.rs
+msgid ", {} pausada"
+msgid_plural ", {} pausadas"
+msgstr[0] ", {} angehalten"
+msgstr[1] ", {} angehalten"
+
+#: src/util.rs
+msgid "Hoje às {}"
+msgstr "Heute um {}"
+
+#: src/util.rs
+msgid "Ontem às {}"
+msgstr "Gestern um {}"
+
+#: src/util.rs src/compare.rs src/search.rs
+msgid "Pasta"
+msgstr "Ordner"
+
+#: src/util.rs src/duplicates.rs
+msgid "Arquivo"
+msgstr "Datei"
+
+#: src/util.rs src/duplicates.rs src/palette.rs src/sidebar.rs
+msgid "Lixeira"
+msgstr "Papierkorb"
+
+#: src/util.rs src/sidebar.rs
+msgid "Sistema de arquivos"
+msgstr "Dateisystem"
+
+#: src/util.rs
+msgid "Não foi possível abrir “{}”"
+msgstr "„{}“ konnte nicht geöffnet werden"
+
+#: src/i18n.rs src/photo_info.rs
+msgid "{} às {}"
+msgstr "{} um {}"
+
+#: src/i18n.rs
+msgid "{} byte"
+msgid_plural "{} bytes"
+msgstr[0] "{} Byte"
+msgstr[1] "{} Bytes"
+
+#: src/archive.rs
+msgid "já existe um arquivo com este nome"
+msgstr "es existiert bereits eine Datei mit diesem Namen"
+
+#: src/archive.rs
+msgid "formato não reconhecido"
+msgstr "Format nicht erkannt"
+
+#: src/archive.rs
+msgid "o arquivo comprimido está vazio"
+msgstr "das Archiv ist leer"
+
+#: src/archive.rs
+msgid "o arquivo comprimido parece danificado ou incompleto ({})"
+msgstr "das Archiv scheint beschädigt oder unvollständig zu sein ({})"
+
+#: src/audio.rs
+msgid "Tocar"
+msgstr "Abspielen"
+
+#: src/audio.rs
+msgid "Parar"
+msgstr "Stoppen"
+
+#: src/audio.rs
+msgid "Não foi possível iniciar o som (GStreamer)."
+msgstr "Die Audiowiedergabe konnte nicht gestartet werden (GStreamer)."
+
+#: src/audio.rs
+msgid "Falta o componente de reprodução do GStreamer (playbin)."
+msgstr "Die Wiedergabekomponente von GStreamer (playbin) fehlt."
+
+#: src/audio.rs
+msgid "Não foi possível tocar este arquivo."
+msgstr "Diese Datei konnte nicht abgespielt werden."
+
+#: src/audio.rs
+msgid "Título"
+msgstr "Titel"
+
+#: src/audio.rs
+msgid "Artista"
+msgstr "Interpret"
+
+#: src/audio.rs
+msgid "Álbum"
+msgstr "Album"
+
+#: src/audio.rs
+msgid "Ano"
+msgstr "Jahr"
+
+#: src/audio.rs
+msgid "Gênero"
+msgstr "Genre"
+
+#: src/audio.rs
+msgid "Qualidade"
+msgstr "Qualität"
+
+#: src/audio.rs
+msgid "Música"
+msgstr "Musik"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta o decodificador deste formato."
+msgstr "Wiedergabe nicht möglich: Der Decoder für dieses Format fehlt."
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta {}."
+msgstr "Wiedergabe nicht möglich: Es fehlt {}."
+
+#: src/audio.rs
+msgid "Instale com: {}"
+msgstr "Installieren mit: {}"
+
+#: src/audio.rs
+msgid "Instale os plugins do GStreamer (base, good, ugly e libav) pelo gerenciador de pacotes do sistema."
+msgstr "Installieren Sie die GStreamer-Plugins (base, good, ugly und libav) mit der Paketverwaltung des Systems."
+
+#: src/column_view.rs src/conflict.rs src/folder_view.rs
+msgid "Pasta vazia"
+msgstr "Leerer Ordner"
+
+#: src/listing.rs
+msgid "Você não tem permissão para ver o conteúdo desta pasta."
+msgstr "Sie haben keine Berechtigung, den Inhalt dieses Ordners anzuzeigen."
+
+#: src/listing.rs
+msgid "Esta pasta não existe mais."
+msgstr "Dieser Ordner existiert nicht mehr."
+
+#: src/listing.rs
+msgid ""
+"Não foi possível abrir a pasta.\n"
+"{}"
+msgstr ""
+"Der Ordner konnte nicht geöffnet werden.\n"
+"{}"
+
+#: src/provenance.rs
+msgid "Baixado de"
+msgstr "Heruntergeladen von"
+
+#: src/provenance.rs
+msgid "Endereço"
+msgstr "Adresse"
+
+#: src/provenance.rs
+msgid "Página"
+msgstr "Seite"
+
+#: src/provenance.rs
+msgid ", {} vezes"
+msgstr ", {}-mal"
+
+#: src/provenance.rs
+msgid " — última em {}"
+msgstr " — zuletzt am {}"
+
+#: src/provenance.rs
+msgid "Aberto com"
+msgstr "Geöffnet mit"
+
+#: src/quicklook.rs
+msgid "\n\n… (arquivo grande: mostrando só o começo)"
+msgstr "\n\n… (große Datei: nur der Anfang wird angezeigt)"
+
+#: src/trash.rs
+msgid "Item não encontrado na Lixeira."
+msgstr "Objekt nicht im Papierkorb gefunden."
+
+#: src/trash.rs
+msgid "Não se sabe de onde este item veio."
+msgstr "Die Herkunft dieses Objekts ist unbekannt."
+
+#: src/trash.rs
+msgid "Local não suportado."
+msgstr "Ort wird nicht unterstützt."
+
+#: src/trash.rs
+msgid "Já existe um item em “{}”."
+msgstr "In „{}“ existiert bereits ein Objekt."
+
+#: src/undo.rs src/item_view.rs src/palette.rs
+msgid "Copiar"
+msgstr "Kopieren"
+
+#: src/undo.rs
+msgid "Mover"
+msgstr "Verschieben"
+
+#: src/undo.rs
+msgid "Criar atalho"
+msgstr "Verknüpfung erstellen"
+
+#: src/undo.rs
+msgid "Mover para a Lixeira"
+msgstr "In den Papierkorb verschieben"
+
+#: src/undo.rs src/batch_rename.rs
+msgid "Renomear"
+msgstr "Umbenennen"
+
+#: src/undo.rs src/file_ops.rs
+msgid "Nova pasta com itens"
+msgstr "Neuer Ordner mit Objekten"
+
+#: src/undo.rs
+msgid "Não foi possível refazer"
+msgstr "Wiederholen nicht möglich"
+
+#: src/undo.rs
+msgid "Não foi possível desfazer"
+msgstr "Rückgängigmachen nicht möglich"
+
+#: src/undo.rs
+msgid "Desfazer {}"
+msgstr "Rückgängig: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Desfazer"
+msgstr "Rückgängig"
+
+#: src/undo.rs
+msgid "Refazer {}"
+msgstr "Wiederholen: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Refazer"
+msgstr "Wiederholen"
+
+#: src/admin.rs
+msgid "Sem permissão"
+msgstr "Keine Berechtigung"
+
+#: src/admin.rs
+msgid ""
+"Para fazer como administrador, instale o pkexec:\n"
+"{}"
+msgstr ""
+"Um dies als Administrator auszuführen, installieren Sie pkexec:\n"
+"{}"
+
+#: src/admin.rs
+msgid "Para fazer como administrador, instale o pkexec pelo gerenciador de pacotes do sistema."
+msgstr "Um dies als Administrator auszuführen, installieren Sie pkexec mit der Paketverwaltung des Systems."
+
+#: src/admin.rs
+msgid "Excluir permanentemente como administrador…"
+msgstr "Als Administrator dauerhaft löschen …"
+
+#: src/admin.rs
+msgid "\n\nOs itens serão apagados de vez e não poderão ser recuperados."
+msgstr "\n\nDie Objekte werden endgültig gelöscht und können nicht wiederhergestellt werden."
+
+#: src/admin.rs
+msgid "Excluir como administrador…"
+msgstr "Als Administrator löschen …"
+
+#: src/admin.rs
+msgid "Fazer como administrador…"
+msgstr "Als Administrator ausführen …"
+
+#: src/admin.rs
+msgid "\n\nO que for feito como administrador não pode ser desfeito com Desfazer{}."
+msgstr "\n\nWas als Administrator ausgeführt wird, kann nicht mit „Rückgängig“{} zurückgenommen werden."
+
+#: src/admin.rs
+msgid "Copiando"
+msgstr "Kopieren"
+
+#: src/admin.rs
+msgid "Movendo"
+msgstr "Verschieben"
+
+#: src/admin.rs
+msgid "Criando atalhos para"
+msgstr "Verknüpfen"
+
+#: src/admin.rs
+msgid "Excluindo"
+msgstr "Löschen"
+
+#: src/admin.rs
+msgid "Renomeando"
+msgstr "Umbenennen"
+
+#: src/admin.rs
+msgid "Criando"
+msgstr "Erstellen"
+
+#: src/admin.rs
+msgid "Processando"
+msgstr "Verarbeiten"
+
+#: src/admin.rs
+msgid "Nem tudo foi feito como administrador"
+msgstr "Nicht alles wurde als Administrator ausgeführt"
+
+#: src/admin.rs
+msgid "Sem permissão para mandar {} para a Lixeira."
+msgstr "Keine Berechtigung, {} in den Papierkorb zu verschieben."
+
+#: src/admin.rs
+msgid "Sem permissão para copiar {} para “{}”."
+msgstr "Keine Berechtigung, {} nach „{}“ zu kopieren."
+
+#: src/admin.rs
+msgid "Sem permissão para mover {} para “{}”."
+msgstr "Keine Berechtigung, {} nach „{}“ zu verschieben."
+
+#: src/admin.rs
+msgid "Sem permissão para criar atalhos em “{}”."
+msgstr "Keine Berechtigung, Verknüpfungen in „{}“ zu erstellen."
+
+#: src/admin.rs
+msgid "Sem permissão para excluir {}."
+msgstr "Keine Berechtigung, {} zu löschen."
+
+#: src/admin.rs
+msgid "Sem permissão para renomear {}."
+msgstr "Keine Berechtigung, {} umzubenennen."
+
+#: src/admin.rs
+msgid "Sem permissão para criar uma pasta em “{}”."
+msgstr "Keine Berechtigung, einen Ordner in „{}“ zu erstellen."
+
+#: src/admin.rs
+msgid "Sem permissão para {}."
+msgstr "Keine Berechtigung für {}."
+
+#: src/admin.rs
+msgid "Este local pertence ao sistema ou a outro usuário. Você pode fazer a operação como administrador: o sistema vai pedir a sua senha."
+msgstr "Dieser Ort gehört dem System oder einem anderen Benutzer. Sie können den Vorgang als Administrator ausführen: Das System fragt nach Ihrem Passwort."
+
+#: src/admin.rs
+msgid "\n\nComo administrador não há Lixeira: os itens serão EXCLUÍDOS PERMANENTEMENTE e não poderão ser recuperados."
+msgstr "\n\nAls Administrator gibt es keinen Papierkorb: Die Objekte werden DAUERHAFT GELÖSCHT und können nicht wiederhergestellt werden."
+
+#: src/admin.rs
+msgid "Esperando a senha do administrador…"
+msgstr "Warten auf das Administratorpasswort …"
+
+#: src/admin.rs
+msgid "Não foi possível chamar o pkexec: {}"
+msgstr "pkexec konnte nicht ausgeführt werden: {}"
+
+#: src/admin.rs
+msgid "O administrador não autorizou (senha errada ou sem permissão para usar o pkexec)."
+msgstr "Der Administrator hat dies nicht genehmigt (falsches Passwort oder keine Berechtigung für pkexec)."
+
+#: src/admin.rs
+msgid "Algumas operações não foram concluídas."
+msgstr "Einige Vorgänge wurden nicht abgeschlossen."
+
+#: src/admin.rs
+msgid "Já existe um item chamado “{}”."
+msgstr "Ein Objekt namens „{}“ existiert bereits."
+
+#: src/admin.rs
+msgid "Operação desconhecida: {}"
+msgstr "Unbekannter Vorgang: {}"
+
+#: src/admin.rs src/compare.rs src/file_ops.rs src/tab.rs src/preview.rs src/properties.rs src/shelf.rs
+msgid "{} item"
+msgid_plural "{} itens"
+msgstr[0] "{} Objekt"
+msgstr[1] "{} Objekte"
+
+#: src/admin.rs
+msgid "{} 1 item como administrador"
+msgid_plural "{} {} itens como administrador"
+msgstr[0] "{}: 1 Objekt als Administrator"
+msgstr[1] "{}: {} Objekte als Administrator"
+
+#: src/batch_rename.rs
+msgid "Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:"
+msgstr "Benennen Sie das erste Objekt nach Wunsch um; die anderen folgen dem Beispiel:"
+
+#: src/batch_rename.rs
+msgid "Modelo"
+msgstr "Vorlage"
+
+#: src/batch_rename.rs
+msgid "Trocar texto"
+msgstr "Text ersetzen"
+
+#: src/batch_rename.rs
+msgid "Por nome"
+msgstr "Nach Name"
+
+#: src/batch_rename.rs
+msgid "Por data (foto ou modificação)"
+msgstr "Nach Datum (Aufnahme oder Änderung)"
+
+#: src/batch_rename.rs
+msgid "Modelo:"
+msgstr "Vorlage:"
+
+#: src/batch_rename.rs
+msgid "Começar em:"
+msgstr "Beginnen bei:"
+
+#: src/batch_rename.rs
+msgid "Trocar:"
+msgstr "Ersetzen:"
+
+#: src/batch_rename.rs
+msgid "por:"
+msgstr "durch:"
+
+#: src/batch_rename.rs
+msgid "Regra:"
+msgstr "Regel:"
+
+#: src/batch_rename.rs
+msgid "Ordem:"
+msgstr "Reihenfolge:"
+
+#: src/batch_rename.rs
+msgid "Avançado"
+msgstr "Erweitert"
+
+#: src/batch_rename.rs
+msgid "Nome atual"
+msgstr "Aktueller Name"
+
+#: src/batch_rename.rs
+msgid "Novo nome"
+msgstr "Neuer Name"
+
+#: src/batch_rename.rs
+msgid "Nem todos os itens foram renomeados"
+msgstr "Nicht alle Objekte wurden umbenannt"
+
+#: src/batch_rename.rs
+msgid "Tirar “{}” de todos os nomes"
+msgstr "„{}“ aus allen Namen entfernen"
+
+#: src/batch_rename.rs
+msgid "Trocar “{}” por “{}” em todos os nomes"
+msgstr "„{}“ in allen Namen durch „{}“ ersetzen"
+
+#: src/batch_rename.rs
+msgid "Nenhuma mudança"
+msgstr "Keine Änderung"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” antes do nome"
+msgstr "„{}“ vor den Namen setzen"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” depois do nome"
+msgstr "„{}“ hinter den Namen setzen"
+
+#: src/batch_rename.rs
+msgid "manter o número de cada arquivo"
+msgstr "die Nummer jeder Datei beibehalten"
+
+#: src/batch_rename.rs
+msgid "numerar em sequência a partir de {}"
+msgstr "fortlaufend nummerieren ab {}"
+
+#: src/batch_rename.rs
+msgid "usar a data (da foto, ou da modificação)"
+msgstr "das Datum verwenden (der Aufnahme oder der Änderung)"
+
+#: src/batch_rename.rs
+msgid "Modelo: {}"
+msgstr "Vorlage: {}"
+
+#: src/batch_rename.rs
+msgid "Marcas: {nome} nome atual · {n} número em sequência ({n:3} = 001) · {num} número que já está no nome · {data} data da foto ou da modificação · {hora} hora · {camera} câmera · {pasta} nome da pasta"
+msgstr "Platzhalter: {name} aktueller Name · {n} fortlaufende Nummer ({n:3} = 001) · {num} Nummer, die bereits im Namen steht · {datum} Aufnahme- oder Änderungsdatum · {uhrzeit} Uhrzeit · {camera} Kamera · {ordner} Ordnername"
+
+#: src/batch_rename.rs
+msgid "O nome ficaria vazio"
+msgstr "Der Name wäre leer"
+
+#: src/batch_rename.rs
+msgid "O nome não pode ter “/”"
+msgstr "Der Name darf kein „/“ enthalten"
+
+#: src/batch_rename.rs
+msgid "Dois itens ficariam com este nome"
+msgstr "Zwei Objekte hätten danach diesen Namen"
+
+#: src/batch_rename.rs
+msgid "Já existe outro item com este nome na pasta"
+msgstr "Im Ordner existiert bereits ein anderes Objekt mit diesem Namen"
+
+#: src/batch_rename.rs
+msgid "Sem mudança"
+msgstr "Keine Änderung"
+
+#: src/batch_rename.rs
+msgid "Nenhum nome muda."
+msgstr "Kein Name ändert sich."
+
+#: src/batch_rename.rs
+msgid ""
+"{}\n"
+"\n"
+"Use Desfazer{} para voltar os que já mudaram."
+msgstr ""
+"{}\n"
+"\n"
+"Verwenden Sie „Rückgängig“{}, um die bereits geänderten zurückzusetzen."
+
+#: src/batch_rename.rs
+msgid "Renomear {} item"
+msgid_plural "Renomear {} itens"
+msgstr[0] "{} Objekt umbenennen"
+msgstr[1] "{} Objekte umbenennen"
+
+#: src/batch_rename.rs
+msgid "{} item com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgid_plural "{} itens com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgstr[0] "{} Objekt mit Problem (Mauszeiger auf die Warnung bewegen). Passen Sie das Beispiel an."
+msgstr[1] "{} Objekte mit Problemen (Mauszeiger auf die Warnung bewegen). Passen Sie das Beispiel an."
+
+#: src/batch_rename.rs
+msgid "{} item será renomeado."
+msgid_plural "{} itens serão renomeados."
+msgstr[0] "{} Objekt wird umbenannt."
+msgstr[1] "{} Objekte werden umbenannt."
+
+#: src/conflict.rs
+msgid "Item já existe"
+msgstr "Objekt existiert bereits"
+
+#: src/conflict.rs
+msgid "Existente"
+msgstr "Vorhanden"
+
+#: src/conflict.rs src/item_view.rs
+msgid "Novo"
+msgstr "Neu"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com as próximas pastas repetidas desta operação"
+msgstr "Für die nächsten doppelten Ordner dieses Vorgangs ebenso verfahren"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com os próximos arquivos repetidos desta operação"
+msgstr "Für die nächsten doppelten Dateien dieses Vorgangs ebenso verfahren"
+
+#: src/conflict.rs
+msgid "Pular"
+msgstr "Überspringen"
+
+#: src/conflict.rs
+msgid "Manter ambos"
+msgstr "Beide behalten"
+
+#: src/conflict.rs
+msgid "Substituir se mais antigo"
+msgstr "Ersetzen, falls älter"
+
+#: src/conflict.rs
+msgid "Substituir"
+msgstr "Ersetzen"
+
+#: src/conflict.rs
+msgid "Mesclar"
+msgstr "Zusammenführen"
+
+#: src/conflict.rs
+msgid "Esperando sua decisão sobre “{}”…"
+msgstr "Warten auf Ihre Entscheidung zu „{}“ …"
+
+#: src/conflict.rs
+msgid "Já existe um arquivo chamado “{}” em “{}”."
+msgstr "Eine Datei namens „{}“ existiert bereits in „{}“."
+
+#: src/conflict.rs
+msgid "Já existe uma pasta chamada “{}” em “{}”."
+msgstr "Ein Ordner namens „{}“ existiert bereits in „{}“."
+
+#: src/conflict.rs
+msgid "Já existe um item chamado “{}” em “{}”."
+msgstr "Ein Objekt namens „{}“ existiert bereits in „{}“."
+
+#: src/conflict.rs
+msgid "“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” só troca se o existente for mais antigo; senão, pula. “Manter ambos” dá um número ao nome do novo."
+msgstr "„Ersetzen“ tauscht die vorhandene Datei gegen die neue aus. „Ersetzen, falls älter“ ersetzt sie nur, wenn die vorhandene älter ist; andernfalls wird sie übersprungen. „Beide behalten“ hängt eine Nummer an den Namen der neuen an."
+
+#: src/conflict.rs
+msgid "“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo nome, você escolhe de novo. “Substituir” manda a pasta existente para a Lixeira e põe a nova no lugar."
+msgstr "„Zusammenführen“ vereint den Inhalt beider Ordner: Gibt es darin Objekte mit gleichem Namen, entscheiden Sie erneut. „Ersetzen“ verschiebt den vorhandenen Ordner in den Papierkorb und setzt den neuen an seine Stelle."
+
+#: src/conflict.rs
+msgid "Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para a Lixeira e põe o novo no lugar."
+msgstr "Eines ist ein Ordner, das andere eine Datei. „Ersetzen“ verschiebt das vorhandene Objekt in den Papierkorb und setzt das neue an seine Stelle."
+
+#: src/conflict.rs
+msgid "Pasta com mais de 9999 itens"
+msgstr "Ordner mit mehr als 9999 Objekten"
+
+#: src/conflict.rs src/file_diff.rs
+msgid " · modificado {}"
+msgstr " · geändert {}"
+
+#: src/conflict.rs
+msgid " · <b>mais novo</b>"
+msgstr " · <b>neuer</b>"
+
+#: src/conflict.rs
+msgid "Pasta com {} item"
+msgid_plural "Pasta com {} itens"
+msgstr[0] "Ordner mit {} Objekt"
+msgstr[1] "Ordner mit {} Objekten"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Não foi possível comparar"
+msgstr "Vergleich nicht möglich"
+
+#: src/compare.rs
+msgid "Só dá para comparar pastas deste computador ou montadas nele."
+msgstr "Es können nur Ordner auf diesem Rechner oder darin eingehängte Ordner verglichen werden."
+
+#: src/compare.rs
+msgid "Escolha duas pastas diferentes, uma fora da outra."
+msgstr "Wählen Sie zwei verschiedene Ordner, von denen keiner im anderen liegt."
+
+#: src/compare.rs src/item_view.rs
+msgid "Comparar pastas"
+msgstr "Ordner vergleichen"
+
+#: src/compare.rs
+msgid "Mostrar itens iguais"
+msgstr "Identische Objekte anzeigen"
+
+#: src/compare.rs
+msgid "Item"
+msgstr "Objekt"
+
+#: src/compare.rs
+msgid "Esquerda"
+msgstr "Links"
+
+#: src/compare.rs
+msgid "Direita"
+msgstr "Rechts"
+
+#: src/compare.rs
+msgid "Ação"
+msgstr "Aktion"
+
+#: src/compare.rs
+msgid "Situação"
+msgstr "Status"
+
+#: src/compare.rs
+msgid "Comparar de novo"
+msgstr "Erneut vergleichen"
+
+#: src/compare.rs
+msgid "Sincronizar…"
+msgstr "Synchronisieren …"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparando…"
+msgstr "Wird verglichen …"
+
+#: src/compare.rs
+msgid "Tudo igual nas duas pastas."
+msgstr "Beide Ordner sind identisch."
+
+#: src/compare.rs
+msgid "Nada é apagado: arquivos que forem substituídos vão antes para a Lixeira."
+msgstr "Es wird nichts gelöscht: Dateien, die ersetzt werden, kommen vorher in den Papierkorb."
+
+#: src/compare.rs
+msgid "Sincronizar"
+msgstr "Synchronisieren"
+
+#: src/compare.rs
+msgid "Copiando…"
+msgstr "Wird kopiert …"
+
+#: src/compare.rs
+msgid "Alguns itens não foram copiados"
+msgstr "Einige Objekte wurden nicht kopiert"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar"
+msgstr "Vergleichen"
+
+#: src/compare.rs
+msgid "Há mais de {} itens; escolha pastas menores."
+msgstr "Es gibt mehr als {} Objekte; wählen Sie kleinere Ordner."
+
+#: src/compare.rs
+msgid "“{}” não foi substituído: não deu para mandar a versão antiga para a Lixeira ({})."
+msgstr "„{}“ wurde nicht ersetzt: Die alte Version konnte nicht in den Papierkorb verschoben werden ({})."
+
+#: src/compare.rs
+msgid "Clique na seta para escolher: copiar para a direita, para a esquerda ou não fazer nada"
+msgstr "Klicken Sie auf den Pfeil, um zu wählen: nach rechts kopieren, nach links kopieren oder nichts tun"
+
+#: src/compare.rs
+msgid "{} só na esquerda"
+msgstr "{} nur links"
+
+#: src/compare.rs
+msgid "{} só na direita"
+msgstr "{} nur rechts"
+
+#: src/compare.rs
+msgid "{} pasta × arquivo"
+msgstr "{} Ordner × Datei"
+
+#: src/compare.rs
+msgid "Nada a copiar."
+msgstr "Nichts zu kopieren."
+
+#: src/compare.rs
+msgid "Vai copiar: {} → direita, {} ← esquerda."
+msgstr "Zu kopieren: {} → rechts, {} ← links."
+
+#: src/compare.rs
+msgid "Copiar {} para a direita e {} para a esquerda?"
+msgstr "{} nach rechts und {} nach links kopieren?"
+
+#: src/compare.rs
+msgid "Copiando {} de {}: {}"
+msgstr "{} von {} wird kopiert: {}"
+
+#: src/compare.rs
+msgid "Só na esquerda"
+msgstr "Nur links"
+
+#: src/compare.rs
+msgid "Só na direita"
+msgstr "Nur rechts"
+
+#: src/compare.rs
+msgid "Pasta de um lado, arquivo do outro"
+msgstr "Ordner auf der einen Seite, Datei auf der anderen"
+
+#: src/compare.rs
+msgid "Igual"
+msgstr "Identisch"
+
+#: src/compare.rs
+msgid "Diferente — esquerda mais nova"
+msgstr "Verschieden — links neuer"
+
+#: src/compare.rs
+msgid "Diferente — direita mais nova"
+msgstr "Verschieden — rechts neuer"
+
+#: src/compare.rs
+msgid "Diferente"
+msgstr "Verschieden"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar “{}” com…"
+msgstr "„{}“ vergleichen mit …"
+
+#: src/compare.rs
+msgid "{} diferente"
+msgid_plural "{} diferentes"
+msgstr[0] "{} verschieden"
+msgstr[1] "{} verschieden"
+
+#: src/compare.rs
+msgid "{} igual"
+msgid_plural "{} iguais"
+msgstr[0] "{} identisch"
+msgstr[1] "{} identisch"
+
+#: src/compare.rs
+msgid "\n\n…e mais {} problema."
+msgid_plural "\n\n…e mais {} problemas."
+msgstr[0] "\n\n…und {} weiteres Problem."
+msgstr[1] "\n\n…und {} weitere Probleme."
+
+#: src/connect_server.rs
+msgid "usuario"
+msgstr "benutzer"
+
+#: src/connect_server.rs
+msgid "servidor"
+msgstr "server"
+
+#: src/connect_server.rs
+msgid "Conectar a Servidor"
+msgstr "Mit Server verbinden"
+
+#: src/connect_server.rs
+msgid "Conectar"
+msgstr "Verbinden"
+
+#: src/connect_server.rs
+msgid "smb://computador/compartilhamento"
+msgstr "smb://rechner/freigabe"
+
+#: src/connect_server.rs
+msgid "Exemplos: smb://computador/pasta (Windows), sftp://usuario@servidor (SSH), sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta"
+msgstr "Beispiele: smb://rechner/ordner (Windows), sftp://benutzer@server (SSH), sftp://benutzer@server:2222 (SSH auf anderem Port), ftp://server, dav://server/ordner"
+
+#: src/connect_server.rs
+msgid "sftp://usuario@servidor"
+msgstr "sftp://benutzer@server"
+
+#: src/connect_server.rs
+msgid "<b>Servidores recentes</b>"
+msgstr "<b>Zuletzt verwendete Server</b>"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada."
+msgstr "Verbindung abgebrochen."
+
+#: src/connect_server.rs
+msgid "Digite o endereço do servidor."
+msgstr "Geben Sie die Serveradresse ein."
+
+#: src/connect_server.rs
+msgid ""
+"Endereço incompleto: falta o nome ou IP do servidor.\n"
+"Ex.: <tt>sftp://usuario@servidor</tt>"
+msgstr ""
+"Unvollständige Adresse: Name oder IP des Servers fehlt.\n"
+"Beispiel: <tt>sftp://benutzer@server</tt>"
+
+#: src/connect_server.rs
+msgid "Conectando…"
+msgstr "Verbindung wird hergestellt …"
+
+#: src/connect_server.rs
+msgid "\nAviso: sem usuário no endereço, será usado o seu usuário local ({}). Se o servidor usar outro, escreva sftp://usuario@{}"
+msgstr "\nHinweis: Die Adresse enthält keinen Benutzer, daher wird Ihr lokaler Benutzer ({}) verwendet. Falls der Server einen anderen verwendet, schreiben Sie sftp://benutzer@{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O endereço SSH é inválido.</b>\n"
+"<small>{}</small>"
+msgstr ""
+"<b>Die SSH-Adresse ist ungültig.</b>\n"
+"<small>{}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale-o com: <tt>{}</tt>"
+msgstr ""
+"<b>Das Programm <tt>ssh</tt> wurde nicht gefunden.</b>\n"
+"Installieren mit: <tt>{}</tt>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+msgstr ""
+"<b>Das Programm <tt>ssh</tt> wurde nicht gefunden.</b>\n"
+"Installieren Sie den OpenSSH-Client mit der Paketverwaltung des Systems."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor <tt>{}</tt> não respondeu na porta {}.</b>\n"
+"• Confira o endereço e a porta (o SSH usa a 22; para outra escreva <tt>sftp://usuario@servidor:PORTA</tt>).\n"
+"• Verifique sua internet/VPN e firewall."
+msgstr ""
+"<b>Der Server <tt>{}</tt> hat auf Port {} nicht geantwortet.</b>\n"
+"• Überprüfen Sie Adresse und Port (SSH verwendet 22; für einen anderen schreiben Sie <tt>sftp://benutzer@server:PORT</tt>).\n"
+"• Überprüfen Sie Internet/VPN und Firewall."
+
+#: src/connect_server.rs
+msgid "Primeira conexão com este servidor"
+msgstr "Erste Verbindung mit diesem Server"
+
+#: src/connect_server.rs
+msgid ""
+"O computador ainda não conhece <tt>{}</tt>.\n"
+"Esta é a identidade que ele enviou:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Se o servidor é seu ou da sua hospedagem, pode confiar. Para ter certeza absoluta, compare com a impressão digital informada pelo administrador.\n"
+"Ela será guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta."
+msgstr ""
+"Dieser Rechner kennt <tt>{}</tt> noch nicht.\n"
+"Diese Identität wurde gesendet:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Wenn der Server Ihnen oder Ihrem Hosting-Anbieter gehört, können Sie ihm vertrauen. Um ganz sicher zu sein, vergleichen Sie sie mit dem vom Administrator angegebenen Fingerabdruck.\n"
+"Sie wird in <tt>~/.ssh/known_hosts</tt> gespeichert, und die Frage erscheint nicht erneut."
+
+#: src/connect_server.rs
+msgid "Confiar e conectar"
+msgstr "Vertrauen und verbinden"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada: a identidade do servidor não foi confirmada."
+msgstr "Verbindung abgebrochen: Die Identität des Servers wurde nicht bestätigt."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível guardar a identidade do servidor</b> em <tt>{}</tt>: {}\n"
+"Confira as permissões da pasta <tt>~/.ssh</tt>."
+msgstr ""
+"<b>Die Identität des Servers konnte nicht gespeichert werden</b> in <tt>{}</tt>: {}\n"
+"Überprüfen Sie die Zugriffsrechte des Ordners <tt>~/.ssh</tt>."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor não respondeu em {} segundos.</b>\n"
+"• Confira o endereço e a porta"
+msgstr ""
+"<b>Der Server hat nicht innerhalb von {} Sekunden geantwortet.</b>\n"
+"• Überprüfen Sie Adresse und Port"
+
+#: src/connect_server.rs
+msgid " (SSH usa a 22; para outra, escreva <tt>sftp://{}:PORTA</tt>)"
+msgstr " (SSH verwendet 22; für einen anderen schreiben Sie <tt>sftp://{}:PORT</tt>)"
+
+#: src/connect_server.rs
+msgid ""
+".\n"
+"• Verifique sua internet/VPN e se um firewall não bloqueia a porta."
+msgstr ""
+".\n"
+"• Überprüfen Sie Internet/VPN und ob eine Firewall den Port blockiert."
+
+#: src/connect_server.rs
+msgid "\n• Teste no terminal: <tt>ssh{} {}</tt>"
+msgstr "\n• Im Terminal testen: <tt>ssh{} {}</tt>"
+
+#: src/connect_server.rs
+msgid "\n<small>Detalhe do sistema: {}</small>"
+msgstr "\n<small>Systemdetail: {}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Conexão cancelada: a identidade do servidor não foi confirmada.</b>\n"
+"Isso é normal na primeira conexão com um servidor. Se ele é seu (ou da sua hospedagem), clique em <b>Conectar</b> de novo e escolha <b>“Efetuar login mesmo assim”</b>. A identidade fica guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta.\n"
+"Para conferir antes, rode no terminal {} e compare a impressão digital (SHA256) com a informada pelo administrador."
+msgstr ""
+"<b>Verbindung abgebrochen: Die Identität des Servers wurde nicht bestätigt.</b>\n"
+"Das ist bei der ersten Verbindung mit einem Server normal. Wenn er Ihnen (oder Ihrem Hosting-Anbieter) gehört, klicken Sie erneut auf <b>Verbinden</b> und wählen Sie <b>„Dennoch anmelden“</b>. Die Identität wird in <tt>~/.ssh/known_hosts</tt> gespeichert, und die Frage erscheint nicht erneut.\n"
+"Um sie vorher zu prüfen, führen Sie im Terminal {} aus und vergleichen Sie den Fingerabdruck (SHA256) mit dem vom Administrator angegebenen."
+
+#: src/connect_server.rs
+msgid "Login cancelado (a senha não foi informada)."
+msgstr "Anmeldung abgebrochen (kein Passwort eingegeben)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>A identidade do servidor é diferente da guardada.</b>\n"
+"Se o servidor foi reinstalado ou trocado, apague a identidade antiga e conecte de novo:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Se você não esperava essa mudança, não continue e fale com o administrador.{}"
+msgstr ""
+"<b>Die Identität des Servers weicht von der gespeicherten ab.</b>\n"
+"Wenn der Server neu installiert oder ausgetauscht wurde, löschen Sie die alte Identität und verbinden Sie sich erneut:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Wenn Sie diese Änderung nicht erwartet haben, fahren Sie nicht fort und wenden Sie sich an den Administrator.{}"
+
+#: src/connect_server.rs
+msgid "<b>O servidor recusou o login.</b>\n"
+msgstr "<b>Der Server hat die Anmeldung abgelehnt.</b>\n"
+
+#: src/connect_server.rs
+msgid "• Falta o usuário no endereço: foi usado <tt>{}</tt>. Escreva <tt>sftp://usuario@{}</tt>.\n"
+msgstr "• In der Adresse fehlt der Benutzer: <tt>{}</tt> wurde verwendet. Schreiben Sie <tt>sftp://benutzer@{}</tt>.\n"
+
+#: src/connect_server.rs
+msgid "• Confira usuário e senha. Muitos servidores (e hospedagens) aceitam só <b>chave SSH</b>, sem senha.\n\n"
+msgstr "• Überprüfen Sie Benutzer und Passwort. Viele Server (und Hosting-Anbieter) akzeptieren nur einen <b>SSH-Schlüssel</b> ohne Passwort.\n\n"
+
+#: src/connect_server.rs
+msgid "Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio)."
+msgstr "Überprüfen Sie Benutzer, Passwort und Domäne (bei Windows-Freigaben ist manchmal der Name der Arbeitsgruppe/Domäne nötig)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Servidor não encontrado:</b> <tt>{}</tt>\n"
+"Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}"
+msgstr ""
+"<b>Server nicht gefunden:</b> <tt>{}</tt>\n"
+"Überprüfen Sie, ob Name oder IP richtig geschrieben ist und ob Sie im richtigen Netzwerk/VPN sind.{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor recusou a conexão.</b>\n"
+"A porta pode estar errada ou o serviço desligado."
+msgstr ""
+"<b>Der Server hat die Verbindung abgelehnt.</b>\n"
+"Der Port ist möglicherweise falsch oder der Dienst ausgeschaltet."
+
+#: src/connect_server.rs
+msgid " O SSH usa a porta 22; se o seu usa outra (ex.: 65002 em algumas hospedagens), escreva <tt>sftp://{}:PORTA</tt>."
+msgstr " SSH verwendet Port 22; falls Ihrer einen anderen verwendet (z. B. 65002 bei einigen Anbietern), schreiben Sie <tt>sftp://{}:PORT</tt>."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO e abra o Colunas de novo:\n"
+"<tt>{}</tt>{}"
+msgstr ""
+"<b>Das System unterstützt <tt>{}://</tt> nicht.</b>\n"
+"Installieren Sie die Netzwerkmodule von GIO und öffnen Sie Colunas erneut:\n"
+"<tt>{}</tt>{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes do sistema e abra o Colunas de novo.{}"
+msgstr ""
+"<b>Das System unterstützt <tt>{}://</tt> nicht.</b>\n"
+"Installieren Sie die Netzwerkmodule von GIO (GVfs) mit der Paketverwaltung des Systems und öffnen Sie Colunas erneut.{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível conectar.</b>\n"
+"{}"
+msgstr ""
+"<b>Verbindung nicht möglich.</b>\n"
+"{}"
+
+#: src/connect_server.rs
+msgid ""
+"\n"
+"\n"
+"Para ver o motivo exato, teste no terminal: {}\n"
+"Se lá funcionar com chave, aqui também funciona (o sistema usa o mesmo <tt>~/.ssh</tt>)."
+msgstr ""
+"\n"
+"\n"
+"Um den genauen Grund zu sehen, testen Sie im Terminal: {}\n"
+"Wenn es dort mit einem Schlüssel funktioniert, funktioniert es auch hier (das System verwendet dasselbe <tt>~/.ssh</tt>)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Entrar com chave SSH:</b>\n"
+"1. Crie uma chave (só uma vez; se já tem <tt>~/.ssh/id_ed25519</tt>, pule):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Envie a chave pública para o servidor:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (ou cole o conteúdo de <tt>~/.ssh/id_ed25519.pub</tt> no painel da hospedagem / em <tt>~/.ssh/authorized_keys</tt> no servidor)\n"
+"3. Teste no terminal: <tt>ssh{0} {1}</tt>\n"
+"4. Se a chave tem outro nome/lugar, diga qual usar em <tt>~/.ssh/config</tt>:\n"
+"<tt> Host meuservidor\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/minha_chave</tt>\n"
+" e conecte com <tt>sftp://meuservidor</tt>\n"
+"Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes)."
+msgstr ""
+"<b>Mit SSH-Schlüssel anmelden:</b>\n"
+"1. Erstellen Sie einen Schlüssel (nur einmal; wenn <tt>~/.ssh/id_ed25519</tt> bereits existiert, überspringen):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Senden Sie den öffentlichen Schlüssel an den Server:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (oder fügen Sie den Inhalt von <tt>~/.ssh/id_ed25519.pub</tt> in die Verwaltung des Hosting-Anbieters / in <tt>~/.ssh/authorized_keys</tt> auf dem Server ein)\n"
+"3. Im Terminal testen: <tt>ssh{0} {1}</tt>\n"
+"4. Hat der Schlüssel einen anderen Namen/Ort, geben Sie in <tt>~/.ssh/config</tt> an, welcher verwendet werden soll:\n"
+"<tt> Host meinserver\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/mein_schluessel</tt>\n"
+" und verbinden Sie sich mit <tt>sftp://meinserver</tt>\n"
+"Hat der Schlüssel ein Passwort, fragt das System dann danach (oder führen Sie vorher <tt>ssh-add</tt> aus)."
+
+#: src/duplicates.rs
+msgid "Não foi possível procurar"
+msgstr "Suche nicht möglich"
+
+#: src/duplicates.rs
+msgid "Só é possível procurar duplicados em pastas deste computador."
+msgstr "Duplikate können nur in Ordnern auf diesem Rechner gesucht werden."
+
+#: src/duplicates.rs
+msgid "Incluir arquivos ocultos"
+msgstr "Verborgene Dateien einbeziehen"
+
+#: src/duplicates.rs
+msgid "Procurar de novo"
+msgstr "Erneut suchen"
+
+#: src/duplicates.rs
+msgid "Ignorar menores que"
+msgstr "Ignorieren, wenn kleiner als"
+
+#: src/duplicates.rs
+msgid "Escolha uma regra…"
+msgstr "Regel auswählen …"
+
+#: src/duplicates.rs
+msgid "Manter o mais antigo de cada grupo"
+msgstr "Die älteste jeder Gruppe behalten"
+
+#: src/duplicates.rs
+msgid "Manter o mais novo de cada grupo"
+msgstr "Die neueste jeder Gruppe behalten"
+
+#: src/duplicates.rs
+msgid "Manter os que estão numa pasta…"
+msgstr "Die in einem Ordner liegenden behalten …"
+
+#: src/duplicates.rs
+msgid "Aplicar"
+msgstr "Anwenden"
+
+#: src/duplicates.rs
+msgid "Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)"
+msgstr "Markiert die anderen Kopien jeder Gruppe für den Papierkorb (es wird noch nichts gelöscht)"
+
+#: src/duplicates.rs
+msgid "Desmarcar tudo"
+msgstr "Alle Markierungen aufheben"
+
+#: src/duplicates.rs
+msgid "<b>Procurar em:</b>"
+msgstr "<b>Suchen in:</b>"
+
+#: src/duplicates.rs src/search_filters.rs
+msgid "Modificado"
+msgstr "Geändert"
+
+#: src/duplicates.rs
+msgid "Listando arquivos…"
+msgstr "Dateien werden aufgelistet …"
+
+#: src/duplicates.rs
+msgid "Adicionar outra pasta…"
+msgstr "Weiteren Ordner hinzufügen …"
+
+#: src/duplicates.rs
+msgid "Procurar na pasta pessoal inteira"
+msgstr "Im gesamten persönlichen Ordner suchen"
+
+#: src/duplicates.rs
+msgid "Pode demorar alguns minutos se a pasta pessoal for grande"
+msgstr "Dies kann einige Minuten dauern, wenn der persönliche Ordner groß ist"
+
+#: src/duplicates.rs
+msgid "Mandar marcados para a Lixeira…"
+msgstr "Markierte in den Papierkorb verschieben …"
+
+#: src/duplicates.rs
+msgid "Tirar esta pasta da procura"
+msgstr "Diesen Ordner aus der Suche entfernen"
+
+#: src/duplicates.rs
+msgid "+ Adicionar pasta…"
+msgstr "+ Ordner hinzufügen …"
+
+#: src/duplicates.rs
+msgid "Procurar também em outra pasta (ex.: onde está a cópia)"
+msgstr "Auch in einem anderen Ordner suchen (z. B. wo die Kopie liegt)"
+
+#: src/duplicates.rs
+msgid "Procurar duplicados também em…"
+msgstr "Duplikate auch suchen in …"
+
+#: src/duplicates.rs
+msgid "Pelo menos uma cópia de cada grupo fica. Desmarque outra antes."
+msgstr "Mindestens eine Kopie jeder Gruppe bleibt erhalten. Heben Sie vorher eine andere Markierung auf."
+
+#: src/duplicates.rs
+msgid "Manter as cópias que estão em qual pasta?"
+msgstr "Die Kopien in welchem Ordner behalten?"
+
+#: src/duplicates.rs
+msgid "Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado."
+msgstr "Keine Gruppe hat Kopien innerhalb und außerhalb dieses Ordners; es wurde nichts markiert."
+
+#: src/duplicates.rs
+msgid "Mandar para a Lixeira"
+msgstr "In den Papierkorb verschieben"
+
+#: src/duplicates.rs
+msgid "Não sobrou nenhum arquivo repetido."
+msgstr "Es sind keine doppelten Dateien mehr vorhanden."
+
+#: src/duplicates.rs
+msgid "Busca cancelada."
+msgstr "Suche abgebrochen."
+
+#: src/duplicates.rs
+msgid "Listando arquivos… {}"
+msgstr "Dateien werden aufgelistet … {}"
+
+#: src/duplicates.rs
+msgid "Comparando o começo e o fim… {} de {}"
+msgstr "Anfang und Ende werden verglichen … {} von {}"
+
+#: src/duplicates.rs
+msgid "Comparando o conteúdo… {}"
+msgstr "Inhalte werden verglichen … {}"
+
+#: src/duplicates.rs
+msgid ""
+"{}\n"
+"Clique para mostrar na janela do Colunas"
+msgstr ""
+"{}\n"
+"Klicken, um sie im Colunas-Fenster anzuzeigen"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}”"
+msgstr "Duplikate in „{}“"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}” e “{}”"
+msgstr "Duplikate in „{}“ und „{}“"
+
+#: src/duplicates.rs
+msgid "Duplicados em {} pastas"
+msgstr "Duplikate in {} Ordnern"
+
+#: src/duplicates.rs
+msgid "Adicionar"
+msgstr "Hinzufügen"
+
+#: src/duplicates.rs
+msgid "Escolher"
+msgstr "Auswählen"
+
+#: src/duplicates.rs
+msgid "dentro de “{}” e das subpastas"
+msgstr "in „{}“ und seinen Unterordnern"
+
+#: src/duplicates.rs
+msgid "dentro destas pastas e das subpastas"
+msgstr "in diesen Ordnern und ihren Unterordnern"
+
+#: src/duplicates.rs
+msgid ""
+"<b>Nenhum arquivo repetido {}.</b>\n"
+"\n"
+"A procura só compara os arquivos que estão nas pastas de “Procurar em”. Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), adicione esse lugar também."
+msgstr ""
+"<b>Keine doppelten Dateien {}.</b>\n"
+"\n"
+"Die Suche vergleicht nur die Dateien in den Ordnern unter „Suchen in“. Liegt die Kopie woanders (z. B. haben Sie diesen Ordner nach Backup kopiert), fügen Sie auch diesen Ort hinzu."
+
+#: src/duplicates.rs
+msgid "<b>{}</b>   <span alpha=\"65%\">{} cópias · {} cada · libera {}</span>"
+msgstr "<b>{}</b>   <span alpha=\"65%\">{} Kopien · je {} · gibt {} frei</span>"
+
+#: src/duplicates.rs
+msgid "{} · {} · <b>{}</b> podem ser liberados"
+msgstr "{} · {} · <b>{}</b> können freigegeben werden"
+
+#: src/duplicates.rs
+msgid "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar."
+msgstr "Nichts markiert. Markieren Sie die Kopien von Hand oder wählen Sie eine Regel und klicken Sie auf „Anwenden“."
+
+#: src/duplicates.rs
+msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou com Desfazer{} na janela do Colunas."
+msgstr "Mindestens eine Kopie jeder Gruppe bleibt erhalten. Sie können die Dateien aus dem Papierkorb oder mit „Rückgängig“{} im Colunas-Fenster wiederherstellen."
+
+#: src/duplicates.rs
+msgid "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgid_plural "{} links físicos ignorados (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgstr[0] "{} harte Verknüpfung ignoriert (dieselbe Datei unter zwei Namen belegt keinen zusätzlichen Platz)."
+msgstr[1] "{} harte Verknüpfungen ignoriert (dieselbe Datei unter zwei Namen belegt keinen zusätzlichen Platz)."
+
+#: src/duplicates.rs
+msgid "<b>{} grupo</b>"
+msgid_plural "<b>{} grupos</b>"
+msgstr[0] "<b>{} Gruppe</b>"
+msgstr[1] "<b>{} Gruppen</b>"
+
+#: src/duplicates.rs
+msgid "{} cópia a mais"
+msgid_plural "{} cópias a mais"
+msgstr[0] "{} überzählige Kopie"
+msgstr[1] "{} überzählige Kopien"
+
+#: src/duplicates.rs
+msgid "Marcados: {} arquivo · {}"
+msgid_plural "Marcados: {} arquivos · {}"
+msgstr[0] "Markiert: {} Datei · {}"
+msgstr[1] "Markiert: {} Dateien · {}"
+
+#: src/duplicates.rs
+msgid "Mandar {} arquivo ({}) para a Lixeira?"
+msgid_plural "Mandar {} arquivos ({}) para a Lixeira?"
+msgstr[0] "{} Datei ({}) in den Papierkorb verschieben?"
+msgstr[1] "{} Dateien ({}) in den Papierkorb verschieben?"
+
+#: src/file_diff.rs
+msgid "Só é possível comparar arquivos deste computador."
+msgstr "Es können nur Dateien auf diesem Rechner verglichen werden."
+
+#: src/file_diff.rs
+msgid "Abrir no Meld"
+msgstr "In Meld öffnen"
+
+#: src/file_diff.rs src/history.rs src/properties.rs
+msgid "Fechar"
+msgstr "Schließen"
+
+#: src/file_diff.rs
+msgid "Não foi possível abrir o Meld"
+msgstr "Meld konnte nicht geöffnet werden"
+
+#: src/file_diff.rs
+msgid "Diferença anterior (Alt+↑)"
+msgstr "Vorheriger Unterschied (Alt+↑)"
+
+#: src/file_diff.rs
+msgid "Próxima diferença (Alt+↓)"
+msgstr "Nächster Unterschied (Alt+↓)"
+
+#: src/file_diff.rs
+msgid "Ignorar espaços em branco"
+msgstr "Leerraum ignorieren"
+
+#: src/file_diff.rs
+msgid "Linhas que só mudam em espaços, tabulações ou recuo contam como iguais"
+msgstr "Zeilen, die sich nur in Leerzeichen, Tabulatoren oder Einrückung unterscheiden, gelten als gleich"
+
+#: src/file_diff.rs
+msgid "Para editar os arquivos e juntar as mudanças"
+msgstr "Um die Dateien zu bearbeiten und die Änderungen zusammenzuführen"
+
+#: src/file_diff.rs
+msgid "“{}” é uma pasta. Para pastas, use “Comparar pastas”."
+msgstr "„{}“ ist ein Ordner. Verwenden Sie für Ordner „Ordner vergleichen“."
+
+#: src/file_diff.rs
+msgid "Os arquivos são idênticos"
+msgstr "Die Dateien sind identisch"
+
+#: src/file_diff.rs
+msgid "Os arquivos são diferentes"
+msgstr "Die Dateien sind verschieden"
+
+#: src/file_diff.rs
+msgid "Eles são grandes demais para comparar aqui (mais de {})."
+msgstr "Sie sind zu groß, um sie hier zu vergleichen (über {})."
+
+#: src/file_diff.rs
+msgid "Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "Mindestens eine davon ist kein Text (Bild, Programm, PDF …), daher können die Zeilen nicht angezeigt werden."
+
+#: src/file_diff.rs
+msgid "Comparar “{}”"
+msgstr "„{}“ vergleichen"
+
+#: src/file_diff.rs
+msgid "Comparar “{}” × “{}”"
+msgstr "„{}“ × „{}“ vergleichen"
+
+#: src/file_diff.rs
+msgid "– de {}"
+msgstr "– von {}"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b> (ignorando espaços em branco)"
+msgstr "<b>Die Dateien sind gleich</b> (Leerraum ignoriert)"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b>"
+msgstr "<b>Die Dateien sind gleich</b>"
+
+#: src/file_diff.rs
+msgid "{} linha alterada"
+msgid_plural "{} linhas alteradas"
+msgstr[0] "{} Zeile geändert"
+msgstr[1] "{} Zeilen geändert"
+
+#: src/file_diff.rs
+msgid "{} removida"
+msgid_plural "{} removidas"
+msgstr[0] "{} entfernt"
+msgstr[1] "{} entfernt"
+
+#: src/file_diff.rs
+msgid "{} adicionada"
+msgid_plural "{} adicionadas"
+msgstr[0] "{} hinzugefügt"
+msgstr[1] "{} hinzugefügt"
+
+#: src/file_diff.rs
+msgid "{} diferença"
+msgid_plural "{} diferenças"
+msgstr[0] "{} Unterschied"
+msgstr[1] "{} Unterschiede"
+
+#: src/file_ops.rs
+msgid "Alguns itens não foram transferidos"
+msgstr "Einige Objekte wurden nicht übertragen"
+
+#: src/file_ops.rs
+msgid "Apagar permanentemente todos os itens da Lixeira?"
+msgstr "Alle Objekte im Papierkorb dauerhaft löschen?"
+
+#: src/file_ops.rs
+msgid "Esta ação não pode ser desfeita."
+msgstr "Diese Aktion kann nicht rückgängig gemacht werden."
+
+#: src/file_ops.rs
+msgid "Esvaziar Lixeira"
+msgstr "Papierkorb leeren"
+
+#: src/file_ops.rs
+msgid "Excluir"
+msgstr "Löschen"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar a pasta"
+msgstr "Der Ordner konnte nicht erstellt werden"
+
+#: src/file_ops.rs
+msgid "Houve problemas na operação"
+msgstr "Bei dem Vorgang sind Probleme aufgetreten"
+
+#: src/file_ops.rs
+msgid "A operação não foi concluída"
+msgstr "Der Vorgang wurde nicht abgeschlossen"
+
+#: src/file_ops.rs
+msgid "Nome inválido"
+msgstr "Ungültiger Name"
+
+#: src/file_ops.rs
+msgid "O nome não pode conter “/”."
+msgstr "Der Name darf kein „/“ enthalten."
+
+#: src/file_ops.rs
+msgid "Não foi possível comprimir"
+msgstr "Komprimieren nicht möglich"
+
+#: src/file_ops.rs
+msgid "Só é possível comprimir arquivos de pastas locais."
+msgstr "Es können nur Dateien aus lokalen Ordnern komprimiert werden."
+
+#: src/file_ops.rs
+msgid "Não foi possível extrair"
+msgstr "Entpacken nicht möglich"
+
+#: src/file_ops.rs
+msgid "Só é possível extrair arquivos de pastas locais."
+msgstr "Es können nur Dateien aus lokalen Ordnern entpackt werden."
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir o terminal"
+msgstr "Das Terminal konnte nicht geöffnet werden"
+
+#: src/file_ops.rs
+msgid "Esta pasta não é local."
+msgstr "Dieser Ordner ist nicht lokal."
+
+#: src/file_ops.rs
+msgid "Nenhum terminal foi encontrado."
+msgstr "Es wurde kein Terminal gefunden."
+
+#: src/file_ops.rs
+msgid "Não foi possível ocultar"
+msgstr "Verbergen nicht möglich"
+
+#: src/file_ops.rs
+msgid "Não é possível pôr “{}” dentro dela mesma."
+msgstr "„{}“ kann nicht in sich selbst abgelegt werden."
+
+#: src/file_ops.rs
+msgid "Copiando {} para “{}”"
+msgstr "{} nach „{}“ kopieren"
+
+#: src/file_ops.rs
+msgid "Movendo {} para “{}”"
+msgstr "{} nach „{}“ verschieben"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {} em “{}”"
+msgstr "Verknüpfungen in „{1}“ erstellen: {0}"
+
+#: src/file_ops.rs
+msgid "{} cópia{}"
+msgstr "{} Kopie{}"
+
+#: src/file_ops.rs
+msgid "{} cópia {}{}"
+msgstr "{} Kopie {}{}"
+
+#: src/file_ops.rs
+msgid "Duplicando {}"
+msgstr "{} duplizieren"
+
+#: src/file_ops.rs
+msgid "Movendo {} para a Lixeira"
+msgstr "{} in den Papierkorb verschieben"
+
+#: src/file_ops.rs
+msgid "Copiando {}"
+msgstr "{} kopieren"
+
+#: src/file_ops.rs
+msgid "Movendo {}"
+msgstr "{} verschieben"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {}"
+msgstr "Verknüpfungen erstellen: {}"
+
+#: src/file_ops.rs
+msgid "Movendo para a Lixeira {}"
+msgstr "In den Papierkorb verschieben: {}"
+
+#: src/file_ops.rs
+msgid "Colocando de volta {}"
+msgstr "{} wiederherstellen"
+
+#: src/file_ops.rs
+msgid "Esvaziando a Lixeira {}"
+msgstr "Papierkorb leeren: {}"
+
+#: src/file_ops.rs
+msgid "Excluindo permanentemente {}"
+msgstr "Dauerhaft löschen: {}"
+
+#: src/file_ops.rs
+msgid "Excluir “{}” permanentemente?"
+msgstr "„{}“ dauerhaft löschen?"
+
+#: src/file_ops.rs
+msgid "Excluir {} itens permanentemente?"
+msgstr "{} Objekte dauerhaft löschen?"
+
+#: src/file_ops.rs
+msgid ""
+"Os itens não vão para a Lixeira: serão apagados de vez.\n"
+"Esta ação não pode ser desfeita."
+msgstr ""
+"Die Objekte kommen nicht in den Papierkorb, sondern werden endgültig gelöscht.\n"
+"Diese Aktion kann nicht rückgängig gemacht werden."
+
+#: src/file_ops.rs
+msgid "Excluindo {} permanentemente"
+msgstr "{} dauerhaft löschen"
+
+#: src/file_ops.rs
+msgid "Nova pasta com itens {}"
+msgstr "Neuer Ordner mit Objekten {}"
+
+#: src/file_ops.rs
+msgid "\n… e mais {} erro(s)."
+msgstr "\n… und {} weitere(r) Fehler."
+
+#: src/file_ops.rs
+msgid "“{}”: este local não tem Lixeira. O item NÃO foi apagado."
+msgstr "„{}“: Dieser Ort hat keinen Papierkorb. Das Objekt wurde NICHT gelöscht."
+
+#: src/file_ops.rs
+msgid "Cancelado"
+msgstr "Abgebrochen"
+
+#: src/file_ops.rs
+msgid "o item existente não pôde ir para a Lixeira ({}), então não foi substituído"
+msgstr "das vorhandene Objekt konnte nicht in den Papierkorb verschoben werden ({}) und wurde daher nicht ersetzt"
+
+#: src/file_ops.rs
+msgid "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem"
+msgstr "„{}“: Der Ordner hat während des Vorgangs neue Objekte erhalten; sie verbleiben an der Quelle"
+
+#: src/file_ops.rs
+msgid "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada"
+msgstr "„{}“ wurde während des Kopierens geändert; das Original blieb an der Quelle und die Kopie am Ziel ist möglicherweise veraltet"
+
+#: src/file_ops.rs
+msgid "Destino inválido"
+msgstr "Ungültiges Ziel"
+
+#: src/file_ops.rs
+msgid "Já existe um item com esse nome"
+msgstr "Ein Objekt mit diesem Namen existiert bereits"
+
+#: src/file_ops.rs
+msgid "Não há espaço suficiente no destino"
+msgstr "Am Ziel ist nicht genügend Platz"
+
+#: src/file_ops.rs
+msgid "Permissão negada"
+msgstr "Zugriff verweigert"
+
+#: src/file_ops.rs
+msgid "O destino é somente leitura"
+msgstr "Das Ziel ist schreibgeschützt"
+
+#: src/file_ops.rs
+msgid "Arquivo não encontrado"
+msgstr "Datei nicht gefunden"
+
+#: src/file_ops.rs
+msgid "Já existe uma pasta com esse nome"
+msgstr "Ein Ordner mit diesem Namen existiert bereits"
+
+#: src/file_ops.rs
+msgid "O destino não é uma pasta"
+msgstr "Das Ziel ist kein Ordner"
+
+#: src/file_ops.rs
+msgid "O nome é longo demais para o destino"
+msgstr "Der Name ist zu lang für das Ziel"
+
+#: src/file_ops.rs
+msgid "Erro de leitura ou gravação no disco"
+msgstr "Lese- oder Schreibfehler auf dem Datenträger"
+
+#: src/file_ops.rs
+msgid "Já existe um item chamado “{}” nesta pasta."
+msgstr "Ein Objekt namens „{}“ existiert bereits in diesem Ordner."
+
+#: src/file_ops.rs
+msgid "Não foi possível renomear “{}”"
+msgstr "„{}“ konnte nicht umbenannt werden"
+
+#: src/file_ops.rs
+msgid "pasta sem título"
+msgstr "unbenannter Ordner"
+
+#: src/file_ops.rs
+msgid "pasta sem título {}"
+msgstr "unbenannter Ordner {}"
+
+#: src/file_ops.rs
+msgid "Arquivo.zip"
+msgstr "Archiv.zip"
+
+#: src/file_ops.rs
+msgid "Arquivo {}.zip"
+msgstr "Archiv {}.zip"
+
+#: src/file_ops.rs
+msgid "Comprimindo {}"
+msgstr "{} komprimieren"
+
+#: src/file_ops.rs
+msgid "Comprimir"
+msgstr "Komprimieren"
+
+#: src/file_ops.rs
+msgid "Extraindo “{}”"
+msgstr "„{}“ entpacken"
+
+#: src/file_ops.rs
+msgid "Extraindo {}"
+msgstr "{} entpacken"
+
+#: src/file_ops.rs
+msgid "Extrair"
+msgstr "Entpacken"
+
+#: src/file_ops.rs
+msgid "Formato não suportado"
+msgstr "Format nicht unterstützt"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n"
+"{}"
+msgstr ""
+"Colunas entpackt zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 und .xz.\n"
+"Für andere Formate (7z, rar...) installieren Sie die Archivverwaltung:\n"
+"{}"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação (file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+msgstr ""
+"Colunas entpackt zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 und .xz.\n"
+"Für andere Formate (7z, rar...) installieren Sie die Archivverwaltung (file-roller) und 7-Zip mit der Paketverwaltung des Systems."
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir com {}"
+msgstr "Öffnen mit {} nicht möglich"
+
+#: src/folder_view.rs
+msgid "Buscando…"
+msgstr "Suche läuft …"
+
+#: src/folder_view.rs
+msgid "Nome"
+msgstr "Name"
+
+#: src/folder_view.rs src/photo_info.rs src/properties.rs
+msgid "Local"
+msgstr "Ort"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Modificado em"
+msgstr "Geändert"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tamanho"
+msgstr "Größe"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tipo"
+msgstr "Typ"
+
+#: src/folder_view.rs src/preview.rs
+msgid "Origem"
+msgstr "Herkunft"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Calculando…"
+msgstr "Wird berechnet …"
+
+#: src/folder_view.rs
+msgid "Carregando…"
+msgstr "Wird geladen …"
+
+#: src/item_view.rs src/tab.rs
+msgid "Colocar de volta"
+msgstr "Wiederherstellen"
+
+#: src/item_view.rs src/palette.rs
+msgid "Excluir permanentemente…"
+msgstr "Dauerhaft löschen …"
+
+#: src/item_view.rs src/palette.rs
+msgid "Propriedades"
+msgstr "Eigenschaften"
+
+#: src/item_view.rs src/palette.rs
+msgid "Colar"
+msgstr "Einfügen"
+
+#: src/item_view.rs src/palette.rs
+msgid "Abrir no terminal"
+msgstr "Im Terminal öffnen"
+
+#: src/item_view.rs
+msgid "Comparar esta pasta com…"
+msgstr "Diesen Ordner vergleichen mit …"
+
+#: src/item_view.rs
+msgid "Achar duplicados nesta pasta…"
+msgstr "Duplikate in diesem Ordner finden …"
+
+#: src/item_view.rs src/shelf.rs
+msgid "Abrir"
+msgstr "Öffnen"
+
+#: src/item_view.rs
+msgid "Abrir em nova aba"
+msgstr "In neuem Reiter öffnen"
+
+#: src/item_view.rs
+msgid "Outro aplicativo…"
+msgstr "Andere Anwendung …"
+
+#: src/item_view.rs
+msgid "Abrir com"
+msgstr "Öffnen mit"
+
+#: src/item_view.rs
+msgid "Renomear {} itens…"
+msgstr "{} Objekte umbenennen …"
+
+#: src/item_view.rs src/palette.rs
+msgid "Renomear…"
+msgstr "Umbenennen …"
+
+#: src/item_view.rs src/palette.rs
+msgid "Duplicar"
+msgstr "Duplizieren"
+
+#: src/item_view.rs src/palette.rs
+msgid "Extrair aqui"
+msgstr "Hier entpacken"
+
+#: src/item_view.rs src/palette.rs
+msgid "Comprimir em .zip"
+msgstr "Als .zip komprimieren"
+
+#: src/item_view.rs
+msgid "Comparar com…"
+msgstr "Vergleichen mit …"
+
+#: src/item_view.rs
+msgid "Achar duplicados…"
+msgstr "Duplikate finden …"
+
+#: src/item_view.rs
+msgid "Comparar arquivos"
+msgstr "Dateien vergleichen"
+
+#: src/item_view.rs src/palette.rs
+msgid "Recortar"
+msgstr "Ausschneiden"
+
+#: src/item_view.rs src/palette.rs
+msgid "Adicionar à Prateleira"
+msgstr "Zur Ablage hinzufügen"
+
+#: src/item_view.rs src/palette.rs
+msgid "Mover para a lixeira"
+msgstr "In den Papierkorb verschieben"
+
+#: src/item_view.rs src/sidebar.rs
+msgid "Ocultar"
+msgstr "Verbergen"
+
+#: src/item_view.rs
+msgid "Deixar de ocultar"
+msgstr "Nicht mehr verbergen"
+
+#: src/item_view.rs
+msgid "Nova pasta com seleção ({} item)"
+msgid_plural "Nova pasta com seleção ({} itens)"
+msgstr[0] "Neuer Ordner mit Auswahl ({} Objekt)"
+msgstr[1] "Neuer Ordner mit Auswahl ({} Objekte)"
+
+#: src/tab.rs
+msgid "A busca só funciona em pastas deste computador."
+msgstr "Die Suche funktioniert nur in Ordnern auf diesem Rechner."
+
+#: src/tab.rs
+msgid "Nenhum resultado"
+msgstr "Keine Ergebnisse"
+
+#: src/tab.rs
+msgid "Digite um caminho, ex.: ~/Documentos"
+msgstr "Pfad eingeben, z. B. ~/Dokumente"
+
+#: src/tab.rs
+msgid "“{}” ({})"
+msgstr "„{}“ ({})"
+
+#: src/tab.rs
+msgid "Buscando {} em “{}”…"
+msgstr "{} wird in „{}“ gesucht …"
+
+#: src/tab.rs
+msgid "{} para {} em “{}” e subpastas"
+msgstr "{} für {} in „{}“ und Unterordnern"
+
+#: src/tab.rs
+msgid "Buscando… {}"
+msgstr "Suche läuft … {}"
+
+#: src/tab.rs
+msgid "Nenhum item"
+msgstr "Keine Objekte"
+
+#: src/tab.rs
+msgid "{}, {} livres"
+msgstr "{}, {} frei"
+
+#: src/tab.rs
+msgid "{} resultado"
+msgid_plural "{} resultados"
+msgstr[0] "{} Ergebnis"
+msgstr[1] "{} Ergebnisse"
+
+#: src/palette.rs
+msgid "Pasta ou comando…"
+msgstr "Ordner oder Befehl …"
+
+#: src/palette.rs
+msgid "Pastas"
+msgstr "Ordner"
+
+#: src/palette.rs
+msgid "Comandos"
+msgstr "Befehle"
+
+#: src/palette.rs
+msgid "Ir para {}"
+msgstr "Gehe zu {}"
+
+#: src/palette.rs
+msgid "Caminho digitado"
+msgstr "Eingegebener Pfad"
+
+#: src/palette.rs
+msgid "Ligado"
+msgstr "Ein"
+
+#: src/palette.rs
+msgid "Desligado"
+msgstr "Aus"
+
+#: src/palette.rs
+msgid "Fechar aba"
+msgstr "Reiter schließen"
+
+#: src/palette.rs
+msgid "Ver como ícones"
+msgstr "Als Symbole anzeigen"
+
+#: src/palette.rs
+msgid "Ver como lista"
+msgstr "Als Liste anzeigen"
+
+#: src/palette.rs
+msgid "Ver como colunas"
+msgstr "Als Spalten anzeigen"
+
+#: src/palette.rs
+msgid "Ver como galeria"
+msgstr "Als Galerie anzeigen"
+
+#: src/palette.rs
+msgid "Buscar nesta pasta"
+msgstr "In diesem Ordner suchen"
+
+#: src/palette.rs
+msgid "Comparar pastas…"
+msgstr "Ordner vergleichen …"
+
+#: src/palette.rs
+msgid "Comparar arquivos…"
+msgstr "Dateien vergleichen …"
+
+#: src/palette.rs
+msgid "Achar arquivos duplicados…"
+msgstr "Doppelte Dateien finden …"
+
+#: src/palette.rs src/sidebar.rs
+msgid "Recentes"
+msgstr "Zuletzt verwendet"
+
+#: src/palette.rs
+msgid "criar diretorio"
+msgstr "verzeichnis erstellen anlegen"
+
+#: src/palette.rs
+msgid "agrupar juntar"
+msgstr "gruppieren zusammenfassen"
+
+#: src/palette.rs
+msgid "bandeja guardar juntar shelf"
+msgstr "ablage sammeln aufbewahren shelf"
+
+#: src/palette.rs
+msgid "mostrar ocultar painel bandeja shelf"
+msgstr "anzeigen ausblenden bereich ablage shelf"
+
+#: src/palette.rs
+msgid "reproducao automatica mp3 audio som player"
+msgstr "automatische wiedergabe mp3 audio ton player"
+
+#: src/palette.rs
+msgid "mostrar ocultar escondidos ponto"
+msgstr "anzeigen ausblenden versteckt verborgen punkt"
+
+#: src/palette.rs
+msgid "mostrar ocultar previa detalhes"
+msgstr "anzeigen ausblenden vorschau details"
+
+#: src/palette.rs
+msgid "mostrar ocultar"
+msgstr "anzeigen ausblenden"
+
+#: src/palette.rs
+msgid "icones menu contexto botao direito"
+msgstr "symbole menü kontext rechte maustaste"
+
+#: src/palette.rs
+msgid "espaco"
+msgstr "speicherplatz platz"
+
+#: src/palette.rs
+msgid "visualizacao exibir"
+msgstr "ansicht darstellung anzeigen modus"
+
+#: src/palette.rs
+msgid "visualizacao exibir fotos"
+msgstr "ansicht darstellung anzeigen modus fotos"
+
+#: src/palette.rs
+msgid "procurar pesquisar"
+msgstr "suchen finden"
+
+#: src/palette.rs
+msgid "caminho digitar"
+msgstr "pfad eingeben ort"
+
+#: src/palette.rs
+msgid "rede smb sftp ftp webdav ssh windows"
+msgstr "netzwerk smb sftp ftp webdav ssh windows"
+
+#: src/palette.rs
+msgid "console shell"
+msgstr "konsole shell"
+
+#: src/palette.rs
+msgid "nome lote varios"
+msgstr "name stapel mehrere"
+
+#: src/palette.rs
+msgid "copia"
+msgstr "kopie kopieren klonen"
+
+#: src/palette.rs
+msgid "diferenca diferencas sincronizar backup pendrive copia igual"
+msgstr "unterschied unterschiede synchronisieren sicherung backup usb-stick kopie gleich"
+
+#: src/palette.rs
+msgid "diff diferenca diferencas linhas texto codigo meld"
+msgstr "diff unterschied unterschiede zeilen text code meld"
+
+#: src/palette.rs
+msgid "duplicados repetidos copias iguais liberar espaco limpar"
+msgstr "duplikate doppelt kopien gleich platz freigeben aufräumen"
+
+#: src/palette.rs
+msgid "zip compactar"
+msgstr "zip packen komprimieren"
+
+#: src/palette.rs
+msgid "descompactar descomprimir unzip zip tar gz rar 7z"
+msgstr "auspacken dekomprimieren unzip zip tar gz rar 7z"
+
+#: src/palette.rs
+msgid "mover"
+msgstr "verschieben"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover"
+msgstr "löschen entfernen"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover definitivo shift"
+msgstr "löschen entfernen endgültig umschalt shift"
+
+#: src/palette.rs
+msgid "apagar limpar"
+msgstr "löschen leeren"
+
+#: src/palette.rs
+msgid "fila progresso copias pausar velocidade transferencias"
+msgstr "warteschlange fortschritt kopien anhalten geschwindigkeit übertragungen"
+
+#: src/palette.rs
+msgid "log registro historico operacoes copias feito"
+msgstr "log protokoll verlauf vorgänge kopien erledigt"
+
+#: src/palette.rs
+msgid "informacoes detalhes permissoes"
+msgstr "informationen details zugriffsrechte berechtigungen"
+
+#: src/palette.rs
+msgid "voltar"
+msgstr "zurück"
+
+#: src/palette.rs
+msgid "inicio home casa"
+msgstr "start home zuhause"
+
+#: src/palette.rs
+msgid "abrir"
+msgstr "öffnen"
+
+#: src/palette.rs
+msgid "abrir ultimos usados"
+msgstr "öffnen zuletzt benutzt"
+
+#: src/oplog.rs
+msgid "Lixeira esvaziada"
+msgstr "Papierkorb geleert"
+
+#: src/oplog.rs
+msgid "“{}” copiado para “{}”"
+msgstr "„{}“ nach „{}“ kopiert"
+
+#: src/oplog.rs
+msgid "{} itens copiados para “{}”"
+msgstr "{} Objekte nach „{}“ kopiert"
+
+#: src/oplog.rs
+msgid "“{}” movido para “{}”"
+msgstr "„{}“ nach „{}“ verschoben"
+
+#: src/oplog.rs
+msgid "{} itens movidos para “{}”"
+msgstr "{} Objekte nach „{}“ verschoben"
+
+#: src/oplog.rs
+msgid "“{}” ganhou um atalho em “{}”"
+msgstr "Verknüpfung zu „{}“ in „{}“ erstellt"
+
+#: src/oplog.rs
+msgid "{} itens ganharam atalhos em “{}”"
+msgstr "Verknüpfungen zu {} Objekten in „{}“ erstellt"
+
+#: src/oplog.rs
+msgid "“{}” movido para a Lixeira"
+msgstr "„{}“ in den Papierkorb verschoben"
+
+#: src/oplog.rs
+msgid "{} itens movidos para a Lixeira"
+msgstr "{} Objekte in den Papierkorb verschoben"
+
+#: src/oplog.rs
+msgid "“{}” colocado de volta"
+msgstr "„{}“ wiederhergestellt"
+
+#: src/oplog.rs
+msgid "{} itens colocados de volta"
+msgstr "{} Objekte wiederhergestellt"
+
+#: src/oplog.rs
+msgid "“{}” excluído permanentemente"
+msgstr "„{}“ dauerhaft gelöscht"
+
+#: src/oplog.rs
+msgid "{} itens excluídos permanentemente"
+msgstr "{} Objekte dauerhaft gelöscht"
+
+#: src/oplog.rs
+msgid "Comprimido em “{}”"
+msgstr "In „{}“ komprimiert"
+
+#: src/oplog.rs
+msgid "“{}” extraído em “{}”"
+msgstr "„{}“ in „{}“ entpackt"
+
+#: src/oplog.rs
+msgid "{} arquivos extraídos em “{}”"
+msgstr "{} Archive in „{}“ entpackt"
+
+#: src/oplog.rs
+msgid "Renomeado para “{}”"
+msgstr "In „{}“ umbenannt"
+
+#: src/oplog.rs
+msgid "{} itens renomeados em “{}”"
+msgstr "{} Objekte in „{}“ umbenannt"
+
+#: src/oplog.rs
+msgid "Pasta “{}” criada em “{}”"
+msgstr "Ordner „{}“ in „{}“ erstellt"
+
+#: src/history.rs
+msgid "Limpar histórico"
+msgstr "Verlauf leeren"
+
+#: src/history.rs
+msgid "Apaga só o histórico; nenhum arquivo é mexido"
+msgstr "Löscht nur den Verlauf; es werden keine Dateien verändert"
+
+#: src/history.rs
+msgid "Ver os erros"
+msgstr "Fehler anzeigen"
+
+#: src/history.rs src/shelf.rs
+msgid "Mostrar na pasta"
+msgstr "Im Ordner anzeigen"
+
+#: src/history.rs
+msgid "Os itens não estão mais lá"
+msgstr "Die Objekte sind nicht mehr dort"
+
+#: src/history.rs
+msgid "Eles foram movidos, renomeados ou apagados depois desta operação."
+msgstr "Sie wurden nach diesem Vorgang verschoben, umbenannt oder gelöscht."
+
+#: src/history.rs
+msgid "<b>Cancelada</b>"
+msgstr "<b>Abgebrochen</b>"
+
+#: src/history.rs
+msgid "\n… e mais {}."
+msgstr "\n… und {} weitere."
+
+#: src/history.rs
+msgid ""
+"Nenhuma operação registrada ainda.\n"
+"\n"
+"Cópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui."
+msgstr ""
+"Noch keine Vorgänge aufgezeichnet.\n"
+"\n"
+"Kopieren, Verschieben, Umbenennen, Löschen in den Papierkorb und andere Vorgänge werden hier angezeigt."
+
+#: src/history.rs
+msgid "<b>{} erro</b>"
+msgid_plural "<b>{} erros</b>"
+msgstr[0] "<b>{} Fehler</b>"
+msgstr[1] "<b>{} Fehler</b>"
+
+#: src/photo_info.rs
+msgid "Dimensões"
+msgstr "Abmessungen"
+
+#: src/photo_info.rs
+msgid "Tirada em"
+msgstr "Aufgenommen am"
+
+#: src/photo_info.rs
+msgid "Câmera"
+msgstr "Kamera"
+
+#: src/photo_info.rs
+msgid "Lente"
+msgstr "Objektiv"
+
+#: src/photo_info.rs
+msgid " (equivale a {} mm)"
+msgstr " (entspricht {} mm)"
+
+#: src/photo_info.rs
+msgid "Distância focal"
+msgstr "Brennweite"
+
+#: src/photo_info.rs
+msgid "Abertura"
+msgstr "Blende"
+
+#: src/photo_info.rs
+msgid "Exposição"
+msgstr "Belichtung"
+
+#: src/photo_info.rs
+msgid "Disparado"
+msgstr "Ausgelöst"
+
+#: src/photo_info.rs
+msgid "Não disparado"
+msgstr "Nicht ausgelöst"
+
+#: src/preview.rs
+msgid "<b>Informações</b>"
+msgstr "<b>Informationen</b>"
+
+#: src/preview.rs src/properties.rs
+msgid "Criado em"
+msgstr "Erstellt"
+
+#: src/preview.rs src/properties.rs
+msgid "{} ({} bytes)"
+msgstr "{} ({} Bytes)"
+
+#: src/preview.rs
+msgid "Detalhes da foto"
+msgstr "Fotodetails"
+
+#: src/preview.rs
+msgid "Copiar informações"
+msgstr "Informationen kopieren"
+
+#: src/preview.rs src/properties.rs
+msgid "{} em {}"
+msgstr "{}, {}"
+
+#: src/preview.rs
+msgid "<b>{} itens</b>"
+msgstr "<b>{} Objekte</b>"
+
+#: src/preview.rs
+msgid "{} arquivo — {}"
+msgid_plural "{} arquivos — {}"
+msgstr[0] "{} Datei — {}"
+msgstr[1] "{} Dateien — {}"
+
+#: src/preview.rs
+msgid "{} pasta"
+msgid_plural "{} pastas"
+msgstr[0] "{} Ordner"
+msgstr[1] "{} Ordner"
+
+#: src/properties.rs
+msgid "Somas de verificação"
+msgstr "Prüfsummen"
+
+#: src/properties.rs
+msgid "Cole aqui o hash publicado para conferir"
+msgstr "Veröffentlichten Hash zum Prüfen hier einfügen"
+
+#: src/properties.rs
+msgid "Informações de “{}”"
+msgstr "Eigenschaften von „{}“"
+
+#: src/properties.rs
+msgid "Acessado em"
+msgstr "Letzter Zugriff"
+
+#: src/properties.rs
+msgid "Dono"
+msgstr "Besitzer"
+
+#: src/properties.rs
+msgid "Você pode"
+msgstr "Ihr Zugriff"
+
+#: src/properties.rs
+msgid "Abre com"
+msgstr "Öffnen mit"
+
+#: src/properties.rs
+msgid "Ler e alterar"
+msgstr "Lesen und schreiben"
+
+#: src/properties.rs
+msgid "Somente ler"
+msgstr "Nur lesen"
+
+#: src/properties.rs
+msgid "Somente alterar"
+msgstr "Nur schreiben"
+
+#: src/properties.rs
+msgid "Nada (sem acesso)"
+msgstr "Nichts (kein Zugriff)"
+
+#: src/properties.rs
+msgid "Copiar o {}"
+msgstr "{} kopieren"
+
+#: src/properties.rs
+msgid "Aguardando o cálculo…"
+msgstr "Warten auf die Berechnung …"
+
+#: src/properties.rs
+msgid "<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>"
+msgstr "<span foreground=\"#26a269\"><b>✓ Stimmt mit {} überein</b></span>"
+
+#: src/properties.rs
+msgid "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+msgstr "<span foreground=\"#e01b24\"><b>✗ Stimmt mit keiner Prüfsumme dieser Datei überein</b></span>"
+
+#: src/properties.rs
+msgid "Calculando… {}%"
+msgstr "Wird berechnet … {} %"
+
+#: src/properties.rs
+msgid "Não foi possível ler: {}"
+msgstr "Lesen nicht möglich: {}"
+
+#: src/search.rs
+msgid "Qualquer tipo"
+msgstr "Beliebiger Typ"
+
+#: src/search.rs
+msgid "Imagem"
+msgstr "Bild"
+
+#: src/search.rs
+msgid "Vídeo"
+msgstr "Video"
+
+#: src/search.rs
+msgid "Música e áudio"
+msgstr "Musik und Audio"
+
+#: src/search.rs
+msgid "Documento (PDF, Office…)"
+msgstr "Dokument (PDF, Office …)"
+
+#: src/search.rs
+msgid "Texto e código"
+msgstr "Text und Code"
+
+#: src/search.rs
+msgid "Compactado"
+msgstr "Archiv"
+
+#: src/search.rs
+msgid "maior que {} {}"
+msgstr "größer als {} {}"
+
+#: src/search.rs
+msgid "menor que {} {}"
+msgstr "kleiner als {} {}"
+
+#: src/search.rs
+msgid "Qualquer data"
+msgstr "Beliebiges Datum"
+
+#: src/search.rs
+msgid "Hoje"
+msgstr "Heute"
+
+#: src/search.rs
+msgid "Últimos 7 dias"
+msgstr "Letzte 7 Tage"
+
+#: src/search.rs
+msgid "Últimos 30 dias"
+msgstr "Letzte 30 Tage"
+
+#: src/search.rs
+msgid "Este ano"
+msgstr "Dieses Jahr"
+
+#: src/search.rs
+msgid "Há mais de 1 ano"
+msgstr "Vor mehr als 1 Jahr"
+
+#: src/search.rs
+msgid "modificado entre {} e {}"
+msgstr "geändert zwischen {} und {}"
+
+#: src/search.rs
+msgid "modificado: {}"
+msgstr "geändert: {}"
+
+#: src/search.rs
+msgid "Expressão regular inválida: {}"
+msgstr "Ungültiger regulärer Ausdruck: {}"
+
+#: src/search.rs
+msgid "Expressão regular grande demais"
+msgstr "Regulärer Ausdruck zu groß"
+
+#: src/search.rs
+msgid "Expressão regular inválida"
+msgstr "Ungültiger regulärer Ausdruck"
+
+#: src/search_filters.rs
+msgid "Limpar"
+msgstr "Zurücksetzen"
+
+#: src/search_filters.rs
+msgid "Volta todos os filtros ao padrão"
+msgstr "Setzt alle Filter auf die Vorgaben zurück"
+
+#: src/search_filters.rs
+msgid "Fechar a busca (Esc)"
+msgstr "Suche schließen (Esc)"
+
+#: src/search_filters.rs
+msgid "Tamanho do arquivo"
+msgstr "Dateigröße"
+
+#: src/search_filters.rs
+msgid "Qualquer tamanho"
+msgstr "Beliebige Größe"
+
+#: src/search_filters.rs
+msgid "Maior que"
+msgstr "Größer als"
+
+#: src/search_filters.rs
+msgid "Menor que"
+msgstr "Kleiner als"
+
+#: src/search_filters.rs
+msgid "Vale só para arquivos: as pastas ficam de fora."
+msgstr "Gilt nur für Dateien: Ordner werden ausgeschlossen."
+
+#: src/search_filters.rs
+msgid "Data de modificação"
+msgstr "Änderungsdatum"
+
+#: src/search_filters.rs
+msgid "Entre datas"
+msgstr "Zwischen zwei Daten"
+
+#: src/search_filters.rs
+msgid "De"
+msgstr "Von"
+
+#: src/search_filters.rs
+msgid "Até (inclusive)"
+msgstr "Bis (einschließlich)"
+
+#: src/search_filters.rs
+msgid "{} a {}"
+msgstr "{} – {}"
+
+#: src/search_filters.rs
+msgid "Em “{}” e subpastas"
+msgstr "In „{}“ und Unterordnern"
+
+#: src/search_filters.rs
+msgid ""
+"Nome como expressão regular (regex)\n"
+"\n"
+"Ex.: ^IMG_\\d+\\.jpe?g$ acha IMG_4821.jpg e IMG_7.jpeg\n"
+"relat(ó|o)rio acha “relatório” e “relatorio”\n"
+"Maiúsculas e minúsculas não fazem diferença."
+msgstr ""
+"Name als regulärer Ausdruck (regex)\n"
+"\n"
+"Beispiel: ^IMG_\\d+\\.jpe?g$ findet IMG_4821.jpg und IMG_7.jpeg\n"
+"Berichte?$ findet „Bericht“ und „Berichte“\n"
+"Groß- und Kleinschreibung wird nicht beachtet."
+
+#: src/duplicates.rs
+msgid ""
+"Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n"
+"Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também."
+msgstr ""
+"Nur die Dateien in diesen Ordnern (und ihren Unterordnern) werden miteinander verglichen.\n"
+"Um die Kopie eines Ordners zu finden, die woanders liegt, fügen Sie auch diesen Ort hinzu."
+
+#: src/palette.rs
+msgid ""
+"Digite parte do nome de uma pasta ou de um comando.\n"
+"Enter abre aqui; Ctrl+Enter abre numa aba nova."
+msgstr ""
+"Geben Sie einen Teil des Namens eines Ordners oder Befehls ein.\n"
+"Eingabe öffnet hier; Strg+Eingabe öffnet in einem neuen Reiter."
+
+#: src/connect_server.rs
+msgid "Endereço do servidor:"
+msgstr "Serveradresse:"
+
+#: src/connect_server.rs
+msgid "Como entrar com chave SSH (sem senha)"
+msgstr "So melden Sie sich mit SSH-Schlüssel an (ohne Passwort)"
+
+#: src/sidebar.rs
+msgid "Não foi possível montar “{}”"
+msgstr "„{}“ konnte nicht eingehängt werden"
+
+#: src/sidebar.rs
+msgid "Não foi possível ejetar “{}”"
+msgstr "„{}“ konnte nicht ausgeworfen werden"
+
+#: src/sidebar.rs
+msgid "Locais"
+msgstr "Orte"
+
+#: src/sidebar.rs
+msgid "Marcadores"
+msgstr "Lesezeichen"
+
+#: src/sidebar.rs
+msgid "Remover dos marcadores"
+msgstr "Aus Lesezeichen entfernen"
+
+#: src/sidebar.rs
+msgid "Não foi possível adicionar o marcador"
+msgstr "Das Lesezeichen konnte nicht hinzugefügt werden"
+
+#: src/palette.rs
+msgid "Adicionar pasta aos marcadores"
+msgstr "Ordner zu Lesezeichen hinzufügen"
+
+#: src/palette.rs
+msgid "Remover pasta dos marcadores"
+msgstr "Ordner aus Lesezeichen entfernen"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral fixar atalho bookmark"
+msgstr "lesezeichen favorit favoriten seitenleiste anheften verknüpfung bookmark"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral tirar desfixar bookmark"
+msgstr "lesezeichen favorit favoriten seitenleiste entfernen lösen bookmark"
+
+#: src/sidebar.rs
+msgid "Não foi possível remover o marcador"
+msgstr "Das Lesezeichen konnte nicht entfernt werden"
+
+#: src/sidebar.rs
+msgid "Não foi possível renomear o marcador"
+msgstr "Das Lesezeichen konnte nicht umbenannt werden"
+
+#: src/sidebar.rs
+msgid "Dispositivos"
+msgstr "Geräte"
+
+#: src/sidebar.rs
+msgid "Imagens"
+msgstr "Bilder"
+
+#: src/sidebar.rs
+msgid "Músicas"
+msgstr "Musik"
+
+#: src/sidebar.rs
+msgid "Vídeos"
+msgstr "Videos"
+
+#: src/sidebar.rs
+msgid "Mostrar"
+msgstr "Anzeigen"
+
+#: src/sidebar.rs
+msgid "Ejetar"
+msgstr "Auswerfen"
+
+#: src/shelf.rs
+msgid "Esconder a Prateleira"
+msgstr "Ablage ausblenden"
+
+#: src/shelf.rs
+msgid "Copiar aqui"
+msgstr "Hierher kopieren"
+
+#: src/shelf.rs
+msgid "Mover aqui"
+msgstr "Hierher verschieben"
+
+#: src/shelf.rs
+msgid "Limpar a Prateleira (os arquivos não são apagados)"
+msgstr "Ablage leeren (die Dateien werden nicht gelöscht)"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira"
+msgstr "Aus der Ablage entfernen"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira (o arquivo não é apagado)"
+msgstr "Aus der Ablage entfernen (die Datei wird nicht gelöscht)"
+
+#: src/shelf.rs
+msgid "<b>Prateleira</b>"
+msgstr "<b>Ablage</b>"
+
+#: src/shelf.rs
+msgid ""
+"Arraste arquivos para cá para juntá-los enquanto navega.\n"
+"\n"
+"Depois, arraste tudo para o destino ou use os botões abaixo."
+msgstr ""
+"Ziehen Sie Dateien hierher, um sie beim Navigieren zu sammeln.\n"
+"\n"
+"Ziehen Sie danach alles an das Ziel oder verwenden Sie die Schaltflächen unten."
+
+#: src/shelf.rs
+msgid "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "Kopiert die Objekte der Ablage (oder nur die ausgewählten) in den geöffneten Ordner"
+
+#: src/shelf.rs
+msgid "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "Verschiebt die Objekte der Ablage (oder nur die ausgewählten) in den geöffneten Ordner"
+
+#: src/duplicates.rs
+msgid "Marcar:"
+msgstr "Markieren:"
+
+#: src/tab.rs
+msgid "<b>Lixeira</b>"
+msgstr "<b>Papierkorb</b>"
+
+#: src/window.rs src/about.rs src/palette.rs
+msgid "Sobre o Colunas"
+msgstr "Info zu Colunas"
+
+#: src/palette.rs
+msgid "versao creditos licenca autor"
+msgstr "version mitwirkende lizenz autor"
+
+#: src/about.rs
+msgid "Seus arquivos, uma coluna de cada vez."
+msgstr "Ihre Dateien, Spalte für Spalte."
+
+#: src/about.rs
+msgid "Gerenciador de arquivos para Linux, feito para se sentir em casa no seu sistema: respeita o tema, os ícones e as cores que você escolheu."
+msgstr "Dateiverwaltung für Linux, die sich in Ihr System einfügt: Sie übernimmt das Thema, die Symbole und die Farben, die Sie gewählt haben."
+
+#: src/about.rs
+msgid "Feito no Brasil, em Rust + GTK."
+msgstr "Hergestellt in Brasilien, mit Rust + GTK."
+
+#: src/about.rs
+msgid "Ideia, arquitetura e direção"
+msgstr "Idee, Architektur und Leitung"
+
+#: src/about.rs
+msgid "Desenvolvimento com IA"
+msgstr "Entwicklung mit KI"
+
+#: src/about.rs
+msgid "Claude, da Anthropic https://www.anthropic.com/claude"
+msgstr "Claude, von Anthropic https://www.anthropic.com/claude"
+
+#: src/about.rs
+msgid "Testes e compilação"
+msgstr "Tests und Kompilierung"
+
+#: src/about.rs
+msgid "Construído sobre"
+msgstr "Aufgebaut auf"
+
+#: src/about.rs
+msgid "GtkSourceView 4 (cores de sintaxe)"
+msgstr "GtkSourceView 4 (Syntaxhervorhebung)"
+
+#: src/about.rs
+msgid "GStreamer (músicas)"
+msgstr "GStreamer (Musik)"
+
+#: src/about.rs
+msgid "gdk-pixbuf · kamadak-exif (fotos e dados EXIF)"
+msgstr "gdk-pixbuf · kamadak-exif (Fotos und EXIF-Daten)"
+
+#: src/about.rs
+msgid "zip · tar · flate2 · bzip2 · xz2 (comprimir/extrair)"
+msgstr "zip · tar · flate2 · bzip2 · xz2 (Komprimieren/Entpacken)"
+
+#: src/about.rs
+msgid "similar (comparar arquivos)"
+msgstr "similar (Dateivergleich)"
+
+#: src/about.rs
+msgid "regex (busca e renomear em lote)"
+msgstr "regex (Suche und Stapelumbenennung)"
+
+#: src/about.rs
+msgid "Tradução"
+msgstr "Übersetzung"
+
+#: src/item_view.rs
+msgid "Novo arquivo"
+msgstr "Neue Datei"
+
+#: src/file_ops.rs
+msgid "arquivo sem título"
+msgstr "unbenannte Datei"
+
+#: src/file_ops.rs
+msgid "arquivo sem título {}"
+msgstr "unbenannte Datei {}"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar o arquivo"
+msgstr "Die Datei konnte nicht erstellt werden"
+
+#: src/oplog.rs
+msgid "Arquivo “{}” criado em “{}”"
+msgstr "Datei „{}“ in „{}“ erstellt"
+
+#: src/item_view.rs
+msgid "Copiar caminho"
+msgstr "Pfad kopieren"
+
+#: src/item_view.rs
+msgid "Copiar caminhos"
+msgstr "Pfade kopieren"
+
+#: src/palette.rs
+msgid "criar documento vazio texto"
+msgstr "dokument leer text erstellen anlegen"
+
+#: src/palette.rs
+msgid "endereco absoluto completo"
+msgstr "adresse absolut vollständig"
+
+#: src/item_view.rs
+msgid "Nova pasta em “{}”"
+msgstr "Neuer Ordner in „{}“"
+
+#: src/item_view.rs
+msgid "Novo arquivo em “{}”"
+msgstr "Neue Datei in „{}“"
+
+#: src/conflict.rs
+msgid "O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas opções estão desativadas. Use “Manter ambos” ou “Pular”."
+msgstr "Das vorhandene Objekt ist genau das, welches kopiert oder verschoben wird, oder ein Ordner, der es enthält. Ersetzen oder Zusammenführen würde löschen, was Sie behalten möchten, daher sind diese Optionen deaktiviert. Verwenden Sie „Beide behalten“ oder „Überspringen“."
+
+#: src/file_ops.rs
+msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
+msgstr "das vorhandene Objekt enthält, was kopiert oder verschoben wird; zur Sicherheit wurde nichts ersetzt"
+
+#: src/admin.rs
+msgid "Sem permissão para criar um arquivo em “{}”."
+msgstr "Keine Berechtigung, eine Datei in „{}“ zu erstellen."
+
+#: src/tags.rs
+msgid "Vermelho"
+msgstr "Rot"
+
+#: src/tags.rs
+msgid "Laranja"
+msgstr "Orange"
+
+#: src/tags.rs
+msgid "Amarelo"
+msgstr "Gelb"
+
+#: src/tags.rs
+msgid "Verde"
+msgstr "Grün"
+
+#: src/tags.rs
+msgid "Azul"
+msgstr "Blau"
+
+#: src/tags.rs
+msgid "Roxo"
+msgstr "Lila"
+
+#: src/tags.rs
+msgid "Cinza"
+msgstr "Grau"
+
+#: src/tags.rs src/undo.rs
+msgid "Etiquetas"
+msgstr "Etiketten"
+
+#: src/tags.rs
+msgid "Este local não aceita etiquetas"
+msgstr "Dieser Ort unterstützt keine Etiketten"
+
+#: src/tags.rs
+msgid "Atalhos não aceitam etiquetas"
+msgstr "Verknüpfungen können keine Etiketten haben"
+
+#: src/tags.rs
+msgid "Não foi possível mudar as etiquetas"
+msgstr "Die Etiketten konnten nicht geändert werden"
+
+#: src/tags.rs
+msgid "Você não tem permissão para mudar este item."
+msgstr "Sie haben keine Berechtigung, dieses Objekt zu ändern."
+
+#: src/tags.rs
+msgid "O item não existe mais."
+msgstr "Das Objekt existiert nicht mehr."
+
+#: src/palette.rs
+msgid "Etiqueta: {}"
+msgstr "Etikett: {}"
+
+#: src/palette.rs
+msgid "Pôr ou tirar nos itens selecionados"
+msgstr "Bei den ausgewählten Objekten setzen oder entfernen"
+
+#: src/palette.rs
+msgid "Tirar todas as etiquetas"
+msgstr "Alle Etiketten entfernen"
+
+#: src/palette.rs
+msgid "etiqueta etiquetas tag marcar cor"
+msgstr "etikett etiketten tag markieren farbe"
+
+#: src/palette.rs
+msgid "etiquetas tags cores remover limpar marcacao"
+msgstr "etiketten tags farben entfernen löschen markierung"
+
+#: src/item_view.rs src/palette.rs
+msgid "Etiquetas…"
+msgstr "Etiketten …"
+
+#: src/palette.rs
+msgid "etiquetas tags cores marcar criar nova"
+msgstr "etiketten tags farben markieren erstellen neu"
+
+#: src/tags_dialog.rs
+msgid "Buscar ou criar etiqueta…"
+msgstr "Etikett suchen oder erstellen …"
+
+#: src/tags_dialog.rs
+msgid "Criar etiqueta “{}”"
+msgstr "Etikett „{}“ erstellen"
+
+#: src/tags_dialog.rs
+msgid "Digite o nome de uma etiqueta nova e aperte Enter."
+msgstr "Geben Sie den Namen eines neuen Etiketts ein und drücken Sie die Eingabetaste."
+
+#: src/tags_dialog.rs
+msgid "Enter cria a etiqueta digitada, ou marca a única que aparecer."
+msgstr "Die Eingabetaste erstellt das eingegebene Etikett oder setzt das einzige angezeigte."
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de {} item"
+msgid_plural "Etiquetas de {} itens"
+msgstr[0] "Etiketten von {} Objekt"
+msgstr[1] "Etiketten von {} Objekten"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de “{}”"
+msgstr "Etiketten von „{}“"
+
+#: src/tags_dialog.rs
+msgid "Adicionar…"
+msgstr "Hinzufügen …"
+
+#: src/tags_dialog.rs
+msgid "Editar…"
+msgstr "Bearbeiten …"
+
+#: src/palette.rs src/tags_manage.rs
+msgid "Gerenciar etiquetas…"
+msgstr "Etiketten verwalten …"
+
+#: src/palette.rs
+msgid "etiquetas tags cores renomear excluir ordem atalhos criar"
+msgstr "etiketten tags farben umbenennen löschen reihenfolge tastenkürzel erstellen"
+
+#: src/tags.rs
+msgid "Rosa"
+msgstr "Rosa"
+
+#: src/tags.rs
+msgid "Turquesa"
+msgstr "Türkis"
+
+#: src/tags.rs
+msgid "Sem cor"
+msgstr "Keine Farbe"
+
+#: src/tags_dialog.rs
+msgid "Gerenciar…"
+msgstr "Verwalten …"
+
+#: src/tags_dialog.rs
+msgid "Renomear, trocar a cor, mudar a ordem ou excluir etiquetas"
+msgstr "Etiketten umbenennen, umfärben, sortieren oder löschen"
+
+#: src/tags_dialog.rs
+msgid "Aplique ou cancele as mudanças antes de gerenciar as etiquetas"
+msgstr "Wenden Sie die Änderungen an oder verwerfen Sie sie, bevor Sie die Etiketten verwalten"
+
+#: src/tags_manage.rs
+msgid "Gerenciar etiquetas"
+msgstr "Etiketten verwalten"
+
+#: src/tags_manage.rs
+msgid "A ordem define os atalhos: as 7 primeiras usam Ctrl+Alt+1 a 7. Renomear ou excluir uma etiqueta muda também os itens que a têm."
+msgstr "Die Reihenfolge bestimmt die Tastenkürzel: Die ersten 7 verwenden Strg+Alt+1 bis 7. Das Umbenennen oder Löschen eines Etiketts ändert auch die Objekte, die es haben."
+
+#: src/tags_manage.rs
+msgid "Achadas em arquivos, fora da lista"
+msgstr "In Dateien gefunden, nicht in der Liste"
+
+#: src/tags_manage.rs
+msgid "Nova etiqueta"
+msgstr "Neues Etikett"
+
+#: src/tags_manage.rs
+msgid "Excluir etiqueta… (Delete)"
+msgstr "Etikett löschen … (Entf)"
+
+#: src/tags_manage.rs
+msgid "Renomear (F2)"
+msgstr "Umbenennen (F2)"
+
+#: src/tags_manage.rs
+msgid "Subir (Alt+↑)"
+msgstr "Nach oben (Alt+↑)"
+
+#: src/tags_manage.rs
+msgid "Descer (Alt+↓)"
+msgstr "Nach unten (Alt+↓)"
+
+#: src/tags_manage.rs
+msgid "Mudar a cor"
+msgstr "Farbe ändern"
+
+#: src/tags_manage.rs
+msgid "Pôr na lista"
+msgstr "In die Liste aufnehmen"
+
+#: src/tags_manage.rs
+msgid "Juntar “{}” com “{}”?"
+msgstr "„{}“ mit „{}“ zusammenführen?"
+
+#: src/tags_manage.rs
+msgid "Juntar"
+msgstr "Zusammenführen"
+
+#: src/tags_manage.rs
+msgid "Já existe uma etiqueta “{}”. A etiqueta “{}” sai da lista, e os itens que a têm ficam com “{}”."
+msgstr "Ein Etikett „{}“ existiert bereits. Das Etikett „{}“ wird aus der Liste entfernt, und die Objekte, die es haben, erhalten „{}“."
+
+#: src/tags_manage.rs
+msgid "Excluir a etiqueta “{}”?"
+msgstr "Etikett „{}“ löschen?"
+
+#: src/tags_manage.rs
+msgid "Ela será tirada de {} item conhecido. Não dá para desfazer."
+msgid_plural "Ela será tirada de {} itens conhecidos. Não dá para desfazer."
+msgstr[0] "Es wird von {} bekannten Objekt entfernt. Dies kann nicht rückgängig gemacht werden."
+msgstr[1] "Es wird von {} bekannten Objekten entfernt. Dies kann nicht rückgängig gemacht werden."
+
+#: src/tags_manage.rs
+msgid "Nenhum item conhecido tem esta etiqueta."
+msgstr "Kein bekanntes Objekt hat dieses Etikett."
+
+#: src/sidebar.rs
+msgid "Todas as etiquetas…"
+msgstr "Alle Etiketten …"
+
+#: src/tab.rs
+msgid ""
+"Nenhum item com esta etiqueta.\n"
+"O Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+msgstr ""
+"Keine Objekte mit diesem Etikett.\n"
+"Colunas findet Etiketten in den Ordnern, die Sie öffnen, und bei Suchen."
+
+#: src/tab.rs
+msgid "Procurando itens com a etiqueta “{}”…"
+msgstr "Objekte mit dem Etikett „{}“ werden gesucht …"
+
+#: src/tab.rs
+msgid "{} item com a etiqueta “{}”"
+msgid_plural "{} itens com a etiqueta “{}”"
+msgstr[0] "{} Objekt mit dem Etikett „{}“"
+msgstr[1] "{} Objekte mit dem Etikett „{}“"
+
+#: src/properties.rs
+msgid "Permissões"
+msgstr "Zugriffsrechte"
+
+#: src/permissions.rs
+msgid "Você (dono)"
+msgstr "Sie (Besitzer)"
+
+#: src/permissions.rs
+msgid "Dono ({})"
+msgstr "Besitzer ({})"
+
+#: src/permissions.rs
+msgid "Grupo"
+msgstr "Gruppe"
+
+#: src/permissions.rs
+msgid "Grupo ({})"
+msgstr "Gruppe ({})"
+
+#: src/permissions.rs
+msgid "Todos os outros"
+msgstr "Alle anderen"
+
+#: src/permissions.rs
+msgid "Ver e alterar o conteúdo"
+msgstr "Inhalt anzeigen und ändern"
+
+#: src/permissions.rs
+msgid "Somente ver o conteúdo"
+msgstr "Inhalt nur anzeigen"
+
+#: src/permissions.rs
+msgid "Nenhum acesso"
+msgstr "Kein Zugriff"
+
+#: src/permissions.rs
+msgid "Combinação especial"
+msgstr "Besondere Kombination"
+
+#: src/permissions.rs
+msgid "Permitir executar como programa"
+msgstr "Ausführen als Programm erlauben"
+
+#: src/permissions.rs
+msgid "Necessário para rodar scripts e programas baixados"
+msgstr "Nötig, um heruntergeladene Skripte und Programme auszuführen"
+
+#: src/permissions.rs
+msgid "Comando equivalente no terminal"
+msgstr "Entsprechender Befehl im Terminal"
+
+#: src/permissions.rs
+msgid "Não foi possível mudar: {}"
+msgstr "Änderung nicht möglich: {}"
+
+#: src/permissions.rs
+msgid "Este local não permite mudar as permissões."
+msgstr "An diesem Ort können die Zugriffsrechte nicht geändert werden."
+
+#: src/permissions.rs
+msgid "O disco está protegido contra alterações (somente leitura)."
+msgstr "Der Datenträger ist vor Änderungen geschützt (schreibgeschützt)."
+
+#: src/permissions.rs
+msgid "Só o dono ou um administrador pode mudar as permissões."
+msgstr "Nur der Besitzer oder ein Administrator kann die Zugriffsrechte ändern."
+
+#: src/permissions.rs
+msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
+msgstr "Nur {} (der Besitzer) oder ein Administrator kann die Zugriffsrechte ändern."
+
+#: src/jobs.rs
+msgid "Há {} operação em andamento"
+msgid_plural "Há {} operações em andamento"
+msgstr[0] "Es läuft noch {} Vorgang"
+msgstr[1] "Es laufen noch {} Vorgänge"
+
+#: src/jobs.rs
+msgid "… e mais {}"
+msgstr "… und {} weitere"
+
+#: src/jobs.rs
+msgid "Se o Colunas fechar agora, o que ainda não terminou seria interrompido. “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de arquivo” aberta; o Colunas sai sozinho quando tudo terminar."
+msgstr "Wenn Colunas jetzt geschlossen wird, wird alles noch nicht Abgeschlossene unterbrochen. „Im Hintergrund fortsetzen“ schließt das Fenster und lässt das Fenster „Dateivorgänge“ geöffnet; Colunas beendet sich von selbst, sobald alles fertig ist."
+
+#: src/jobs.rs
+msgid "Cancelar operações e fechar"
+msgstr "Vorgänge abbrechen und schließen"
+
+#: src/jobs.rs
+msgid "Continuar em segundo plano"
+msgstr "Im Hintergrund fortsetzen"
+
+#: src/jobs.rs
+msgid "Não fechar"
+msgstr "Nicht schließen"
+
+#: src/archive.rs
+msgid "não foi possível criar o arquivo provisório"
+msgstr "die temporäre Datei konnte nicht erstellt werden"
+
+#: src/archive.rs
+msgid "não há um nome livre para o resultado"
+msgstr "es gibt keinen freien Namen für das Ergebnis"
+
+#: src/file_ops.rs
+msgid "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos"
+msgstr "das Schreiben am Ziel konnte nicht bestätigt werden ({}); die Originale wurden behalten"
+
+#: src/jobs.rs
+msgid "A operação parou por um erro interno inesperado."
+msgstr "Der Vorgang wurde wegen eines unerwarteten internen Fehlers beendet."
+
+#: src/admin.rs
+msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
+msgstr "Das Objekt konnte nicht an seinen Platz gebracht werden; es wurde unter „{}“ aufbewahrt."
+
+#: src/audio.rs
+msgid "Volume"
+msgstr "Lautstärke"
+
+#: src/audio.rs
+msgid "Silenciar"
+msgstr "Stummschalten"
+
+#: src/audio.rs
+msgid "Ativar o som"
+msgstr "Ton einschalten"
+
+#: src/audio.rs
+msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+msgstr "Die Lautstärke beginnt niedrig, um Ihr Gehör zu schützen. Passen Sie sie mit dem Lautstärkeknopf neben „Stoppen“ an."
+
+#: src/editor.rs
+msgid "Não é um arquivo comum"
+msgstr "Keine gewöhnliche Datei"
+
+#: src/editor.rs
+msgid "É um link simbólico; edite o arquivo original"
+msgstr "Dies ist eine symbolische Verknüpfung; bearbeiten Sie die Originaldatei"
+
+#: src/editor.rs
+msgid "O arquivo tem outros nomes (hardlinks); salvar separaria as cópias"
+msgstr "Die Datei hat weitere Namen (harte Verknüpfungen); Speichern würde die Kopien trennen"
+
+#: src/editor.rs
+msgid "Arquivo grande demais para editar (limite: {})"
+msgstr "Datei zu groß zum Bearbeiten (Grenze: {})"
+
+#: src/editor.rs
+msgid "Este tipo de arquivo não pode ser editado aqui"
+msgstr "Dieser Dateityp kann hier nicht bearbeitet werden"
+
+#: src/editor.rs
+msgid "O arquivo pertence a outro usuário"
+msgstr "Die Datei gehört einem anderen Benutzer"
+
+#: src/editor.rs
+msgid "Sem permissão para alterar o arquivo"
+msgstr "Keine Berechtigung, die Datei zu ändern"
+
+#: src/editor.rs
+msgid "Sem permissão para gravar na pasta do arquivo"
+msgstr "Keine Berechtigung, in den Ordner der Datei zu schreiben"
+
+#: src/editor.rs
+msgid "O arquivo tem conteúdo binário"
+msgstr "Die Datei hat binären Inhalt"
+
+#: src/editor.rs
+msgid "A codificação não é UTF-8"
+msgstr "Die Zeichenkodierung ist nicht UTF-8"
+
+#: src/editor.rs
+msgid "Quebras de linha no formato antigo (CR)"
+msgstr "Zeilenumbrüche im alten Format (CR)"
+
+#: src/editor.rs
+msgid "Quebras de linha misturadas (LF e CRLF)"
+msgstr "Gemischte Zeilenumbrüche (LF und CRLF)"
+
+#: src/editor.rs
+msgid "JSON com comentários ou fora do padrão"
+msgstr "JSON mit Kommentaren oder nicht standardkonform"
+
+#: src/editor.rs
+msgid "O arquivo mudou enquanto era lido; tente de novo"
+msgstr "Die Datei wurde beim Lesen geändert; versuchen Sie es erneut"
+
+#: src/editor.rs
+msgid "Não foi possível ler o arquivo: {}"
+msgstr "Die Datei konnte nicht gelesen werden: {}"
+
+#: src/editor.rs
+msgid "O arquivo mudou no disco depois de aberto"
+msgstr "Die Datei wurde nach dem Öffnen auf dem Datenträger geändert"
+
+#: src/editor.rs
+msgid "O arquivo não existe mais no disco"
+msgstr "Die Datei existiert nicht mehr auf dem Datenträger"
+
+#: src/editor.rs
+msgid "O texto tem caracteres nulos"
+msgstr "Der Text enthält Nullzeichen"
+
+#: src/editor.rs
+msgid "O texto passou do limite de {}"
+msgstr "Der Text überschreitet die Grenze von {}"
+
+#: src/editor.rs
+msgid "JSON inválido na linha {}, coluna {}"
+msgstr "Ungültiges JSON in Zeile {}, Spalte {}"
+
+#: src/editor.rs
+msgid "Não foi possível salvar: {}"
+msgstr "Speichern nicht möglich: {}"
+
+#: src/preview.rs
+msgid "Editar arquivo"
+msgstr "Datei bearbeiten"
+
+#: src/preview.rs src/editor_window.rs
+msgid "Não é possível editar: {}"
+msgstr "Bearbeiten nicht möglich: {}"
+
+#: src/editor_window.rs
+msgid "Salvar"
+msgstr "Speichern"
+
+#: src/editor_window.rs
+msgid "Salvar (Ctrl+S)"
+msgstr "Speichern (Strg+S)"
+
+#: src/editor_window.rs
+msgid "Cancelar alteração"
+msgstr "Änderungen verwerfen"
+
+#: src/editor_window.rs
+msgid "Volta ao conteúdo original (Ctrl+Z desfaz)"
+msgstr "Stellt den ursprünglichen Inhalt wieder her (Strg+Z macht es rückgängig)"
+
+#: src/editor_window.rs
+msgid "Alterado, aguardando salvamento"
+msgstr "Geändert, noch nicht gespeichert"
+
+#: src/editor_window.rs
+msgid "Copiar meu texto"
+msgstr "Meinen Text kopieren"
+
+#: src/editor_window.rs
+msgid "Recarregar do disco"
+msgstr "Vom Datenträger neu laden"
+
+#: src/editor_window.rs
+msgid "Troca o texto pelo que está no disco (Ctrl+Z desfaz)"
+msgstr "Ersetzt den Text durch den auf dem Datenträger (Strg+Z macht es rückgängig)"
+
+#: src/editor_window.rs
+msgid "UTF-8 com BOM"
+msgstr "UTF-8 mit BOM"
+
+#: src/editor_window.rs
+msgid "Linha {}, coluna {}"
+msgstr "Zeile {}, Spalte {}"
+
+#: src/editor_window.rs
+msgid "Não foi salvo: {}"
+msgstr "Nicht gespeichert: {}"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao abrir"
+msgstr "Unerwarteter Fehler beim Öffnen"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao salvar"
+msgstr "Unerwarteter Fehler beim Speichern"
+
+#: src/editor_window.rs
+msgid "Você tem alterações não salvas"
+msgstr "Sie haben nicht gespeicherte Änderungen"
+
+#: src/editor_window.rs
+msgid "As alterações em “{}” ainda não foram gravadas."
+msgstr "Die Änderungen an „{}“ wurden noch nicht gespeichert."
+
+#: src/editor_window.rs
+msgid "Descartar"
+msgstr "Verwerfen"
+
+#: src/editor_window.rs
+msgid "Há alterações não salvas em “{}”"
+msgstr "Es gibt nicht gespeicherte Änderungen in „{}“"
+
+#: src/editor_window.rs
+msgid "Buscar no arquivo (Ctrl+F)"
+msgstr "In Datei suchen (Strg+F)"
+
+#: src/editor_window.rs
+msgid "Anterior (Shift+Enter)"
+msgstr "Vorheriges (Umschalt+Eingabe)"
+
+#: src/editor_window.rs
+msgid "Próximo (Enter)"
+msgstr "Nächstes (Eingabe)"
+
+#: src/editor_window.rs
+msgid "Salvar e manter cópia"
+msgstr "Speichern und Kopie behalten"
+
+#: src/editor_window.rs
+msgid "Salva e guarda o arquivo anterior como “{}”"
+msgstr "Speichert und behält die vorherige Datei als „{}“"
+
+#: src/editor_window.rs
+msgid "Cópia do original guardada como “{}”"
+msgstr "Kopie des Originals als „{}“ behalten"
+
+#: src/editor.rs
+msgid "O arquivo é de um grupo do qual você não faz parte"
+msgstr "Die Datei gehört einer Gruppe, in der Sie nicht Mitglied sind"
+
+#: src/editor.rs
+msgid "O arquivo está numa pasta de rede ou montada por FUSE"
+msgstr "Die Datei liegt in einem Netzwerkordner oder einem per FUSE eingehängten Ordner"
+
+#: src/editor.rs
+msgid "O nome do arquivo é longo demais para salvar com segurança"
+msgstr "Der Dateiname ist zu lang, um sicher zu speichern"
+
+#: src/editor.rs
+msgid "O arquivo ganhou outro nome (hardlink) depois de aberto"
+msgstr "Die Datei hat nach dem Öffnen einen weiteren Namen (harte Verknüpfung) erhalten"
+
+#: src/file_ops.rs
+msgid "O arquivo passou do tamanho máximo permitido pelo sistema"
+msgstr "Die Datei überschreitet die vom System erlaubte Maximalgröße"
+
+#: src/editor_window.rs
+msgctxt "alteracoes-nao-salvas"
+msgid "Voltar"
+msgstr "Weiter bearbeiten"
+
+#: src/properties.rs
+msgid "Informações de {} item"
+msgid_plural "Informações de {} itens"
+msgstr[0] "Eigenschaften von {} Objekt"
+msgstr[1] "Eigenschaften von {} Objekten"
+
+#: src/properties.rs
+msgid "{} arquivo"
+msgid_plural "{} arquivos"
+msgstr[0] "{} Datei"
+msgstr[1] "{} Dateien"
+
+#: src/properties.rs
+msgid "Conteúdo"
+msgstr "Inhalt"
+
+#: src/properties.rs
+msgid "Vários locais"
+msgstr "Mehrere Orte"
+
+#: src/properties.rs
+msgid "Vários tipos"
+msgstr "Mehrere Typen"
+
+#: src/location.rs
+msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para mudar o arquivo, abra a pasta onde ele está."
+msgstr "Unter „Zuletzt verwendet“ ist jedes Objekt nur ein Verweis auf die eigentliche Datei. Um die Datei zu ändern, öffnen Sie den Ordner, in dem sie liegt."
+
+#: src/location.rs
+msgid "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. Abra uma pasta para criar, colar ou ver as informações dela."
+msgstr "Suchergebnisse und Objekte eines Etiketts liegen nicht in einem einzigen Ordner. Öffnen Sie einen Ordner, um dort etwas zu erstellen, einzufügen oder seine Eigenschaften anzuzeigen."
+
+#: src/location.rs
+msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
+msgstr "Im Papierkorb können Objekte nur wiederhergestellt oder dauerhaft gelöscht werden."
+
+#: src/location.rs
+msgid "Este item representa um disco ou um local da rede, não um arquivo."
+msgstr "Dieses Objekt steht für einen Datenträger oder einen Ort im Netzwerk, nicht für eine Datei."
+
+#: src/location.rs
+msgid "Por segurança, o Colunas não move, não renomeia e não exclui a raiz do sistema, as pastas principais do sistema, a sua pasta pessoal nem discos montados."
+msgstr "Aus Sicherheitsgründen werden das Wurzelverzeichnis, die wichtigsten Systemordner, Ihr persönlicher Ordner und eingehängte Datenträger von Colunas weder verschoben noch umbenannt oder gelöscht."
+
+#: src/location.rs
+msgid "Em admin:// o Colunas só permite abrir e copiar. Para mudar arquivos do sistema, use a pasta normal: o Colunas pede a senha quando precisa."
+msgstr "In admin:// erlaubt Colunas nur das Öffnen und Kopieren. Um Systemdateien zu ändern, verwenden Sie den normalen Ordner: Colunas fragt bei Bedarf nach dem Passwort."
+
+#: src/location.rs
+msgid "Este local não aceita esta operação."
+msgstr "Dieser Ort unterstützt diesen Vorgang nicht."
+
+#: src/location.rs
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}."
+msgstr "Dieser Ort hat keinen Papierkorb. Verwenden Sie zum Löschen „Dauerhaft löschen“{}."
+
+#: src/location.rs
+msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
+msgstr "Colunas kennt diese Art von Ort nicht und ändert dort aus Sicherheitsgründen nichts."
+
+#: src/location.rs
+msgid "Não é possível criar nem colar itens neste local."
+msgstr "An diesem Ort können keine Objekte erstellt oder eingefügt werden."
+
+#: src/window.rs
+msgid "Esta operação não está disponível aqui"
+msgstr "Dieser Vorgang ist hier nicht verfügbar"
+
+#: src/file_ops.rs
+msgid "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, substituídos nem excluídos."
+msgstr "„{}“: Aus Sicherheitsgründen werden das Wurzelverzeichnis, die wichtigsten Systemordner, der persönliche Ordner und eingehängte Datenträger weder verschoben noch ersetzt oder gelöscht."
+
+#: src/admin.rs
+msgid "Operação recusada por segurança"
+msgstr "Vorgang aus Sicherheitsgründen abgelehnt"
+
+#: src/admin.rs
+msgid ""
+"A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n"
+"{}"
+msgstr ""
+"Das Wurzelverzeichnis, die wichtigsten Systemordner, der persönliche Ordner und eingehängte Datenträger werden weder verschoben noch umbenannt, ersetzt oder gelöscht, auch nicht als Administrator:\n"
+"{}"
+
+#: src/dnd.rs src/sidebar.rs
+msgid "Não é possível soltar aqui"
+msgstr "Ablegen hier nicht möglich"
+
+#: src/location.rs
+msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
+msgstr "Dieses Objekt liegt in einem Ordner, der in den Papierkorb verschoben wurde. Stellen Sie den ganzen Ordner wieder her oder löschen Sie ihn."
+
+#: src/mountable.rs
+msgid "Este item não tem um local que o Colunas possa abrir."
+msgstr "Dieses Objekt hat keinen Ort, den Colunas öffnen kann."
+
+#: src/item_view.rs
+msgid "Montar"
+msgstr "Einhängen"
+
+#: src/item_view.rs
+msgid "Desmontar"
+msgstr "Aushängen"
+
+#: src/mountable.rs
+msgid "Este disco não pode ser ejetado."
+msgstr "Dieser Datenträger kann nicht ausgeworfen werden."
+
+#: src/mountable.rs
+msgid "Não foi possível desmontar “{}”"
+msgstr "„{}“ konnte nicht ausgehängt werden"
+
+#: src/mountable.rs
+msgid "O disco já está montado ou não pode ser montado por aqui."
+msgstr "Der Datenträger ist bereits eingehängt oder kann von hier aus nicht eingehängt werden."
+
+#: src/mountable.rs
+msgid "O disco não está montado ou não pode ser desmontado por aqui."
+msgstr "Der Datenträger ist nicht eingehängt oder kann von hier aus nicht ausgehängt werden."
+
+#: src/properties.rs
+msgid "Capacidade"
+msgstr "Kapazität"
+
+#: src/properties.rs
+msgid "Disco"
+msgstr "Datenträger"
+
+#: src/properties.rs
+msgid "Dispositivo"
+msgstr "Gerät"
+
+#: src/properties.rs
+msgid "Livre"
+msgstr "Frei"
+
+#: src/properties.rs
+msgid "Montado em"
+msgstr "Eingehängt in"
+
+#: src/properties.rs
+msgid "Não montado"
+msgstr "Nicht eingehängt"
+
+#: src/properties.rs
+msgid "Não"
+msgstr "Nein"
+
+#: src/properties.rs
+msgid "Sim"
+msgstr "Ja"
+
+#: src/properties.rs
+msgid "Somente leitura"
+msgstr "Schreibgeschützt"
+
+#: src/properties.rs
+msgid "Usado"
+msgstr "Belegt"
+
+#: src/listing.rs
+msgid "A lista de recentes não está disponível."
+msgstr "Die Liste der zuletzt verwendeten Dateien ist nicht verfügbar."
+
+#: src/window.rs
+msgid "Não foi possível remover da lista de recentes"
+msgstr "Entfernen aus der Liste der zuletzt verwendeten Dateien nicht möglich"
+
+#: src/item_view.rs
+msgid "Abrir local do item"
+msgstr "Ort des Objekts öffnen"
+
+#: src/item_view.rs
+msgid "Remover da lista de recentes"
+msgstr "Aus der Liste „Zuletzt verwendet“ entfernen"
+
+#: src/util.rs
+msgid "Computador"
+msgstr "Rechner"
+
+#: src/util.rs
+msgid "Rede"
+msgstr "Netzwerk"
+
+#: src/util.rs
+msgid "Sistema de arquivos (administrador)"
+msgstr "Dateisystem (Administrator)"
+
+#: src/window.rs
+msgid "Verificar por atualizações…"
+msgstr "Nach Aktualisierungen suchen …"
+
+#: src/update_check.rs
+msgid "Verificar por atualizações"
+msgstr "Nach Aktualisierungen suchen"
+
+#: src/update_check.rs
+msgid "Verificando atualizações…"
+msgstr "Suche nach Aktualisierungen läuft …"
+
+#: src/update_check.rs
+msgid "Consultando o GitHub…"
+msgstr "GitHub wird abgefragt …"
+
+#: src/update_check.rs
+msgid "Há uma atualização disponível"
+msgstr "Eine Aktualisierung ist verfügbar"
+
+#: src/update_check.rs
+msgid "Você usa uma versão mais nova que a última publicada"
+msgstr "Sie verwenden eine neuere Version als die zuletzt veröffentlichte"
+
+#: src/update_check.rs
+msgid "O Colunas está atualizado"
+msgstr "Colunas ist aktuell"
+
+#: src/update_check.rs
+msgid "Abrir página do Release"
+msgstr "Release-Seite öffnen"
+
+#: src/update_check.rs
+msgid "Não foi possível verificar atualizações"
+msgstr "Suche nach Aktualisierungen nicht möglich"
+
+#: src/update_check.rs
+msgid "Abrir página de Releases"
+msgstr "Seite mit allen Releases öffnen"
+
+#: src/update_check.rs
+msgid "Sem resposta do GitHub. Confira a conexão com a internet."
+msgstr "Keine Antwort von GitHub. Überprüfen Sie die Internetverbindung."
+
+#: src/update_check.rs
+msgid "O GitHub respondeu em um formato inesperado."
+msgstr "GitHub hat in einem unerwarteten Format geantwortet."
+
+#: src/update_check.rs
+msgid "Para verificar atualizações é preciso ter o curl ou o wget instalado."
+msgstr "Um nach Aktualisierungen zu suchen, muss curl oder wget installiert sein."
+
+#: src/update_check.rs
+msgid "Instalada"
+msgstr "Installiert"
+
+#: src/update_check.rs
+msgid "Mais recente"
+msgstr "Neueste"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. Veja as novidades e baixe pela página do Release."
+msgstr "Eine neue Version von Colunas wurde veröffentlicht. Sehen Sie sich die Neuerungen an und laden Sie sie von der Release-Seite herunter."
+
+#: src/update_check.rs
+msgid "Esta versão ainda não foi publicada como Release no GitHub."
+msgstr "Diese Version wurde noch nicht als Release auf GitHub veröffentlicht."
+
+#: src/update_check.rs
+msgid "Você já usa a versão mais recente publicada."
+msgstr "Sie verwenden bereits die neueste veröffentlichte Version."
+
+#: src/terminal.rs src/window.rs src/shortcuts.rs
+msgid "Terminal"
+msgstr "Terminal"
+
+#: src/terminal.rs
+msgid "Abrir em janela separada"
+msgstr "In eigenem Fenster öffnen"
+
+#: src/terminal.rs
+msgid "Ocultar terminal"
+msgstr "Terminal ausblenden"
+
+#: src/terminal.rs
+msgid "Mover para a direita"
+msgstr "Nach rechts verschieben"
+
+#: src/terminal.rs
+msgid "Mover para baixo"
+msgstr "Nach unten verschieben"
+
+#: src/terminal.rs
+msgid "Selecionar tudo"
+msgstr "Alles auswählen"
+
+#: src/terminal.rs
+msgid "Um programa ainda está rodando no terminal"
+msgstr "Im Terminal läuft noch ein Programm"
+
+#: src/terminal.rs
+msgid "O terminal ainda está rodando “{}”"
+msgstr "Im Terminal läuft noch „{}“"
+
+#: src/terminal.rs
+msgid "Fechar a janela encerra esse programa."
+msgstr "Das Schließen des Fensters beendet dieses Programm."
+
+#: src/terminal.rs
+msgid "Fechar mesmo assim"
+msgstr "Trotzdem schließen"
+
+#: src/shortcuts.rs
+msgid "Mostrar ou ocultar o terminal"
+msgstr "Terminal ein- oder ausblenden"
+
+#: src/shortcuts.rs
+msgid "Copiar no terminal"
+msgstr "Im Terminal kopieren"
+
+#: src/shortcuts.rs
+msgid "Colar no terminal"
+msgstr "Im Terminal einfügen"
+
+#: src/terminal.rs
+msgid "{} item não foi inserido (nome com caracteres que o terminal não aceita com segurança ou local sem caminho)."
+msgid_plural "{} itens não foram inseridos (nomes com caracteres que o terminal não aceita com segurança ou locais sem caminho)."
+msgstr[0] "{} Objekt wurde nicht eingefügt (Name mit Zeichen, die das Terminal nicht sicher annehmen kann, oder Ort ohne Pfad)."
+msgstr[1] "{} Objekte wurden nicht eingefügt (Namen mit Zeichen, die das Terminal nicht sicher annehmen kann, oder Orte ohne Pfad)."
+
+#: src/terminal.rs
+msgid "Texto em {}%"
+msgstr "Text bei {} %"
+
+#: src/shortcuts.rs
+msgid "Aumentar o texto do terminal"
+msgstr "Terminaltext vergrößern"
+
+#: src/shortcuts.rs
+msgid "Diminuir o texto do terminal"
+msgstr "Terminaltext verkleinern"
+
+#: src/shortcuts.rs
+msgid "Texto do terminal no tamanho normal"
+msgstr "Terminaltext in normaler Größe"
+
+#: src/terminal.rs
+msgid "Nova aba de terminal (Ctrl+Shift+T)"
+msgstr "Neuer Terminalreiter (Strg+Umschalt+T)"
+
+#: src/terminal.rs
+msgid "Fechar aba (Ctrl+Shift+W)"
+msgstr "Reiter schließen (Strg+Umschalt+W)"
+
+#: src/terminal.rs
+msgid "Fechar a aba encerra esse programa."
+msgstr "Das Schließen des Reiters beendet dieses Programm."
+
+#: src/terminal.rs
+msgid "Fechar a aba"
+msgstr "Reiter schließen"
+
+#: src/terminal.rs
+msgid "{} programa ainda está rodando nas abas do terminal"
+msgid_plural "{} programas ainda estão rodando nas abas do terminal"
+msgstr[0] "{} Programm läuft noch in den Terminalreitern"
+msgstr[1] "{} Programme laufen noch in den Terminalreitern"
+
+#: src/shortcuts.rs
+msgid "Nova aba de terminal"
+msgstr "Neuer Terminalreiter"
+
+#: src/shortcuts.rs
+msgid "Fechar aba de terminal"
+msgstr "Terminalreiter schließen"
+
+#: src/shortcuts.rs
+msgid "Próxima aba de terminal"
+msgstr "Nächster Terminalreiter"
+
+#: src/shortcuts.rs
+msgid "Aba de terminal anterior"
+msgstr "Vorheriger Terminalreiter"
+
+#: src/terminal.rs
+msgid "Soltar arquivos no terminal só funciona com bash ou sh."
+msgstr "Das Ablegen von Dateien im Terminal funktioniert nur mit bash oder sh."
+
+#: src/sysinfo.rs
+msgid "Sistema"
+msgstr "System"
+
+#: src/sysinfo.rs
+msgid "Kernel"
+msgstr "Kernel"
+
+#: src/sysinfo.rs
+msgid "Tempo ligado"
+msgstr "Laufzeit"
+
+#: src/sysinfo.rs
+msgid "Ambiente"
+msgstr "Umgebung"
+
+#: src/sysinfo.rs
+msgid "Tema"
+msgstr "Thema"
+
+#: src/sysinfo.rs
+msgid "Ícones"
+msgstr "Symbole"
+
+#: src/sysinfo.rs
+msgid "Resolução"
+msgstr "Auflösung"
+
+#: src/sysinfo.rs
+msgid "Shell"
+msgstr "Shell"
+
+#: src/sysinfo.rs
+msgid "Processador"
+msgstr "Prozessor"
+
+#: src/sysinfo.rs
+msgid "Placa de vídeo"
+msgstr "Grafikkarte"
+
+#: src/sysinfo.rs
+msgid "Memória"
+msgstr "Speicher"
+
+#: src/sysinfo.rs
+msgid "Swap"
+msgstr "Swap"
+
+#: src/sysinfo.rs
+msgid "Disco (/)"
+msgstr "Datenträger (/)"
+
+#: src/sysinfo.rs
+msgid "{} dia"
+msgid_plural "{} dias"
+msgstr[0] "{} Tag"
+msgstr[1] "{} Tage"
+
+#: src/preview.rs
+msgid "Uso do disco"
+msgstr "Speicherbelegung"
+
+#: src/preview.rs
+msgid "Este computador"
+msgstr "Dieser Rechner"
+
+#: src/item_view.rs
+msgid "Ordenar por"
+msgstr "Sortieren nach"
+
+#: src/item_view.rs
+msgid "Tamanho (maiores primeiro)"
+msgstr "Größe (größte zuerst)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais recentes primeiro)"
+msgstr "Änderungsdatum (neueste zuerst)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais antigos primeiro)"
+msgstr "Änderungsdatum (älteste zuerst)"
+
+#: src/item_view.rs
+msgid "Pastas primeiro"
+msgstr "Ordner zuerst"
+
+#: src/util.rs
+msgid "Não foi possível executar “{}”"
+msgstr "„{}“ konnte nicht ausgeführt werden"
+
+#: src/util.rs
+msgid "O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."
+msgstr "Die Datei ist nicht als ausführbar gekennzeichnet. Um sie auszuführen, aktivieren Sie „Ausführen als Programm erlauben“ unter Eigenschaften › Zugriffsrechte."
+
+#: src/util.rs
+msgid "O programa fechou logo ao abrir (código {})."
+msgstr "Das Programm wurde gleich nach dem Start beendet (Code {})."
+
+#: src/util.rs
+msgid "O programa foi interrompido logo ao abrir."
+msgstr "Das Programm wurde gleich nach dem Start abgebrochen."
+
+#: src/util.rs
+msgid "O arquivo não é um programa compatível com este computador."
+msgstr "Die Datei ist kein mit diesem Rechner kompatibles Programm."
+
+#: src/util.rs
+msgid "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+msgstr "Das System hat die Ausführung des Programms nicht erlaubt. Der Datenträger oder Ordner ist möglicherweise ohne Ausführungsrecht eingehängt."
+
+#: src/util.rs
+msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+msgstr "Die Datei wurde nicht gefunden, oder es fehlt eine Komponente, die das Programm benötigt."
+
+#: src/folder_view.rs
+msgid "Exibindo {} item…"
+msgid_plural "Exibindo {} itens…"
+msgstr[0] "{} Objekt wird angezeigt …"
+msgstr[1] "{} Objekte werden angezeigt …"
+
+#: src/folder_view.rs
+msgid "Ajustando {} item ao novo tamanho…"
+msgid_plural "Ajustando {} itens ao novo tamanho…"
+msgstr[0] "{} Objekt wird an die neue Größe angepasst …"
+msgstr[1] "{} Objekte werden an die neue Größe angepasst …"
+
+#: src/window.rs
+msgid "Aumentar zoom"
+msgstr "Vergrößern"
+
+#: src/window.rs
+msgid "Reduzir zoom"
+msgstr "Verkleinern"
+
+#: src/window.rs
+msgid "Tamanho normal"
+msgstr "Normale Größe"
+
+#: src/preview.rs
+msgid "Código"
+msgstr "Code"
+
+#: src/preview.rs
+msgid "Detalhes da imagem"
+msgstr "Bilddetails"
+
+#: src/preview.rs
+msgid "Partes ativas ou externas do SVG foram ignoradas."
+msgstr "Aktive oder externe Teile der SVG-Datei wurden ignoriert."
+
+#: src/preview.rs
+msgid "Abrir no visualizador de imagens"
+msgstr "Im Bildbetrachter öffnen"
+
+#: src/preview.rs
+msgid "GIF animado: aqui aparece só um quadro."
+msgstr "Animiertes GIF: Hier wird nur ein Einzelbild angezeigt."
+
+#: src/svg_preview.rs
+msgid "Não foi possível desenhar o SVG."
+msgstr "Die SVG-Datei konnte nicht gezeichnet werden."
+
+#: src/svg_preview.rs
+msgid "O SVG demorou demais para ser desenhado."
+msgstr "Das Zeichnen der SVG-Datei hat zu lange gedauert."
+
+#: src/svg_preview.rs
+msgid "O SVG tem erros e não pôde ser mostrado como imagem."
+msgstr "Die SVG-Datei enthält Fehler und konnte nicht als Bild angezeigt werden."
+
+#: src/svg_preview.rs
+msgid "O SVG usa entidades XML não permitidas."
+msgstr "Die SVG-Datei verwendet nicht erlaubte XML-Entitäten."
+
+#: src/svg_preview.rs
+msgid "O SVG é complexo demais (referências demais ou em ciclo)."
+msgstr "Die SVG-Datei ist zu komplex (zu viele oder zirkuläre Verweise)."
+
+#: src/svg_preview.rs
+msgid "O suporte a SVG (librsvg) não está instalado."
+msgstr "Die SVG-Unterstützung (librsvg) ist nicht installiert."
+
+#: src/svg_preview.rs
+msgid "SVG grande demais para mostrar como imagem."
+msgstr "SVG-Datei zu groß für die Anzeige als Bild."
+
+#: src/window.rs
+msgid "Ao iniciar, abrir"
+msgstr "Beim Start öffnen"
+
+#: src/window.rs
+msgid "Última sessão"
+msgstr "Letzte Sitzung"
+
+#: src/window.rs
+msgid "Outra pasta…"
+msgstr "Anderer Ordner …"
+
+#: src/window.rs
+msgid "Pasta ao iniciar"
+msgstr "Startordner"
+
+#: src/permissions.rs
+msgid "{} (número no servidor)"
+msgstr "{} (Nummer auf dem Server)"
+
+#: src/keymap.rs
+msgid "As combinações com a tecla Super são do ambiente gráfico."
+msgstr "Kombinationen mit der Super-Taste gehören der Arbeitsumgebung."
+
+#: src/keymap.rs
+msgid "Backspace sozinho deixa a ação sem atalho nesta janela."
+msgstr "Die Rücktaste allein entfernt in diesem Fenster das Tastenkürzel der Aktion."
+
+#: src/keymap.rs
+msgid "Esc cancela e fecha; não pode ser atalho."
+msgstr "Esc bricht ab und schließt; es kann kein Tastenkürzel sein."
+
+#: src/keymap.rs
+msgid "Letras, números e símbolos sem Ctrl ou Alt servem para achar itens pelo nome nas listas."
+msgstr "Buchstaben, Zahlen und Symbole ohne Strg oder Alt dienen dazu, Objekte in den Listen nach Namen zu finden."
+
+#: src/keymap.rs
+msgid "O atalho padrão {} está agora em “{}”. Mude aquele atalho antes."
+msgstr "Das Standardkürzel {} gehört jetzt zu „{}“. Ändern Sie zuerst jenes Tastenkürzel."
+
+#: src/keymap.rs
+msgid "Sem Ctrl ou Alt, só as teclas F1 a F12 podem ser atalho da janela: as outras servem para digitar."
+msgstr "Ohne Strg oder Alt können nur die Tasten F1 bis F12 Fensterkürzel sein: Die anderen dienen zum Schreiben."
+
+#: src/keymap.rs
+msgid "Tab passa o foco de uma parte da janela para outra."
+msgstr "Tab bewegt den Fokus von einem Teil des Fensters zum anderen."
+
+#: src/keymap.rs
+msgid "{} abre o item ou sobe para a pasta de cima nas listas (atalho fixo)."
+msgstr "{} öffnet das Objekt oder wechselt in den Listen zum übergeordneten Ordner (festes Tastenkürzel)."
+
+#: src/keymap.rs
+msgid "{} abre o resultado numa aba nova na paleta de comandos."
+msgstr "{} öffnet das Ergebnis in der Befehlspalette in einem neuen Reiter."
+
+#: src/keymap.rs
+msgid "{} já é de “{}”."
+msgstr "{} gehört bereits zu „{}“."
+
+#: src/keymap.rs
+msgid "{} não pode ser usado como atalho."
+msgstr "{} kann nicht als Tastenkürzel verwendet werden."
+
+#: src/keymap.rs
+msgid "{} põe ou tira uma das etiquetas 1 a 7 (atalho fixo)."
+msgstr "{} setzt oder entfernt eines der Etiketten 1 bis 7 (festes Tastenkürzel)."
+
+#: src/keymap.rs
+msgid "{} seleciona tudo nas listas e nos campos de texto."
+msgstr "{} wählt in den Listen und in Textfeldern alles aus."
+
+#: src/keymap.rs
+msgid "{} é do sistema ({}): a tecla não chegaria ao Colunas."
+msgstr "{} gehört dem System ({}): Die Taste würde Colunas nicht erreichen."
+
+#: src/keymap.rs
+msgid "{} é usado para editar o texto nos campos de texto."
+msgstr "{} dient zum Bearbeiten von Text in Textfeldern."
+
+#: src/keymap.rs
+msgid "{} é usado para navegar nas listas e mover o cursor nos campos de texto."
+msgstr "{} dient zum Navigieren in den Listen und zum Bewegen des Cursors in Textfeldern."
+
+#: src/shortcuts.rs
+msgid "Buscar atalho"
+msgstr "Tastenkürzel suchen"
+
+#: src/shortcuts.rs
+msgid "Clique num atalho para trocá-lo e pressione as teclas novas. Esc cancela; Backspace deixa a ação sem atalho."
+msgstr "Klicken Sie auf ein Tastenkürzel, um es zu ändern, und drücken Sie die neuen Tasten. Esc bricht ab; die Rücktaste entfernt das Tastenkürzel der Aktion."
+
+#: src/shortcuts.rs
+msgid "Clique para trocar o atalho"
+msgstr "Klicken, um das Tastenkürzel zu ändern"
+
+#: src/shortcuts.rs
+msgid "Este atalho é fixo e não pode ser mudado."
+msgstr "Dieses Tastenkürzel ist fest und kann nicht geändert werden."
+
+#: src/shortcuts.rs
+msgid "Os atalhos que você mudou voltam a ser os originais do Colunas."
+msgstr "Die von Ihnen geänderten Tastenkürzel werden auf die ursprünglichen von Colunas zurückgesetzt."
+
+#: src/shortcuts.rs
+msgid "Os atalhos voltaram ao padrão."
+msgstr "Die Tastenkürzel wurden auf die Vorgaben zurückgesetzt."
+
+#: src/shortcuts.rs
+msgid "Pressione as teclas novas…"
+msgstr "Drücken Sie die neuen Tasten …"
+
+#: src/shortcuts.rs
+msgid "Restaurar padrões"
+msgstr "Vorgaben wiederherstellen"
+
+#: src/shortcuts.rs
+msgid "Restaurar todos os atalhos?"
+msgstr "Alle Tastenkürzel zurücksetzen?"
+
+#: src/shortcuts.rs
+msgid "Sem atalho"
+msgstr "Kein Tastenkürzel"
+
+#: src/shortcuts.rs
+msgid "Volta todos os atalhos aos originais do Colunas"
+msgstr "Setzt alle Tastenkürzel auf die ursprünglichen von Colunas zurück"
+
+#: src/shortcuts.rs
+msgid "Voltar ao padrão ({})"
+msgstr "Auf Vorgabe zurücksetzen ({})"
+
+#: src/shortcuts.rs
+msgid "fixo"
+msgstr "fest"
+
+#: src/shortcuts.rs
+msgid "{} também é usado pelo sistema ({}) e pode não chegar ao Colunas."
+msgstr "{} wird auch vom System verwendet ({}) und erreicht Colunas möglicherweise nicht."
+
+#: src/shortcuts.rs
+msgid "“{}” ficou sem atalho."
+msgstr "„{}“ hat kein Tastenkürzel mehr."
+
+#: src/system_keys.rs
+msgid "alternar entre janelas"
+msgstr "zwischen Fenstern wechseln"
+
+#: src/system_keys.rs
+msgid "atalho personalizado"
+msgstr "eigenes Tastenkürzel"
+
+#: src/system_keys.rs
+msgid "capturar a tela"
+msgstr "Bildschirmfoto aufnehmen"
+
+#: src/system_keys.rs
+msgid "fechar a janela"
+msgstr "Fenster schließen"
+
+#: src/system_keys.rs
+msgid "menu da janela"
+msgstr "Fenstermenü"
+
+#: src/system_keys.rs
+msgid "reiniciar a sessão gráfica"
+msgstr "grafische Sitzung neu starten"
+
+#: src/system_keys.rs
+msgid "sair ou desligar"
+msgstr "abmelden oder ausschalten"
+
+#: src/system_keys.rs
+msgid "trocar de terminal virtual"
+msgstr "virtuelles Terminal wechseln"
+
+#: src/keymap.rs
+msgid "Alt com uma letra ou número abre os menus da barra (Arquivo, Editar…)."
+msgstr "Alt mit einem Buchstaben oder einer Zahl öffnet die Menüs der Menüleiste (Datei, Bearbeiten …)."
+
+#: src/keymap.rs
+msgid "{} abre a barra de menus ou o menu de contexto."
+msgstr "{} öffnet die Menüleiste oder das Kontextmenü."
+
+#: src/oplog.rs src/photo_info.rs
+msgid "{} s"
+msgstr "{} s"
+
+#: src/oplog.rs
+msgid "{} min {} s"
+msgstr "{} min {} s"
+
+#: src/oplog.rs src/sysinfo.rs
+msgid "{} h {} min"
+msgstr "{} h {} min"
+
+#: src/sysinfo.rs
+msgid "{} min"
+msgstr "{} min"
+
+#: src/jobs.rs
+msgid "{}/s"
+msgstr "{}/s"
+
+#: src/audio.rs
+msgid "{} kbps"
+msgstr "{} kbit/s"
+
+#: src/photo_info.rs src/preview.rs
+msgid "{} × {} pixels"
+msgstr "{} × {} Pixel"
+
+#: src/photo_info.rs
+msgid "Flash"
+msgstr "Blitz"
+
+#: src/i18n.rs
+msgid "kB"
+msgstr "kB"
+
+#: src/search.rs src/duplicates.rs
+msgid "KB"
+msgstr "KB"
+
+#: src/i18n.rs src/search.rs src/duplicates.rs
+msgid "MB"
+msgstr "MB"
+
+#: src/i18n.rs src/search.rs
+msgid "GB"
+msgstr "GB"
+
+#: src/i18n.rs
+msgid "TB"
+msgstr "TB"
+
+#: src/i18n.rs
+msgid "PB"
+msgstr "PB"
+
+#: src/i18n.rs
+msgid "EB"
+msgstr "EB"
+
+#: src/file_ops.rs src/tab.rs src/admin.rs
+msgid "“{}”"
+msgstr "„{}“"
+
+#: src/archive.rs src/batch_rename.rs src/compare.rs src/file_diff.rs src/file_ops.rs
+msgid "“{}”: {}"
+msgstr "„{}“: {}"
+
+#: src/conflict.rs
+msgctxt "item-em-conflito"
+msgid "Novo"
+msgstr "Neu"

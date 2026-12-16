@@ -1,6 +1,8 @@
-//! Idiomas da interface: Português (Brasil) e English. Na primeira execução
-//! vale o idioma do sistema (português em qualquer variante → Português;
-//! outro idioma ou desconhecido → English); depois, a escolha guardada.
+//! Idiomas da interface (`Lang`): Português (Brasil), English, Español,
+//! Deutsch, Français, Italiano, Русский, 简体中文 e 日本語. Na primeira
+//! execução vale o idioma do sistema, em qualquer variante regional (chinês
+//! só o simplificado; idioma sem tradução ou desconhecido → English); depois,
+//! a escolha guardada.
 //!
 //! Os textos ficam no código em português e passam pelas macros abaixo, no
 //! estilo do gettext (o texto em português é a chave da tradução):
@@ -14,10 +16,15 @@
 //! - `n_!("Texto")` — só marca um texto guardado numa constante; ele é
 //!   traduzido onde é mostrado, com `i18n::tr(texto)`.
 //!
-//! As traduções ficam em `po/en.po` (formato gettext, editável no Poedit),
-//! embutido no programa na compilação: nada é traduzido automaticamente e o
-//! programa continua sendo um arquivo só. O teste `todos_os_textos_tem_traducao`
-//! confere que todo texto marcado no código tem tradução.
+//! As traduções ficam em `po/<idioma>.po` (formato gettext, editável no
+//! Poedit), embutidas no programa na compilação: nada é traduzido
+//! automaticamente e o programa continua sendo um arquivo só. Cada arquivo só
+//! é lido quando o idioma dele é usado. Se faltar um texto num idioma, aparece
+//! o inglês e, se também faltar, o português. O teste
+//! `todos_os_textos_tem_traducao` confere que nada falta.
+//!
+//! Para acrescentar um idioma: `po/xx.po`, uma linha em `Lang` e as respostas
+//! que o compilador pedir (nome, código, plural, formatos).
 //!
 //! Datas, horas, números e tamanhos também seguem o idioma escolhido
 //! (`format_date`, `format_number`, `format_size`...).
@@ -84,16 +91,33 @@ macro_rules! n_ {
 pub enum Lang {
     PtBr,
     En,
+    Es,
+    De,
+    Fr,
+    It,
+    Ru,
+    ZhCn,
+    Ja,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 2] = [Lang::PtBr, Lang::En];
+    /// Todos, na ordem do menu (a mesma do `enum`: `store` e `current`
+    /// guardam a posição).
+    pub const ALL: [Lang; 9] =
+        [Lang::PtBr, Lang::En, Lang::Es, Lang::De, Lang::Fr, Lang::It, Lang::Ru, Lang::ZhCn, Lang::Ja];
 
     /// Código guardado nas preferências.
     pub fn code(self) -> &'static str {
         match self {
             Lang::PtBr => "pt-BR",
             Lang::En => "en",
+            Lang::Es => "es",
+            Lang::De => "de",
+            Lang::Fr => "fr",
+            Lang::It => "it",
+            Lang::Ru => "ru",
+            Lang::ZhCn => "zh_CN",
+            Lang::Ja => "ja",
         }
     }
 
@@ -106,6 +130,52 @@ impl Lang {
         match self {
             Lang::PtBr => "Português (Brasil)",
             Lang::En => "English",
+            Lang::Es => "Español",
+            Lang::De => "Deutsch",
+            Lang::Fr => "Français",
+            Lang::It => "Italiano",
+            Lang::Ru => "Русский",
+            Lang::ZhCn => "简体中文",
+            Lang::Ja => "日本語",
+        }
+    }
+
+    /// Arquivo de traduções (`None` no português, que é o texto do código).
+    fn po(self) -> Option<&'static str> {
+        match self {
+            Lang::PtBr => None,
+            Lang::En => Some(include_str!("../po/en.po")),
+            Lang::Es => Some(include_str!("../po/es.po")),
+            Lang::De => Some(include_str!("../po/de.po")),
+            Lang::Fr => Some(include_str!("../po/fr.po")),
+            Lang::It => Some(include_str!("../po/it.po")),
+            Lang::Ru => Some(include_str!("../po/ru.po")),
+            Lang::ZhCn => Some(include_str!("../po/zh_CN.po")),
+            Lang::Ja => Some(include_str!("../po/ja.po")),
+        }
+    }
+
+    /// Quantas formas de plural o idioma tem (`nplurals` do .po).
+    fn plural_forms(self) -> usize {
+        match self {
+            Lang::ZhCn | Lang::Ja => 1,
+            Lang::Ru => 3,
+            _ => 2,
+        }
+    }
+
+    /// Qual forma usar para `n` (`plural` do .po).
+    fn plural_index(self, n: u64) -> usize {
+        match self {
+            Lang::ZhCn | Lang::Ja => 0,
+            Lang::Fr => (n > 1) as usize,
+            // 1, 21, 31... / 2 a 4, 22 a 24... / 0, 5 a 20, 25 a 30...
+            Lang::Ru => match (n % 10, n % 100) {
+                (1, teens) if teens != 11 => 0,
+                (2..=4, teens) if !(12..=14).contains(&teens) => 1,
+                _ => 2,
+            },
+            _ => (n != 1) as usize,
         }
     }
 }
@@ -124,14 +194,11 @@ pub fn current() -> Lang {
     if let Some(lang) = TEST_LANG.with(|l| l.get()) {
         return lang;
     }
-    match CURRENT.load(Ordering::Relaxed) {
-        1 => Lang::En,
-        _ => Lang::PtBr,
-    }
+    Lang::ALL.get(CURRENT.load(Ordering::Relaxed) as usize).copied().unwrap_or(Lang::PtBr)
 }
 
 fn store(lang: Lang) {
-    CURRENT.store(if lang == Lang::En { 1 } else { 0 }, Ordering::Relaxed);
+    CURRENT.store(lang as u8, Ordering::Relaxed);
 }
 
 thread_local! {
@@ -172,8 +239,8 @@ const LOCALE_FILES: [&str; 5] = [
     "/etc/locale",
 ];
 
-/// Português (qualquer variante) se o sistema pede português; senão, ou se
-/// não der para saber, inglês.
+/// O idioma que o sistema pede, se o Colunas o tiver; senão, ou se não der
+/// para saber, inglês.
 fn detect_system_language() -> Lang {
     let env = |name: &str| std::env::var(name).ok();
     let mut files: Vec<String> = Vec::new();
@@ -200,21 +267,43 @@ fn language_from_sources(env: impl Fn(&str) -> Option<String>, files: impl IntoI
             })
         })
     });
-    match found.as_deref() {
-        Some("pt") => Lang::PtBr,
-        _ => Lang::En,
-    }
+    found.unwrap_or(Lang::En)
 }
 
-/// Código do idioma de um valor de locale: "pt_BR.UTF-8" → "pt",
-/// "pt_PT:en" (lista do LANGUAGE) → "pt". `None` para vazio, "C" e "POSIX",
-/// que não dizem idioma nenhum.
-fn locale_language(value: &str) -> Option<String> {
+/// Idioma da interface para um valor de locale: "pt_BR.UTF-8" → português,
+/// "de_AT:de" (lista do LANGUAGE) → alemão, "nl_NL" (sem tradução) → inglês.
+/// `None` para vazio, "C" e "POSIX", que não dizem idioma nenhum.
+fn locale_language(value: &str) -> Option<Lang> {
     value.split(':').find_map(|entry| {
-        let code = entry.trim().split(['_', '-', '.', '@']).next()?.to_ascii_lowercase();
-        let known = !code.is_empty() && code != "c" && code != "posix" && code.chars().all(|c| c.is_ascii_alphabetic());
-        known.then_some(code)
+        // idioma[_REGIÃO][.codificação][@variante]
+        let name = entry.trim().split(['.', '@']).next()?.to_ascii_lowercase();
+        let mut parts = name.split(['_', '-']);
+        let code = parts.next()?;
+        if code.is_empty() || code == "c" || code == "posix" || !code.chars().all(|c| c.is_ascii_alphabetic()) {
+            return None;
+        }
+        Some(match code {
+            "pt" => Lang::PtBr,
+            "es" => Lang::Es,
+            "de" => Lang::De,
+            "fr" => Lang::Fr,
+            "it" => Lang::It,
+            "ru" => Lang::Ru,
+            "ja" => Lang::Ja,
+            "zh" if is_simplified_chinese(parts) => Lang::ZhCn,
+            _ => Lang::En,
+        })
     })
+}
+
+/// Chinês simplificado ou tradicional, pela escrita ("Hans"/"Hant") ou, sem
+/// ela, pela região. Só "zh" é o simplificado.
+fn is_simplified_chinese<'a>(parts: impl Iterator<Item = &'a str>) -> bool {
+    let parts: Vec<&str> = parts.collect();
+    if parts.contains(&"hans") {
+        return true;
+    }
+    !parts.iter().any(|p| ["hant", "tw", "hk", "mo"].contains(p))
 }
 
 /// Pares NOME=valor de um arquivo de locale (aceita `export`, aspas e
@@ -270,15 +359,30 @@ pub fn original_language() -> Option<OsString> {
     ORIGINAL_LANGUAGE.get().cloned().flatten()
 }
 
+/// Valor da variável LANGUAGE para o GTK falar `lang`. `original` é o
+/// LANGUAGE do sistema.
+fn toolkit_language(lang: Lang, original: Option<OsString>) -> OsString {
+    let value = match lang {
+        Lang::PtBr => "pt_BR:pt",
+        // O inglês não aproveita o do sistema: numa lista como "en:pt_BR", o
+        // gettext não acha catálogo "en" e cairia no português.
+        Lang::En => return "en_US:en".into(),
+        // O sistema pode pedir "zh" ou "zh_SG", que o GTK não tem.
+        Lang::ZhCn => return "zh_CN:zh".into(),
+        Lang::Es | Lang::De | Lang::Fr | Lang::It | Lang::Ru | Lang::Ja => lang.code(),
+    };
+    match original {
+        // O sistema já pede este idioma (talvez numa variante regional, como
+        // "es_MX:es"): fica como está.
+        Some(orig) if locale_language(&orig.to_string_lossy()) == Some(lang) => orig,
+        _ => value.into(),
+    }
+}
+
 /// Faz as traduções do GTK e do GLib seguirem o idioma escolhido, pela
 /// variável LANGUAGE do gettext.
 fn apply_to_toolkit(lang: Lang, running: bool) {
-    let value: OsString = match (lang, original_language()) {
-        // O sistema já pede português: fica como está.
-        (Lang::PtBr, Some(orig)) if orig.to_string_lossy().starts_with("pt") => orig,
-        (Lang::PtBr, _) => "pt_BR:pt".into(),
-        (Lang::En, _) => "en_US:en".into(),
-    };
+    let value = toolkit_language(lang, original_language());
     // Feito na thread da interface, no começo ou na troca pelo menu.
     std::env::set_var("LANGUAGE", value);
     if running {
@@ -313,36 +417,49 @@ pub fn prepare_command(cmd: &mut std::process::Command) {
 }
 
 // ----------------------------------------------------------------------
-// Catálogo de traduções (po/en.po)
+// Catálogos de traduções (po/*.po)
 // ----------------------------------------------------------------------
-
-const EN_PO: &str = include_str!("../po/en.po");
 
 /// Separa o contexto do texto na chave (como no gettext).
 const CTX_SEP: char = '\u{4}';
 
-struct Translation {
-    one: &'static str,
-    other: Option<&'static str>,
+/// Texto em português (com o contexto, se houver) → formas da tradução: uma
+/// só, ou uma para cada plural do idioma.
+type Catalog = HashMap<String, Vec<&'static str>>;
+
+/// Traduções de um idioma, lidas na primeira vez em que ele é usado.
+fn catalog(lang: Lang) -> Option<&'static Catalog> {
+    static CATALOGS: [OnceLock<Catalog>; Lang::ALL.len()] = [const { OnceLock::new() }; Lang::ALL.len()];
+    let po = lang.po()?;
+    Some(CATALOGS[lang as usize].get_or_init(|| build_catalog(lang, po)))
 }
 
-fn english() -> &'static HashMap<String, Translation> {
-    static EN: OnceLock<HashMap<String, Translation>> = OnceLock::new();
-    EN.get_or_init(|| {
-        parse_po(EN_PO)
-            .into_iter()
-            .filter(|e| !e.msgstr.is_empty() && !e.msgstr[0].is_empty())
-            .map(|e| {
-                let key = match e.msgctxt {
-                    Some(ctx) => format!("{ctx}{CTX_SEP}{}", e.msgid),
-                    None => e.msgid,
-                };
-                let mut forms = e.msgstr.into_iter().map(|s| &*Box::leak(s.into_boxed_str()));
-                let one = forms.next().unwrap_or_default();
-                (key, Translation { one, other: forms.next() })
-            })
-            .collect()
-    })
+fn build_catalog(lang: Lang, po: &str) -> Catalog {
+    parse_po(po)
+        .into_iter()
+        // Tradução ausente ou pela metade não entra: vale a do inglês.
+        .filter(|e| {
+            let forms = if e.msgid_plural.is_some() { lang.plural_forms() } else { 1 };
+            e.msgstr.len() == forms && e.msgstr.iter().all(|s| !s.is_empty())
+        })
+        .map(|e| {
+            let key = match e.msgctxt {
+                Some(ctx) => format!("{ctx}{CTX_SEP}{}", e.msgid),
+                None => e.msgid,
+            };
+            (key, e.msgstr.into_iter().map(|s| &*Box::leak(s.into_boxed_str())).collect())
+        })
+        .collect()
+}
+
+/// Formas da tradução de `key` no idioma atual ou, se faltar nele, em inglês,
+/// com o idioma em que foi achada. `None` = fica o português.
+fn lookup(key: &str) -> Option<(Lang, &'static [&'static str])> {
+    let lang = current();
+    if lang == Lang::PtBr {
+        return None;
+    }
+    [lang, Lang::En].into_iter().find_map(|l| catalog(l)?.get(key).map(|forms| (l, forms.as_slice())))
 }
 
 /// Um registro do arquivo .po.
@@ -460,31 +577,47 @@ fn unquote(s: &str) -> String {
 /// Tradução de um texto (o próprio texto em português, ou se faltar a
 /// tradução).
 pub fn tr<'a>(msgid: &'a str) -> &'a str {
-    if current() == Lang::PtBr {
-        return msgid;
-    }
-    english().get(msgid).map(|t| t.one).unwrap_or(msgid)
+    lookup(msgid).map(|(_, forms)| forms[0]).unwrap_or(msgid)
 }
 
 /// Tradução de um texto num contexto (`msgctxt`).
 pub fn trc<'a>(ctx: &str, msgid: &'a str) -> &'a str {
-    if current() == Lang::PtBr {
-        return msgid;
-    }
-    english().get(&format!("{ctx}{CTX_SEP}{msgid}")).map(|t| t.one).unwrap_or(msgid)
+    lookup(&format!("{ctx}{CTX_SEP}{msgid}")).map(|(_, forms)| forms[0]).unwrap_or(msgid)
 }
 
-/// Singular (`n == 1`) ou plural, traduzido.
+/// Singular ou plural, traduzido, na forma que o idioma usa para `n`.
 pub fn trn<'a>(one: &'a str, other: &'a str, n: u64) -> &'a str {
-    if current() == Lang::PtBr {
-        return if n == 1 { one } else { other };
+    match lookup(one) {
+        // A conta é a do idioma em que a tradução foi achada.
+        Some((lang, forms)) => forms[lang.plural_index(n).min(forms.len() - 1)],
+        None => [one, other][Lang::PtBr.plural_index(n)],
     }
-    match english().get(one) {
-        Some(t) if n == 1 => t.one,
-        Some(t) => t.other.unwrap_or(t.one),
-        None if n == 1 => one,
-        None => other,
+}
+
+/// `text` é (ou termina com) `msgid` em algum dos idiomas? Para textos
+/// guardados quando o idioma era outro.
+pub fn ends_with_any_language(text: &str, msgid: &str) -> bool {
+    text.ends_with(msgid)
+        || Lang::ALL.into_iter().filter_map(catalog).any(|c| c.get(msgid).is_some_and(|t| text.ends_with(t[0])))
+}
+
+/// Rótulo usado no meio de uma frase ("Hoje" → "hoje"). Fora do português e
+/// do inglês só a primeira letra muda, e no alemão os substantivos mantêm a
+/// maiúscula.
+pub fn lower_in_sentence(label: &str) -> String {
+    match current() {
+        Lang::PtBr | Lang::En => label.to_lowercase(),
+        _ => {
+            let mut chars = label.chars();
+            chars.next().map(|c| c.to_lowercase().chain(chars).collect()).unwrap_or_default()
+        }
     }
+}
+
+/// Primeira letra em maiúscula, para começar uma frase.
+pub fn upper_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
 /// Troca `{}` (em ordem) e `{0}`, `{1}`... pelos valores. `{{` e `}}`
@@ -531,15 +664,18 @@ pub fn fill(template: &str, args: &[&dyn Display]) -> String {
 /// Separador decimal do idioma ("," ou ".").
 pub fn decimal_separator() -> char {
     match current() {
-        Lang::PtBr => ',',
-        Lang::En => '.',
+        Lang::En | Lang::ZhCn | Lang::Ja => '.',
+        Lang::PtBr | Lang::Es | Lang::De | Lang::Fr | Lang::It | Lang::Ru => ',',
     }
 }
 
 fn thousands_separator() -> char {
     match current() {
-        Lang::PtBr => '.',
-        Lang::En => ',',
+        Lang::En | Lang::ZhCn | Lang::Ja => ',',
+        Lang::PtBr | Lang::Es | Lang::De | Lang::It => '.',
+        // Espaços que não quebram a linha (o do francês é o estreito).
+        Lang::Fr => '\u{202f}',
+        Lang::Ru => '\u{a0}',
     }
 }
 
@@ -569,7 +705,8 @@ pub fn format_decimal(value: f64, decimals: usize) -> String {
 /// Tamanho legível ("2,3 MB" / "2.3 MB"), com as mesmas unidades do GLib
 /// (múltiplos de 1000).
 pub fn format_size(size: u64) -> String {
-    const UNITS: [&str; 6] = ["kB", "MB", "GB", "TB", "PB", "EB"];
+    // Traduzidas: "Mo" em francês, "МБ" em russo.
+    const UNITS: [&str; 6] = [n_!("kB"), n_!("MB"), n_!("GB"), n_!("TB"), n_!("PB"), n_!("EB")];
     if size < 1000 {
         return trn!("{} byte", "{} bytes", size);
     }
@@ -579,7 +716,7 @@ pub fn format_size(size: u64) -> String {
         value /= 1000.0;
         unit += 1;
     }
-    format!("{} {}", format_decimal(value, 1), UNITS[unit])
+    format!("{} {}", format_decimal(value, 1), tr(UNITS[unit]))
 }
 
 /// Hora: "14:05" ou "2:05 PM".
@@ -587,38 +724,41 @@ pub fn format_time(dt: &glib::DateTime) -> String {
     format_hm(dt.hour(), dt.minute())
 }
 
-/// Hora e minuto: "14:05" ou "2:05 PM".
+/// Hora e minuto: "2:05 PM" em inglês, "14:05" nos outros idiomas.
 pub fn format_hm(hour: i32, minute: i32) -> String {
-    match current() {
-        Lang::PtBr => format!("{hour:02}:{minute:02}"),
-        Lang::En => {
-            let h12 = if hour % 12 == 0 { 12 } else { hour % 12 };
-            format!("{h12}:{minute:02} {}", if hour < 12 { "AM" } else { "PM" })
-        }
+    if current() != Lang::En {
+        return format!("{hour:02}:{minute:02}");
     }
+    let h12 = if hour % 12 == 0 { 12 } else { hour % 12 };
+    format!("{h12}:{minute:02} {}", if hour < 12 { "AM" } else { "PM" })
 }
 
 const MONTHS_EN: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/// Dia, mês e ano: "21/11/2026" ou "Nov 21, 2026".
+fn month_en(month: i32) -> &'static str {
+    MONTHS_EN[(month - 1).clamp(0, 11) as usize]
+}
+
+/// Dia, mês e ano: "21/11/2026", "Nov 21, 2026", "21.11.2026" (alemão e
+/// russo) ou "2026/11/21" (chinês e japonês).
 pub fn format_day(year: i32, month: i32, day: i32) -> String {
     match current() {
-        Lang::PtBr => format!("{day:02}/{month:02}/{year}"),
-        Lang::En => {
-            let m = MONTHS_EN.get((month - 1).clamp(0, 11) as usize).copied().unwrap_or("");
-            format!("{m} {day}, {year}")
-        }
+        Lang::PtBr | Lang::Es | Lang::Fr | Lang::It => format!("{day:02}/{month:02}/{year}"),
+        Lang::En => format!("{} {day}, {year}", month_en(month)),
+        Lang::De | Lang::Ru => format!("{day:02}.{month:02}.{year}"),
+        Lang::ZhCn | Lang::Ja => format!("{year}/{month:02}/{day:02}"),
     }
 }
 
-/// Dia e mês, sem o ano: "21/11" ou "Nov 21".
-pub fn format_day_month(month: i32, day: i32) -> String {
+/// Primeira data de um intervalo: sem o ano ("21/11", "Nov 21"), que já
+/// aparece na segunda; em chinês e japonês, onde ele vem na frente, completa.
+pub fn format_range_start(year: i32, month: i32, day: i32) -> String {
     match current() {
-        Lang::PtBr => format!("{day:02}/{month:02}"),
-        Lang::En => {
-            let m = MONTHS_EN.get((month - 1).clamp(0, 11) as usize).copied().unwrap_or("");
-            format!("{m} {day}")
-        }
+        Lang::PtBr | Lang::Es | Lang::Fr | Lang::It => format!("{day:02}/{month:02}"),
+        Lang::En => format!("{} {day}", month_en(month)),
+        Lang::De => format!("{day:02}.{month:02}."),
+        Lang::Ru => format!("{day:02}.{month:02}"),
+        Lang::ZhCn | Lang::Ja => format_day(year, month, day),
     }
 }
 
@@ -634,14 +774,16 @@ pub fn format_date_time(dt: &glib::DateTime) -> String {
 
 /// Descrição de um tipo de arquivo no idioma escolhido ("Imagem PNG" /
 /// "PNG image"), lida do banco de tipos do sistema (shared-mime-info).
-/// `None` se o tipo não estiver lá.
+/// Se não houver nesse idioma, em inglês. `None` se o tipo não estiver lá.
 pub fn mime_description(content_type: &str) -> Option<String> {
     if content_type.contains("..") || !content_type.contains('/') {
         return None;
     }
-    let wanted: &[&str] = match current() {
+    let own: &[&str] = match current() {
         Lang::PtBr => &["pt_BR", "pt"],
-        Lang::En => &["en_US", "en", ""],
+        Lang::En => &[],
+        Lang::ZhCn => &["zh_CN", "zh_Hans", "zh"],
+        other => &[other.code()],
     };
     let mut dirs = vec![glib::user_data_dir()];
     dirs.extend(glib::system_data_dirs());
@@ -650,7 +792,7 @@ pub fn mime_description(content_type: &str) -> Option<String> {
             continue;
         };
         let comments = mime_comments(&xml);
-        for lang in wanted {
+        for lang in own.iter().chain(&["en_US", "en", ""]) {
             if let Some((_, text)) = comments.iter().find(|(l, _)| l == lang) {
                 return Some(text.clone());
             }
@@ -729,17 +871,91 @@ mod tests {
         assert_eq!(detect(&[("LANG", "pt_PT.UTF-8")], &[]), Lang::PtBr);
         assert_eq!(detect(&[("LANG", "pt_AO.utf8")], &[]), Lang::PtBr);
         assert_eq!(detect(&[("LANG", "pt")], &[]), Lang::PtBr);
-        assert_eq!(detect(&[("LANG", "de_DE.UTF-8")], &[]), Lang::En);
-        assert_eq!(detect(&[("LANG", "es_ES@euro")], &[]), Lang::En);
+        assert_eq!(detect(&[("LANG", "de_DE.UTF-8")], &[]), Lang::De);
+        assert_eq!(detect(&[("LANG", "es_ES@euro")], &[]), Lang::Es);
         // Ordem do gettext: LANGUAGE > LC_ALL > LC_MESSAGES > LANG.
         assert_eq!(detect(&[("LANGUAGE", "pt_BR:en"), ("LANG", "en_US.UTF-8")], &[]), Lang::PtBr);
-        assert_eq!(detect(&[("LC_ALL", "fr_FR.UTF-8"), ("LANG", "pt_BR.UTF-8")], &[]), Lang::En);
+        assert_eq!(detect(&[("LC_ALL", "fr_FR.UTF-8"), ("LANG", "pt_BR.UTF-8")], &[]), Lang::Fr);
         assert_eq!(detect(&[("LC_MESSAGES", "pt_BR.UTF-8"), ("LANG", "en_US.UTF-8")], &[]), Lang::PtBr);
         // C/POSIX e vazio não dizem idioma: passa para a próxima.
         assert_eq!(detect(&[("LANGUAGE", ""), ("LC_ALL", "C.UTF-8"), ("LANG", "pt_BR.UTF-8")], &[]), Lang::PtBr);
         // Nada definido: inglês.
         assert_eq!(detect(&[], &[]), Lang::En);
         assert_eq!(detect(&[("LANG", "C")], &[]), Lang::En);
+    }
+
+    #[test]
+    fn idioma_do_sistema_variantes() {
+        let cases = [
+            // Variante regional usa o idioma base.
+            ("es_MX.UTF-8", Lang::Es),
+            ("es_419", Lang::Es),
+            ("de_AT.UTF-8", Lang::De),
+            ("de_CH:de", Lang::De),
+            ("fr_CA.UTF-8", Lang::Fr),
+            ("fr_BE@euro", Lang::Fr),
+            ("it_CH.UTF-8", Lang::It),
+            ("ru_UA.UTF-8", Lang::Ru),
+            ("ru_RU.KOI8-R", Lang::Ru),
+            ("ja_JP.eucJP", Lang::Ja),
+            ("ja", Lang::Ja),
+            // Chinês simplificado.
+            ("zh", Lang::ZhCn),
+            ("zh_CN.UTF-8", Lang::ZhCn),
+            ("zh_CN.GB18030", Lang::ZhCn),
+            ("zh_SG.UTF-8", Lang::ZhCn),
+            ("zh_Hans", Lang::ZhCn),
+            ("zh-Hans-HK", Lang::ZhCn),
+            // O tradicional não tem tradução.
+            ("zh_TW.UTF-8", Lang::En),
+            ("zh_HK.UTF-8", Lang::En),
+            ("zh_MO", Lang::En),
+            ("zh_Hant", Lang::En),
+            ("zh_Hant_CN", Lang::En),
+            ("zh_TW:zh", Lang::En),
+            // Idiomas sem tradução.
+            ("nl_NL.UTF-8", Lang::En),
+            ("pl_PL.UTF-8", Lang::En),
+            ("ko_KR.UTF-8", Lang::En),
+            ("en_GB.UTF-8", Lang::En),
+            // Códigos parecidos, de três letras, não se confundem.
+            ("est_EE", Lang::En),
+            ("fry_NL", Lang::En),
+        ];
+        for (value, lang) in cases {
+            assert_eq!(detect(&[("LANG", value)], &[]), lang, "LANG={value}");
+            assert_eq!(detect(&[], &[&format!("LANG=\"{value}\"\n")]), lang, "arquivo com {value}");
+        }
+    }
+
+    #[test]
+    fn codigos_guardados() {
+        for lang in Lang::ALL {
+            assert_eq!(Lang::from_code(lang.code()), Some(lang));
+            // `store` e `current` dependem da ordem de `ALL`.
+            assert_eq!(Lang::ALL[lang as usize], lang);
+            // O código guardado também é reconhecido como locale.
+            assert_eq!(locale_language(lang.code()), Some(lang));
+        }
+        // Os que as versões anteriores guardavam continuam valendo.
+        assert_eq!(Lang::from_code("pt-BR"), Some(Lang::PtBr));
+        assert_eq!(Lang::from_code("en"), Some(Lang::En));
+        assert_eq!(Lang::from_code("xx"), None);
+    }
+
+    #[test]
+    fn idioma_do_gtk() {
+        let gtk = |lang, original: Option<&str>| toolkit_language(lang, original.map(OsString::from)).into_string().unwrap();
+        assert_eq!(gtk(Lang::PtBr, None), "pt_BR:pt");
+        assert_eq!(gtk(Lang::En, Some("en:pt_BR")), "en_US:en");
+        assert_eq!(gtk(Lang::De, None), "de");
+        assert_eq!(gtk(Lang::De, Some("pt_BR:pt")), "de");
+        // O sistema já pede o idioma: a variante regional fica.
+        assert_eq!(gtk(Lang::Es, Some("es_MX:es")), "es_MX:es");
+        assert_eq!(gtk(Lang::ZhCn, Some("zh_SG")), "zh_CN:zh");
+        for lang in Lang::ALL {
+            assert_eq!(locale_language(&gtk(lang, None)), Some(lang));
+        }
     }
 
     #[test]
@@ -766,8 +982,16 @@ mod tests {
         assert_eq!(c[1], ("pt_BR".to_string(), "Imagem PNG".to_string()));
     }
 
-    /// Lê os textos literais marcados com tr!, trn! e n_! no código.
-    fn marked_strings() -> Vec<(String, Option<String>, String)> {
+    /// Um texto marcado no código.
+    struct Marked {
+        msgid: String,
+        plural: Option<String>,
+        ctx: Option<String>,
+        file: String,
+    }
+
+    /// Lê os textos literais marcados com tr!, trn!, trc! e n_! no código.
+    fn marked_strings() -> Vec<Marked> {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let mut out = Vec::new();
         for entry in std::fs::read_dir(dir).unwrap() {
@@ -779,7 +1003,7 @@ mod tests {
             let file = path.file_name().unwrap().to_string_lossy().to_string();
             // Só o código antes dos testes de cada arquivo.
             let code: String = src
-                .split("\n#[cfg(test)]")
+                .split("\n#[cfg(test)]\nmod ")
                 .next()
                 .unwrap()
                 .lines()
@@ -812,11 +1036,17 @@ mod tests {
                     if macro_name == "trc!(" {
                         // trc!("contexto", "texto")
                         if let [ctx, msgid] = &lits[..] {
-                            out.push((msgid.clone(), Some(ctx.clone()), file.clone()));
+                            out.push(Marked {
+                                msgid: msgid.clone(),
+                                plural: None,
+                                ctx: Some(ctx.clone()),
+                                file: file.clone(),
+                            });
                         }
                         continue;
                     }
-                    out.push((lits[0].clone(), None, file.clone()));
+                    let plural = if macro_name == "trn!(" { lits.get(1).cloned() } else { None };
+                    out.push(Marked { msgid: lits[0].clone(), plural, ctx: None, file: file.clone() });
                 }
             }
         }
@@ -861,11 +1091,20 @@ mod tests {
         None
     }
 
-    fn in_english<R>(f: impl FnOnce() -> R) -> R {
-        TEST_LANG.with(|l| l.set(Some(Lang::En)));
+    fn in_lang<R>(lang: Lang, f: impl FnOnce() -> R) -> R {
+        TEST_LANG.with(|l| l.set(Some(lang)));
         let r = f();
         TEST_LANG.with(|l| l.set(None));
         r
+    }
+
+    fn in_english<R>(f: impl FnOnce() -> R) -> R {
+        in_lang(Lang::En, f)
+    }
+
+    /// Idiomas que têm arquivo de tradução.
+    fn translated() -> impl Iterator<Item = (Lang, Vec<PoEntry>)> {
+        Lang::ALL.into_iter().filter_map(|l| l.po().map(|po| (l, parse_po(po))))
     }
 
     #[test]
@@ -898,39 +1137,186 @@ mod tests {
 
     #[test]
     fn todos_os_textos_tem_traducao() {
-        let po = parse_po(EN_PO);
-        let mut missing = Vec::new();
-        for (msgid, ctx, file) in marked_strings() {
-            let found = po.iter().any(|e| {
-                e.msgid == msgid && e.msgctxt == ctx && e.msgstr.first().map(|s| !s.is_empty()).unwrap_or(false)
-            });
-            if !found {
-                missing.push(format!("{file}: {msgid:?}"));
+        let marked = marked_strings();
+        let mut problems = Vec::new();
+        for (lang, po) in translated() {
+            let code = lang.code();
+            let mut entries = HashMap::new();
+            for e in &po {
+                if entries.insert((e.msgctxt.as_deref(), e.msgid.as_str()), e).is_some() {
+                    problems.push(format!("{code}: repetido {:?}", e.msgid));
+                }
+                // Nenhuma forma vazia e nenhum texto que o código não usa mais.
+                if e.msgstr.is_empty() || e.msgstr.iter().any(|s| s.trim().is_empty()) {
+                    problems.push(format!("{code}: vazio {:?}", e.msgid));
+                }
+                if !marked.iter().any(|m| m.msgid == e.msgid && m.ctx == e.msgctxt) {
+                    problems.push(format!("{code}: sobrando {:?}", e.msgid));
+                }
+            }
+            for m in &marked {
+                match entries.get(&(m.ctx.as_deref(), m.msgid.as_str())) {
+                    None => problems.push(format!("{code}: falta {:?} ({})", m.msgid, m.file)),
+                    Some(e) if m.plural.is_some() && e.msgid_plural != m.plural => {
+                        problems.push(format!("{code}: plural diferente do código em {:?} ({})", m.msgid, m.file))
+                    }
+                    _ => {}
+                }
             }
         }
-        missing.sort();
-        missing.dedup();
-        assert!(missing.is_empty(), "Textos sem tradução em po/en.po:\n{}", missing.join("\n"));
+        problems.sort();
+        problems.dedup();
+        assert!(problems.is_empty(), "Problemas em po/*.po:\n{}", problems.join("\n"));
     }
 
     #[test]
-    fn plurais_tem_as_duas_formas() {
-        for e in parse_po(EN_PO) {
-            if e.msgid_plural.is_some() {
-                assert!(e.msgstr.len() == 2 && e.msgstr.iter().all(|s| !s.is_empty()), "{:?}", e.msgid);
+    fn plurais_tem_todas_as_formas() {
+        for (lang, po) in translated() {
+            let header = format!("nplurals={};", lang.plural_forms());
+            assert!(lang.po().unwrap().contains(&header), "{lang:?}: cabeçalho sem {header}");
+            for e in po {
+                let forms = if e.msgid_plural.is_some() { lang.plural_forms() } else { 1 };
+                assert_eq!(e.msgstr.len(), forms, "{lang:?}: {:?}", e.msgid);
             }
         }
+    }
+
+    #[test]
+    fn forma_certa_do_plural() {
+        let forms = |lang: Lang, ns: &[u64]| ns.iter().map(|n| lang.plural_index(*n)).collect::<Vec<_>>();
+        for lang in [Lang::PtBr, Lang::En, Lang::Es, Lang::De, Lang::It] {
+            assert_eq!(forms(lang, &[0, 1, 2, 11, 21]), [1, 0, 1, 1, 1], "{lang:?}");
+        }
+        assert_eq!(forms(Lang::Fr, &[0, 1, 2, 11, 21]), [0, 0, 1, 1, 1]);
+        assert_eq!(forms(Lang::Ru, &[0, 1, 2, 5, 11, 21, 22, 25]), [2, 0, 1, 2, 2, 0, 1, 2]);
+        assert_eq!(forms(Lang::Ru, &[4, 12, 14, 20, 101, 111, 112, 122, 1001]), [1, 2, 2, 2, 0, 2, 2, 1, 0]);
+        for lang in [Lang::ZhCn, Lang::Ja] {
+            assert_eq!(forms(lang, &[0, 1, 2, 21]), [0, 0, 0, 0]);
+        }
+
+        let items = |lang, n: u64| in_lang(lang, || trn!("{} item", "{} itens", n));
+        let ru: Vec<String> = [0, 1, 2, 5, 11, 21, 22, 25].into_iter().map(|n| items(Lang::Ru, n)).collect();
+        assert_eq!(
+            ru,
+            ["0 объектов", "1 объект", "2 объекта", "5 объектов", "11 объектов", "21 объект", "22 объекта", "25 объектов"]
+        );
+        assert_eq!((items(Lang::Fr, 0), items(Lang::Fr, 1), items(Lang::Fr, 2)), ("0 élément".into(), "1 élément".into(), "2 éléments".into()));
+        assert_eq!(items(Lang::Es, 0), "0 elementos");
+        assert_eq!((items(Lang::ZhCn, 1), items(Lang::Ja, 2)), ("1 个项目".into(), "2 個の項目".into()));
+    }
+
+    /// Valores de um texto, na numeração do `fill`: "{} {1}" → [0, 1].
+    fn placeholders(s: &str) -> Vec<String> {
+        let plain = s.replace("{{", "").replace("}}", "");
+        let mut next = 0;
+        let mut out = Vec::new();
+        for part in plain.split('{').skip(1) {
+            let inner = part.split('}').next().unwrap();
+            out.push(if inner.is_empty() {
+                next += 1;
+                (next - 1).to_string()
+            } else {
+                inner.to_string()
+            });
+        }
+        out.sort();
+        out.dedup();
+        out
     }
 
     #[test]
     fn traducoes_tem_os_mesmos_valores() {
-        // A tradução precisa ter a mesma quantidade de {} que o original.
+        // A tradução precisa usar os mesmos valores do original, em qualquer
+        // ordem, e a mesma quantidade de {}.
         let count = |s: &str| s.matches('{').count() - 2 * s.matches("{{").count();
-        for e in parse_po(EN_PO) {
-            for (i, s) in e.msgstr.iter().enumerate() {
-                let original = if i == 0 { &e.msgid } else { e.msgid_plural.as_ref().unwrap_or(&e.msgid) };
-                assert_eq!(count(original), count(s), "valores diferentes em {:?}", e.msgid);
+        for (lang, po) in translated() {
+            for e in po {
+                for (i, s) in e.msgstr.iter().enumerate() {
+                    // Onde a primeira forma não é só a do 1 (0 no francês, 21 no
+                    // russo, todos em chinês e japonês), ela precisa do número,
+                    // como o plural.
+                    let only_one = !matches!(lang, Lang::Fr | Lang::Ru | Lang::ZhCn | Lang::Ja);
+                    let singular = i == 0 && only_one;
+                    let original = if singular { &e.msgid } else { e.msgid_plural.as_ref().unwrap_or(&e.msgid) };
+                    assert_eq!(count(original), count(s), "{lang:?}: valores diferentes em {:?}", e.msgid);
+                    // As marcas da renomeação em lote ({nome}...) aparecem com
+                    // o nome que têm no idioma.
+                    let expected = in_lang(lang, || crate::batch_rename::localized_pattern(original));
+                    assert_eq!(placeholders(&expected), placeholders(s), "{lang:?}: valores trocados em {:?}", e.msgid);
+                    assert_eq!(s.matches("{{").count(), original.matches("{{").count(), "{lang:?}: {:?}", e.msgid);
+                }
             }
         }
+    }
+
+    #[test]
+    fn sem_traducao_cai_no_ingles_e_depois_no_portugues() {
+        // Forma faltando ou vazia: o registro todo é ignorado.
+        let po = "msgid \"a\"\nmsgstr \"\"\n\nmsgid \"b\"\nmsgid_plural \"bs\"\nmsgstr[0] \"x\"\nmsgstr[1] \"y\"\n\n\
+                  msgid \"c\"\nmsgstr \"z\"\n";
+        let ru = build_catalog(Lang::Ru, po);
+        assert_eq!(ru.len(), 1);
+        assert_eq!(ru["c"], ["z"]);
+        assert_eq!(build_catalog(Lang::Es, po).len(), 2);
+        for lang in Lang::ALL {
+            in_lang(lang, || assert_eq!(tr("texto sem tradução"), "texto sem tradução"));
+        }
+    }
+
+    #[test]
+    fn numeros_tamanhos_datas_e_horas() {
+        // (idioma, 2.345.678 bytes, 1234567, 5/11/2026, início de intervalo, 14:05, 2,5)
+        let cases = [
+            (Lang::PtBr, "2,3 MB", "1.234.567", "05/11/2026", "05/11", "14:05", "2,5"),
+            (Lang::En, "2.3 MB", "1,234,567", "Nov 5, 2026", "Nov 5", "2:05 PM", "2.5"),
+            (Lang::Es, "2,3 MB", "1.234.567", "05/11/2026", "05/11", "14:05", "2,5"),
+            (Lang::De, "2,3 MB", "1.234.567", "05.11.2026", "05.11.", "14:05", "2,5"),
+            (Lang::Fr, "2,3 Mo", "1\u{202f}234\u{202f}567", "05/11/2026", "05/11", "14:05", "2,5"),
+            (Lang::It, "2,3 MB", "1.234.567", "05/11/2026", "05/11", "14:05", "2,5"),
+            (Lang::Ru, "2,3 МБ", "1\u{a0}234\u{a0}567", "05.11.2026", "05.11", "14:05", "2,5"),
+            (Lang::ZhCn, "2.3 MB", "1,234,567", "2026/11/05", "2026/11/05", "14:05", "2.5"),
+            (Lang::Ja, "2.3 MB", "1,234,567", "2026/11/05", "2026/11/05", "14:05", "2.5"),
+        ];
+        assert_eq!(cases.len(), Lang::ALL.len());
+        for (lang, size, number, day, start, time, decimal) in cases {
+            in_lang(lang, || {
+                assert_eq!(format_size(2_345_678), size, "{lang:?}");
+                assert_eq!(format_number(1_234_567), number, "{lang:?}");
+                assert_eq!(format_number(999), "999", "{lang:?}");
+                assert_eq!(format_day(2026, 11, 5), day, "{lang:?}");
+                assert_eq!(format_range_start(2026, 11, 5), start, "{lang:?}");
+                assert_eq!(format_hm(14, 5), time, "{lang:?}");
+                assert_eq!(format_decimal(2.5, 1), decimal, "{lang:?}");
+                let dt = glib::DateTime::from_utc(2026, 11, 5, 14, 5, 0.0).unwrap();
+                let full = format_date_time(&dt);
+                assert!(full.contains(day) && full.contains(time), "{lang:?}: {full}");
+            });
+        }
+        in_lang(Lang::Fr, || assert_eq!(format_size(0), "0 octet"));
+        in_lang(Lang::Ru, || assert_eq!(format_size(22), "22 байта"));
+    }
+
+    #[test]
+    fn rotulos_dentro_de_frases() {
+        assert_eq!(in_lang(Lang::PtBr, || lower_in_sentence("Hoje")), "hoje");
+        assert_eq!(in_lang(Lang::De, || lower_in_sentence("Letzte Woche")), "letzte Woche");
+        assert_eq!(in_lang(Lang::Ru, || lower_in_sentence("Сегодня")), "сегодня");
+        assert_eq!(upper_first("имя"), "Имя");
+        assert_eq!(upper_first("名前"), "名前");
+        assert_eq!(upper_first(""), "");
+    }
+
+    #[test]
+    fn marca_de_administrador_no_historico() {
+        // O registro de tarefas só acrescenta o sufixo se o título ainda não
+        // falar do administrador; e o reconhece em qualquer idioma.
+        for lang in Lang::ALL {
+            in_lang(lang, || {
+                let suffix = tr!(" (como administrador)");
+                assert!(suffix.contains(tr!("administrador")), "{lang:?}: {suffix:?}");
+                assert!(ends_with_any_language(&format!("X{suffix}"), " (como administrador)"), "{lang:?}");
+            });
+        }
+        assert!(!ends_with_any_language("X", " (como administrador)"));
     }
 }

@@ -155,7 +155,7 @@ impl Entry {
         }
         let Some(mut title) = describe(self.kind, &self.files()) else { return self.title.clone() };
         // Feita como administrador (anotado no fim do título, em qualquer idioma).
-        if [" (como administrador)", " (as administrator)"].iter().any(|s| self.title.ends_with(s)) {
+        if crate::i18n::ends_with_any_language(&self.title, n_!(" (como administrador)")) {
             title.push_str(tr!(" (como administrador)"));
         }
         title
@@ -368,13 +368,13 @@ fn decode(line: &str) -> Option<Entry> {
 pub fn format_duration(ms: u64) -> String {
     let s = ms / 1000;
     if s == 0 {
-        format!("0{}{} s", crate::i18n::decimal_separator(), ms / 100)
+        tr!("{} s", format!("0{}{}", crate::i18n::decimal_separator(), ms / 100))
     } else if s < 60 {
-        format!("{s} s")
+        tr!("{} s", s)
     } else if s < 3600 {
-        format!("{} min {} s", s / 60, s % 60)
+        tr!("{} min {} s", s / 60, s % 60)
     } else {
-        format!("{} h {} min", s / 3600, (s % 3600) / 60)
+        tr!("{} h {} min", s / 3600, (s % 3600) / 60)
     }
 }
 

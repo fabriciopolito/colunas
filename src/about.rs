@@ -57,7 +57,7 @@ pub fn show(parent: &gtk::Window) {
         ],
     );
     if i18n::current() != Lang::PtBr {
-        dialog.add_credit_section(tr!("Tradução para o inglês"), &["Fabricio Polito", "Claude"]);
+        dialog.add_credit_section(tr!("Tradução"), &["Fabricio Polito", "Claude"]);
     }
 
     // Sem ícone: o diálogo não tem logo, e a imagem vazia que o GTK

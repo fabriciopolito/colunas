@@ -21,7 +21,8 @@ use crate::file_ops::TaskProgress;
 const CHUNK: usize = 256 * 1024;
 
 fn io_err(path: &Path, e: impl std::fmt::Display) -> String {
-    format!("“{}”: {e}", path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string()))
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
+    tr!("“{}”: {}", name, e)
 }
 
 /// Erro de "tarefa cancelada". Não pode ser `ErrorKind::Interrupted`: para

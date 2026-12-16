@@ -19,6 +19,7 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::i18n::Lang;
 use crate::item_view::Selected;
 use crate::undo::{self, Op};
 use crate::util;
@@ -77,14 +78,14 @@ pub fn render(pattern: &str, ctx: &Ctx) -> String {
             break;
         };
         let token = &after[..close];
-        let value = match token {
-            "nome" | "name" => Some(ctx.stem.clone()),
+        let value = match canonical_token(token) {
+            "nome" => Some(ctx.stem.clone()),
             "n" => Some(ctx.n.to_string()),
             "num" => Some(last_number(&ctx.stem).map(|(_, n)| n).unwrap_or_default()),
-            "data" | "date" => Some(ctx.date.clone()),
-            "hora" | "time" => Some(ctx.time.clone()),
+            "data" => Some(ctx.date.clone()),
+            "hora" => Some(ctx.time.clone()),
             "camera" | "câmera" => Some(ctx.camera.clone()),
-            "pasta" | "folder" => Some(ctx.folder.clone()),
+            "pasta" => Some(ctx.folder.clone()),
             t => t
                 .strip_prefix("n:")
                 .and_then(|w| w.parse::<usize>().ok())
@@ -111,26 +112,38 @@ pub fn render(pattern: &str, ctx: &Ctx) -> String {
     }
 }
 
-/// Marcas do modelo: o nome usado por dentro (em português) e o nome em
-/// inglês. As duas formas funcionam; a janela mostra a do idioma escolhido.
-const TOKEN_NAMES: [(&str, &str); 4] = [("{nome}", "{name}"), ("{data}", "{date}"), ("{hora}", "{time}"), ("{pasta}", "{folder}")];
+/// Marcas com nome próprio em cada idioma, na ordem de `Lang::ALL`. A
+/// primeira (em português) é a usada por dentro. Todas funcionam em qualquer
+/// idioma; a janela mostra as do idioma escolhido. Um mesmo nome pode servir a
+/// vários idiomas ("{hora}"), mas nunca a duas marcas diferentes.
+const TOKEN_NAMES: [[&str; Lang::ALL.len()]; 4] = [
+    ["nome", "name", "nombre", "name", "nom", "nome", "имя", "名称", "名前"],
+    ["data", "date", "fecha", "datum", "date", "data", "дата", "日期", "日付"],
+    ["hora", "time", "hora", "uhrzeit", "heure", "ora", "время", "时间", "時刻"],
+    ["pasta", "folder", "carpeta", "ordner", "dossier", "cartella", "папка", "文件夹", "フォルダー"],
+];
+
+/// Marca com o nome usado por dentro ("name" → "nome"); as outras ficam
+/// como estão.
+fn canonical_token(token: &str) -> &str {
+    TOKEN_NAMES.iter().find(|names| names.contains(&token)).map(|names| names[0]).unwrap_or(token)
+}
 
 /// Modelo como mostrado na janela (marcas no idioma escolhido).
-fn localized_pattern(pattern: &str) -> String {
-    let mut out = pattern.to_string();
-    if crate::i18n::current() == crate::i18n::Lang::En {
-        for (pt, en) in TOKEN_NAMES {
-            out = out.replace(pt, en);
-        }
-    }
-    out
+pub(crate) fn localized_pattern(pattern: &str) -> String {
+    let lang = crate::i18n::current() as usize;
+    TOKEN_NAMES
+        .iter()
+        .fold(pattern.to_string(), |out, names| out.replace(&format!("{{{}}}", names[0]), &format!("{{{}}}", names[lang])))
 }
 
 /// Modelo digitado na janela, com as marcas no nome usado por dentro.
 fn canonical_pattern(pattern: &str) -> String {
     let mut out = pattern.to_string();
-    for (pt, en) in TOKEN_NAMES {
-        out = out.replace(en, pt);
+    for names in TOKEN_NAMES {
+        for name in &names[1..] {
+            out = out.replace(&format!("{{{name}}}"), &format!("{{{}}}", names[0]));
+        }
     }
     out
 }
@@ -241,9 +254,7 @@ pub fn describe(rule: &Rule) -> String {
             if parts.is_empty() {
                 tr!("Modelo: {}", localized_pattern(pattern))
             } else {
-                let mut text = parts.join(", ");
-                text[..1].make_ascii_uppercase();
-                text
+                crate::i18n::upper_first(&parts.join(", "))
             }
         }
     }
@@ -824,7 +835,7 @@ fn run(parent: Option<gtk::Window>, plan: Vec<(gio::File, String)>, on_done: imp
                         working.push((moved, name.clone()));
                     }
                     Err(err) => {
-                        error = Some(format!("“{}”: {}", util::file_name(file), err.message()));
+                        error = Some(tr!("“{}”: {}", util::file_name(file), err.message()));
                         break;
                     }
                 }
@@ -842,7 +853,7 @@ fn run(parent: Option<gtk::Window>, plan: Vec<(gio::File, String)>, on_done: imp
                         renamed.push(new_file);
                     }
                     Err(err) => {
-                        error = Some(format!("“{name}”: {}", err.message()));
+                        error = Some(tr!("“{}”: {}", name, err.message()));
                         break;
                     }
                 }
@@ -922,5 +933,34 @@ mod tests {
     fn mesmo_nome_numerado() {
         let rule = deduce("a", "Viagem", &others(&["b"]));
         assert_eq!(rule, Rule::Template { pattern: "Viagem {n}".into(), start: 1 });
+    }
+
+    #[test]
+    fn marcas_em_todos_os_idiomas() {
+        // Nenhum nome serve a duas marcas, nem às que não mudam de idioma.
+        let mut seen: Vec<(&str, usize)> = Vec::new();
+        for (i, names) in TOKEN_NAMES.iter().enumerate() {
+            for name in names {
+                assert!(!["camera", "n", "num"].contains(name), "{name}");
+                assert!(!seen.iter().any(|(n, j)| n == name && *j != i), "{name} em duas marcas");
+                seen.push((name, i));
+            }
+        }
+        // As de todos os idiomas funcionam sempre, seja qual for o da janela.
+        let c = Ctx {
+            stem: "praia".into(),
+            n: 7,
+            date: "2023-01-05".into(),
+            time: "14-05".into(),
+            folder: "Fotos".into(),
+            camera: "X100".into(),
+            ..Default::default()
+        };
+        for k in 0..Lang::ALL.len() {
+            let [name, date, time, folder] = TOKEN_NAMES.map(|names| names[k]);
+            let typed = format!("{{{name}}} {{{date}}} {{{time}}} {{{folder}}} {{camera}} {{n:3}}");
+            assert_eq!(render(&typed, &c), "praia 2023-01-05 14-05 Fotos X100 007");
+            assert_eq!(canonical_pattern(&typed), "{nome} {data} {hora} {pasta} {camera} {n:3}");
+        }
     }
 }

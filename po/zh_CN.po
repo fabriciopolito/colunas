@@ -1,0 +1,4449 @@
+# Tradução do Colunas para o chinês simplificado (Simplified Chinese translation of Colunas).
+# O texto em português (msgid) é a chave; msgstr é a tradução.
+# Para conferir se falta alguma tradução: cargo test todos_os_textos_tem_traducao
+msgid ""
+msgstr ""
+"Project-Id-Version: colunas\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/window.rs
+msgid "Lista"
+msgstr "列表"
+
+#: src/window.rs
+msgctxt "modo-de-exibicao"
+msgid "Colunas"
+msgstr "分栏"
+
+#: src/window.rs
+msgid "Galeria"
+msgstr "画廊"
+
+#: src/window.rs
+msgid "Buscar"
+msgstr "搜索"
+
+#: src/window.rs
+msgid "Buscar nesta pasta e nas subpastas"
+msgstr "搜索此文件夹及其子文件夹"
+
+#: src/window.rs src/palette.rs
+msgid "Nova janela"
+msgstr "新建窗口"
+
+#: src/window.rs src/palette.rs
+msgid "Nova aba"
+msgstr "新建标签页"
+
+#: src/window.rs src/undo.rs src/item_view.rs src/palette.rs
+msgid "Nova pasta"
+msgstr "新建文件夹"
+
+#: src/window.rs src/palette.rs
+msgid "Nova pasta com seleção"
+msgstr "用所选项目新建文件夹"
+
+#: src/window.rs src/util.rs src/palette.rs src/sidebar.rs
+msgid "Pasta pessoal"
+msgstr "主文件夹"
+
+#: src/window.rs src/sidebar.rs
+msgid "Documentos"
+msgstr "文档"
+
+#: src/window.rs src/sidebar.rs
+msgid "Downloads"
+msgstr "下载"
+
+#: src/window.rs src/sidebar.rs
+msgid "Área de trabalho"
+msgstr "桌面"
+
+#: src/window.rs
+msgid "Paleta de comandos…"
+msgstr "命令面板…"
+
+#: src/window.rs src/palette.rs
+msgid "Ir para pasta…"
+msgstr "前往文件夹…"
+
+#: src/window.rs src/palette.rs
+msgid "Conectar a servidor…"
+msgstr "连接到服务器…"
+
+#: src/window.rs
+msgid "Como ícones"
+msgstr "图标"
+
+#: src/window.rs
+msgid "Como lista"
+msgstr "列表"
+
+#: src/window.rs
+msgid "Como colunas"
+msgstr "分栏"
+
+#: src/window.rs
+msgid "Como galeria"
+msgstr "画廊"
+
+#: src/window.rs src/palette.rs
+msgid "Barra lateral"
+msgstr "侧边栏"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de caminho"
+msgstr "路径栏"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de status"
+msgstr "状态栏"
+
+#: src/window.rs src/palette.rs
+msgid "Painel de pré-visualização"
+msgstr "预览窗格"
+
+#: src/window.rs src/palette.rs
+msgid "Prateleira"
+msgstr "暂存架"
+
+#: src/window.rs src/palette.rs
+msgid "Tocar músicas ao selecionar"
+msgstr "选中时播放音乐"
+
+#: src/window.rs src/palette.rs
+msgid "Arquivos ocultos"
+msgstr "隐藏文件"
+
+#: src/window.rs src/palette.rs
+msgid "Calcular tamanho das pastas"
+msgstr "计算文件夹大小"
+
+#: src/window.rs src/palette.rs
+msgid "Ícones no menu de contexto"
+msgstr "在右键菜单中显示图标"
+
+#: src/window.rs
+msgid "_Arquivo"
+msgstr "文件(_F)"
+
+#: src/window.rs
+msgid "_Editar"
+msgstr "编辑(_E)"
+
+#: src/window.rs
+msgid "E_xibir"
+msgstr "查看(_V)"
+
+#: src/window.rs
+msgid "_Ir"
+msgstr "转到(_G)"
+
+#: src/window.rs
+msgid "_Ferramentas"
+msgstr "工具(_T)"
+
+#: src/window.rs
+msgid "Aj_uda"
+msgstr "帮助(_H)"
+
+#: src/window.rs
+msgid "Voltar"
+msgstr "后退"
+
+#: src/window.rs
+msgid "Avançar"
+msgstr "前进"
+
+#: src/window.rs
+msgid "Idioma"
+msgstr "语言"
+
+#: src/window.rs src/shortcuts.rs
+msgid "Atalhos de teclado"
+msgstr "键盘快捷键"
+
+#: src/shortcuts.rs
+msgid "Atualizar a pasta"
+msgstr "刷新文件夹"
+
+#: src/shortcuts.rs
+msgid "Janelas e abas"
+msgstr "窗口和标签页"
+
+#: src/shortcuts.rs
+msgid "Navegação"
+msgstr "导航"
+
+#: src/shortcuts.rs
+msgid "Arquivos"
+msgstr "文件"
+
+#: src/shortcuts.rs
+msgid "Exibição"
+msgstr "查看"
+
+#: src/shortcuts.rs
+msgid "Ajuda"
+msgstr "帮助"
+
+#: src/shortcuts.rs
+msgid "Próxima aba"
+msgstr "下一个标签页"
+
+#: src/shortcuts.rs
+msgid "Aba anterior"
+msgstr "上一个标签页"
+
+#: src/shortcuts.rs
+msgid "Pré-visualização rápida"
+msgstr "快速预览"
+
+#: src/shortcuts.rs
+msgid "Pôr ou tirar as etiquetas 1 a 7"
+msgstr "添加或移除标签 1 至 7"
+
+#: src/window.rs src/jobs.rs src/palette.rs
+msgid "Operações de arquivo"
+msgstr "文件操作"
+
+#: src/window.rs src/palette.rs src/history.rs
+msgid "Histórico de operações"
+msgstr "操作历史"
+
+#: src/window.rs src/item_view.rs src/tab.rs src/palette.rs
+msgid "Esvaziar Lixeira…"
+msgstr "清空回收站…"
+
+#: src/window.rs
+msgid "Selecione um ou dois arquivos"
+msgstr "请选择一个或两个文件"
+
+#: src/window.rs
+msgid "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro."
+msgstr "选中两个文件时会直接比较；只选中一个时，由您选择另一个。"
+
+#: src/jobs.rs
+msgid "Nenhuma operação em andamento"
+msgstr "没有正在进行的操作"
+
+#: src/jobs.rs
+msgid "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem."
+msgstr "复制、移动、压缩和解压会在进行时显示在这里。"
+
+#: src/jobs.rs
+msgid "\nClique para ver as operações de arquivo"
+msgstr "\n点击查看文件操作"
+
+#: src/jobs.rs
+msgid "Limite de velocidade:"
+msgstr "速度限制："
+
+#: src/jobs.rs
+msgid "Subir na fila"
+msgstr "在队列中上移"
+
+#: src/jobs.rs
+msgid "Descer na fila"
+msgstr "在队列中下移"
+
+#: src/jobs.rs src/audio.rs
+msgid "Pausar"
+msgstr "暂停"
+
+#: src/jobs.rs src/admin.rs src/batch_rename.rs src/conflict.rs src/compare.rs src/connect_server.rs src/duplicates.rs src/file_diff.rs src/file_ops.rs
+msgid "Cancelar"
+msgstr "取消"
+
+#: src/jobs.rs
+msgid "Na fila: é a próxima"
+msgstr "排队中：下一个"
+
+#: src/jobs.rs
+msgid "Na fila"
+msgstr "排队中"
+
+#: src/jobs.rs
+msgid "Continuar"
+msgstr "继续"
+
+#: src/jobs.rs
+msgid "Cancelando…"
+msgstr "正在取消…"
+
+#: src/jobs.rs
+msgid "Pausado"
+msgstr "已暂停"
+
+#: src/jobs.rs
+msgid "“{}”: sem permissão"
+msgstr "“{}”：没有权限"
+
+#: src/jobs.rs
+msgid "administrador"
+msgstr "管理员"
+
+#: src/jobs.rs src/oplog.rs
+msgid " (como administrador)"
+msgstr " （以管理员身份）"
+
+#: src/jobs.rs
+msgid "Sem limite"
+msgstr "不限制"
+
+#: src/jobs.rs
+msgid ", {} na fila"
+msgstr "，{} 个排队中"
+
+#: src/jobs.rs src/file_diff.rs
+msgid "{} de {}"
+msgstr "{} / {}"
+
+#: src/jobs.rs
+msgid "Pausado: {}"
+msgstr "已暂停：{}"
+
+#: src/jobs.rs
+msgid "faltam {} s"
+msgstr "剩余 {} 秒"
+
+#: src/jobs.rs
+msgid "faltam {} min"
+msgstr "剩余 {} 分钟"
+
+#: src/jobs.rs
+msgid "faltam {} h {} min"
+msgstr "剩余 {} 小时 {} 分钟"
+
+#: src/jobs.rs
+msgid "{} operação em andamento"
+msgid_plural "{} operações em andamento"
+msgstr[0] "{} 个操作正在进行"
+
+#: src/jobs.rs
+msgid ", {} pausada"
+msgid_plural ", {} pausadas"
+msgstr[0] "，{} 个已暂停"
+
+#: src/util.rs
+msgid "Hoje às {}"
+msgstr "今天 {}"
+
+#: src/util.rs
+msgid "Ontem às {}"
+msgstr "昨天 {}"
+
+#: src/util.rs src/compare.rs src/search.rs
+msgid "Pasta"
+msgstr "文件夹"
+
+#: src/util.rs src/duplicates.rs
+msgid "Arquivo"
+msgstr "文件"
+
+#: src/util.rs src/duplicates.rs src/palette.rs src/sidebar.rs
+msgid "Lixeira"
+msgstr "回收站"
+
+#: src/util.rs src/sidebar.rs
+msgid "Sistema de arquivos"
+msgstr "文件系统"
+
+#: src/util.rs
+msgid "Não foi possível abrir “{}”"
+msgstr "无法打开“{}”"
+
+#: src/i18n.rs src/photo_info.rs
+msgid "{} às {}"
+msgstr "{} {}"
+
+#: src/i18n.rs
+msgid "{} byte"
+msgid_plural "{} bytes"
+msgstr[0] "{} 字节"
+
+#: src/archive.rs
+msgid "já existe um arquivo com este nome"
+msgstr "已存在同名文件"
+
+#: src/archive.rs
+msgid "formato não reconhecido"
+msgstr "无法识别的格式"
+
+#: src/archive.rs
+msgid "o arquivo comprimido está vazio"
+msgstr "压缩包为空"
+
+#: src/archive.rs
+msgid "o arquivo comprimido parece danificado ou incompleto ({})"
+msgstr "压缩包似乎已损坏或不完整（{}）"
+
+#: src/audio.rs
+msgid "Tocar"
+msgstr "播放"
+
+#: src/audio.rs
+msgid "Parar"
+msgstr "停止"
+
+#: src/audio.rs
+msgid "Não foi possível iniciar o som (GStreamer)."
+msgstr "无法启动音频播放（GStreamer）。"
+
+#: src/audio.rs
+msgid "Falta o componente de reprodução do GStreamer (playbin)."
+msgstr "缺少 GStreamer 播放组件（playbin）。"
+
+#: src/audio.rs
+msgid "Não foi possível tocar este arquivo."
+msgstr "无法播放此文件。"
+
+#: src/audio.rs
+msgid "Título"
+msgstr "标题"
+
+#: src/audio.rs
+msgid "Artista"
+msgstr "艺术家"
+
+#: src/audio.rs
+msgid "Álbum"
+msgstr "专辑"
+
+#: src/audio.rs
+msgid "Ano"
+msgstr "年份"
+
+#: src/audio.rs
+msgid "Gênero"
+msgstr "流派"
+
+#: src/audio.rs
+msgid "Qualidade"
+msgstr "音质"
+
+#: src/audio.rs
+msgid "Música"
+msgstr "音乐"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta o decodificador deste formato."
+msgstr "无法播放：缺少此格式的解码器。"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta {}."
+msgstr "无法播放：缺少 {}。"
+
+#: src/audio.rs
+msgid "Instale com: {}"
+msgstr "安装命令：{}"
+
+#: src/audio.rs
+msgid "Instale os plugins do GStreamer (base, good, ugly e libav) pelo gerenciador de pacotes do sistema."
+msgstr "请用系统的软件包管理器安装 GStreamer 插件（base、good、ugly 和 libav）。"
+
+#: src/column_view.rs src/conflict.rs src/folder_view.rs
+msgid "Pasta vazia"
+msgstr "空文件夹"
+
+#: src/listing.rs
+msgid "Você não tem permissão para ver o conteúdo desta pasta."
+msgstr "您没有权限查看此文件夹的内容。"
+
+#: src/listing.rs
+msgid "Esta pasta não existe mais."
+msgstr "此文件夹已不存在。"
+
+#: src/listing.rs
+msgid ""
+"Não foi possível abrir a pasta.\n"
+"{}"
+msgstr ""
+"无法打开文件夹。\n"
+"{}"
+
+#: src/provenance.rs
+msgid "Baixado de"
+msgstr "下载自"
+
+#: src/provenance.rs
+msgid "Endereço"
+msgstr "地址"
+
+#: src/provenance.rs
+msgid "Página"
+msgstr "页面"
+
+#: src/provenance.rs
+msgid ", {} vezes"
+msgstr "，{} 次"
+
+#: src/provenance.rs
+msgid " — última em {}"
+msgstr " — 最近一次：{}"
+
+#: src/provenance.rs
+msgid "Aberto com"
+msgstr "打开所用程序"
+
+#: src/quicklook.rs
+msgid "\n\n… (arquivo grande: mostrando só o começo)"
+msgstr "\n\n…（文件较大：仅显示开头部分）"
+
+#: src/trash.rs
+msgid "Item não encontrado na Lixeira."
+msgstr "在回收站中找不到该项目。"
+
+#: src/trash.rs
+msgid "Não se sabe de onde este item veio."
+msgstr "不清楚此项目来自何处。"
+
+#: src/trash.rs
+msgid "Local não suportado."
+msgstr "不支持的位置。"
+
+#: src/trash.rs
+msgid "Já existe um item em “{}”."
+msgstr "“{}”中已存在一个项目。"
+
+#: src/undo.rs src/item_view.rs src/palette.rs
+msgid "Copiar"
+msgstr "复制"
+
+#: src/undo.rs
+msgid "Mover"
+msgstr "移动"
+
+#: src/undo.rs
+msgid "Criar atalho"
+msgstr "创建链接"
+
+#: src/undo.rs
+msgid "Mover para a Lixeira"
+msgstr "移到回收站"
+
+#: src/undo.rs src/batch_rename.rs
+msgid "Renomear"
+msgstr "重命名"
+
+#: src/undo.rs src/file_ops.rs
+msgid "Nova pasta com itens"
+msgstr "包含项目的新文件夹"
+
+#: src/undo.rs
+msgid "Não foi possível refazer"
+msgstr "无法重做"
+
+#: src/undo.rs
+msgid "Não foi possível desfazer"
+msgstr "无法撤销"
+
+#: src/undo.rs
+msgid "Desfazer {}"
+msgstr "撤销{}"
+
+#: src/undo.rs src/palette.rs
+msgid "Desfazer"
+msgstr "撤销"
+
+#: src/undo.rs
+msgid "Refazer {}"
+msgstr "重做{}"
+
+#: src/undo.rs src/palette.rs
+msgid "Refazer"
+msgstr "重做"
+
+#: src/admin.rs
+msgid "Sem permissão"
+msgstr "没有权限"
+
+#: src/admin.rs
+msgid ""
+"Para fazer como administrador, instale o pkexec:\n"
+"{}"
+msgstr ""
+"要以管理员身份执行，请安装 pkexec：\n"
+"{}"
+
+#: src/admin.rs
+msgid "Para fazer como administrador, instale o pkexec pelo gerenciador de pacotes do sistema."
+msgstr "要以管理员身份执行，请用系统的软件包管理器安装 pkexec。"
+
+#: src/admin.rs
+msgid "Excluir permanentemente como administrador…"
+msgstr "以管理员身份永久删除…"
+
+#: src/admin.rs
+msgid "\n\nOs itens serão apagados de vez e não poderão ser recuperados."
+msgstr "\n\n这些项目将被彻底删除，无法恢复。"
+
+#: src/admin.rs
+msgid "Excluir como administrador…"
+msgstr "以管理员身份删除…"
+
+#: src/admin.rs
+msgid "Fazer como administrador…"
+msgstr "以管理员身份执行…"
+
+#: src/admin.rs
+msgid "\n\nO que for feito como administrador não pode ser desfeito com Desfazer{}."
+msgstr "\n\n以管理员身份执行的操作无法用“撤销”{}还原。"
+
+#: src/admin.rs
+msgid "Copiando"
+msgstr "复制"
+
+#: src/admin.rs
+msgid "Movendo"
+msgstr "移动"
+
+#: src/admin.rs
+msgid "Criando atalhos para"
+msgstr "创建链接"
+
+#: src/admin.rs
+msgid "Excluindo"
+msgstr "删除"
+
+#: src/admin.rs
+msgid "Renomeando"
+msgstr "重命名"
+
+#: src/admin.rs
+msgid "Criando"
+msgstr "创建"
+
+#: src/admin.rs
+msgid "Processando"
+msgstr "处理"
+
+#: src/admin.rs
+msgid "Nem tudo foi feito como administrador"
+msgstr "并非所有操作都以管理员身份完成"
+
+#: src/admin.rs
+msgid "Sem permissão para mandar {} para a Lixeira."
+msgstr "没有权限将 {} 移到回收站。"
+
+#: src/admin.rs
+msgid "Sem permissão para copiar {} para “{}”."
+msgstr "没有权限将 {} 复制到“{}”。"
+
+#: src/admin.rs
+msgid "Sem permissão para mover {} para “{}”."
+msgstr "没有权限将 {} 移动到“{}”。"
+
+#: src/admin.rs
+msgid "Sem permissão para criar atalhos em “{}”."
+msgstr "没有权限在“{}”中创建链接。"
+
+#: src/admin.rs
+msgid "Sem permissão para excluir {}."
+msgstr "没有权限删除 {}。"
+
+#: src/admin.rs
+msgid "Sem permissão para renomear {}."
+msgstr "没有权限重命名 {}。"
+
+#: src/admin.rs
+msgid "Sem permissão para criar uma pasta em “{}”."
+msgstr "没有权限在“{}”中创建文件夹。"
+
+#: src/admin.rs
+msgid "Sem permissão para {}."
+msgstr "没有权限处理 {}。"
+
+#: src/admin.rs
+msgid "Este local pertence ao sistema ou a outro usuário. Você pode fazer a operação como administrador: o sistema vai pedir a sua senha."
+msgstr "此位置属于系统或其他用户。您可以以管理员身份执行此操作：系统会要求输入您的密码。"
+
+#: src/admin.rs
+msgid "\n\nComo administrador não há Lixeira: os itens serão EXCLUÍDOS PERMANENTEMENTE e não poderão ser recuperados."
+msgstr "\n\n管理员没有回收站：这些项目将被永久删除，无法恢复。"
+
+#: src/admin.rs
+msgid "Esperando a senha do administrador…"
+msgstr "正在等待管理员密码…"
+
+#: src/admin.rs
+msgid "Não foi possível chamar o pkexec: {}"
+msgstr "无法运行 pkexec：{}"
+
+#: src/admin.rs
+msgid "O administrador não autorizou (senha errada ou sem permissão para usar o pkexec)."
+msgstr "管理员未授权（密码错误或没有使用 pkexec 的权限）。"
+
+#: src/admin.rs
+msgid "Algumas operações não foram concluídas."
+msgstr "部分操作未完成。"
+
+#: src/admin.rs
+msgid "Já existe um item chamado “{}”."
+msgstr "已存在名为“{}”的项目。"
+
+#: src/admin.rs
+msgid "Operação desconhecida: {}"
+msgstr "未知操作：{}"
+
+#: src/admin.rs src/compare.rs src/file_ops.rs src/tab.rs src/preview.rs src/properties.rs src/shelf.rs
+msgid "{} item"
+msgid_plural "{} itens"
+msgstr[0] "{} 个项目"
+
+#: src/admin.rs
+msgid "{} 1 item como administrador"
+msgid_plural "{} {} itens como administrador"
+msgstr[0] "{}：{} 个项目（以管理员身份）"
+
+#: src/batch_rename.rs
+msgid "Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:"
+msgstr "按您的需要重命名第一个项目；其他项目会照此示例处理："
+
+#: src/batch_rename.rs
+msgid "Modelo"
+msgstr "模板"
+
+#: src/batch_rename.rs
+msgid "Trocar texto"
+msgstr "替换文本"
+
+#: src/batch_rename.rs
+msgid "Por nome"
+msgstr "按名称"
+
+#: src/batch_rename.rs
+msgid "Por data (foto ou modificação)"
+msgstr "按日期（拍摄或修改）"
+
+#: src/batch_rename.rs
+msgid "Modelo:"
+msgstr "模板："
+
+#: src/batch_rename.rs
+msgid "Começar em:"
+msgstr "起始编号："
+
+#: src/batch_rename.rs
+msgid "Trocar:"
+msgstr "将："
+
+#: src/batch_rename.rs
+msgid "por:"
+msgstr "替换为："
+
+#: src/batch_rename.rs
+msgid "Regra:"
+msgstr "规则："
+
+#: src/batch_rename.rs
+msgid "Ordem:"
+msgstr "顺序："
+
+#: src/batch_rename.rs
+msgid "Avançado"
+msgstr "高级"
+
+#: src/batch_rename.rs
+msgid "Nome atual"
+msgstr "当前名称"
+
+#: src/batch_rename.rs
+msgid "Novo nome"
+msgstr "新名称"
+
+#: src/batch_rename.rs
+msgid "Nem todos os itens foram renomeados"
+msgstr "并非所有项目都已重命名"
+
+#: src/batch_rename.rs
+msgid "Tirar “{}” de todos os nomes"
+msgstr "从所有名称中移除“{}”"
+
+#: src/batch_rename.rs
+msgid "Trocar “{}” por “{}” em todos os nomes"
+msgstr "将所有名称中的“{}”替换为“{}”"
+
+#: src/batch_rename.rs
+msgid "Nenhuma mudança"
+msgstr "没有更改"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” antes do nome"
+msgstr "在名称前添加“{}”"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” depois do nome"
+msgstr "在名称后添加“{}”"
+
+#: src/batch_rename.rs
+msgid "manter o número de cada arquivo"
+msgstr "保留每个文件的编号"
+
+#: src/batch_rename.rs
+msgid "numerar em sequência a partir de {}"
+msgstr "从 {} 开始依次编号"
+
+#: src/batch_rename.rs
+msgid "usar a data (da foto, ou da modificação)"
+msgstr "使用日期（照片拍摄日期或修改日期）"
+
+#: src/batch_rename.rs
+msgid "Modelo: {}"
+msgstr "模板：{}"
+
+#: src/batch_rename.rs
+msgid "Marcas: {nome} nome atual · {n} número em sequência ({n:3} = 001) · {num} número que já está no nome · {data} data da foto ou da modificação · {hora} hora · {camera} câmera · {pasta} nome da pasta"
+msgstr "标记：{名称} 当前名称 · {n} 序号（{n:3} = 001） · {num} 名称中已有的编号 · {日期} 拍摄或修改日期 · {时间} 时间 · {camera} 相机 · {文件夹} 文件夹名称"
+
+#: src/batch_rename.rs
+msgid "O nome ficaria vazio"
+msgstr "名称将为空"
+
+#: src/batch_rename.rs
+msgid "O nome não pode ter “/”"
+msgstr "名称不能包含“/”"
+
+#: src/batch_rename.rs
+msgid "Dois itens ficariam com este nome"
+msgstr "将有两个项目使用此名称"
+
+#: src/batch_rename.rs
+msgid "Já existe outro item com este nome na pasta"
+msgstr "文件夹中已有其他同名项目"
+
+#: src/batch_rename.rs
+msgid "Sem mudança"
+msgstr "没有更改"
+
+#: src/batch_rename.rs
+msgid "Nenhum nome muda."
+msgstr "没有名称发生变化。"
+
+#: src/batch_rename.rs
+msgid ""
+"{}\n"
+"\n"
+"Use Desfazer{} para voltar os que já mudaram."
+msgstr ""
+"{}\n"
+"\n"
+"使用“撤销”{}可还原已更改的名称。"
+
+#: src/batch_rename.rs
+msgid "Renomear {} item"
+msgid_plural "Renomear {} itens"
+msgstr[0] "重命名 {} 个项目"
+
+#: src/batch_rename.rs
+msgid "{} item com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgid_plural "{} itens com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgstr[0] "{} 个项目有问题（将鼠标悬停在警告上查看）。请调整示例。"
+
+#: src/batch_rename.rs
+msgid "{} item será renomeado."
+msgid_plural "{} itens serão renomeados."
+msgstr[0] "将重命名 {} 个项目。"
+
+#: src/conflict.rs
+msgid "Item já existe"
+msgstr "项目已存在"
+
+#: src/conflict.rs
+msgid "Existente"
+msgstr "现有"
+
+#: src/conflict.rs src/item_view.rs
+msgid "Novo"
+msgstr "新建"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com as próximas pastas repetidas desta operação"
+msgstr "对此操作中后续的重名文件夹执行相同处理"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com os próximos arquivos repetidos desta operação"
+msgstr "对此操作中后续的重名文件执行相同处理"
+
+#: src/conflict.rs
+msgid "Pular"
+msgstr "跳过"
+
+#: src/conflict.rs
+msgid "Manter ambos"
+msgstr "保留两者"
+
+#: src/conflict.rs
+msgid "Substituir se mais antigo"
+msgstr "若较旧则替换"
+
+#: src/conflict.rs
+msgid "Substituir"
+msgstr "替换"
+
+#: src/conflict.rs
+msgid "Mesclar"
+msgstr "合并"
+
+#: src/conflict.rs
+msgid "Esperando sua decisão sobre “{}”…"
+msgstr "正在等待您对“{}”的决定…"
+
+#: src/conflict.rs
+msgid "Já existe um arquivo chamado “{}” em “{}”."
+msgstr "“{1}”中已存在名为“{0}”的文件。"
+
+#: src/conflict.rs
+msgid "Já existe uma pasta chamada “{}” em “{}”."
+msgstr "“{1}”中已存在名为“{0}”的文件夹。"
+
+#: src/conflict.rs
+msgid "Já existe um item chamado “{}” em “{}”."
+msgstr "“{1}”中已存在名为“{0}”的项目。"
+
+#: src/conflict.rs
+msgid "“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” só troca se o existente for mais antigo; senão, pula. “Manter ambos” dá um número ao nome do novo."
+msgstr "“替换”会用新文件换掉现有文件。“若较旧则替换”仅在现有文件较旧时替换，否则跳过。“保留两者”会在新文件的名称后添加编号。"
+
+#: src/conflict.rs
+msgid "“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo nome, você escolhe de novo. “Substituir” manda a pasta existente para a Lixeira e põe a nova no lugar."
+msgstr "“合并”会将两个文件夹的内容合在一起：若其中有同名项目，您需要再次选择。“替换”会将现有文件夹移到回收站，并放入新文件夹。"
+
+#: src/conflict.rs
+msgid "Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para a Lixeira e põe o novo no lugar."
+msgstr "其中一个是文件夹，另一个是文件。“替换”会将现有项目移到回收站，并放入新项目。"
+
+#: src/conflict.rs
+msgid "Pasta com mais de 9999 itens"
+msgstr "文件夹，包含超过 9999 个项目"
+
+#: src/conflict.rs src/file_diff.rs
+msgid " · modificado {}"
+msgstr " · 修改于 {}"
+
+#: src/conflict.rs
+msgid " · <b>mais novo</b>"
+msgstr " · <b>较新</b>"
+
+#: src/conflict.rs
+msgid "Pasta com {} item"
+msgid_plural "Pasta com {} itens"
+msgstr[0] "文件夹，包含 {} 个项目"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Não foi possível comparar"
+msgstr "无法比较"
+
+#: src/compare.rs
+msgid "Só dá para comparar pastas deste computador ou montadas nele."
+msgstr "只能比较此计算机上或已挂载到此计算机的文件夹。"
+
+#: src/compare.rs
+msgid "Escolha duas pastas diferentes, uma fora da outra."
+msgstr "请选择两个不同且互不包含的文件夹。"
+
+#: src/compare.rs src/item_view.rs
+msgid "Comparar pastas"
+msgstr "比较文件夹"
+
+#: src/compare.rs
+msgid "Mostrar itens iguais"
+msgstr "显示相同的项目"
+
+#: src/compare.rs
+msgid "Item"
+msgstr "项目"
+
+#: src/compare.rs
+msgid "Esquerda"
+msgstr "左侧"
+
+#: src/compare.rs
+msgid "Direita"
+msgstr "右侧"
+
+#: src/compare.rs
+msgid "Ação"
+msgstr "操作"
+
+#: src/compare.rs
+msgid "Situação"
+msgstr "状态"
+
+#: src/compare.rs
+msgid "Comparar de novo"
+msgstr "重新比较"
+
+#: src/compare.rs
+msgid "Sincronizar…"
+msgstr "同步…"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparando…"
+msgstr "正在比较…"
+
+#: src/compare.rs
+msgid "Tudo igual nas duas pastas."
+msgstr "两个文件夹完全相同。"
+
+#: src/compare.rs
+msgid "Nada é apagado: arquivos que forem substituídos vão antes para a Lixeira."
+msgstr "不会删除任何内容：被替换的文件会先移到回收站。"
+
+#: src/compare.rs
+msgid "Sincronizar"
+msgstr "同步"
+
+#: src/compare.rs
+msgid "Copiando…"
+msgstr "正在复制…"
+
+#: src/compare.rs
+msgid "Alguns itens não foram copiados"
+msgstr "部分项目未复制"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar"
+msgstr "比较"
+
+#: src/compare.rs
+msgid "Há mais de {} itens; escolha pastas menores."
+msgstr "项目超过 {} 个；请选择较小的文件夹。"
+
+#: src/compare.rs
+msgid "“{}” não foi substituído: não deu para mandar a versão antiga para a Lixeira ({})."
+msgstr "“{}”未被替换：无法将旧版本移到回收站（{}）。"
+
+#: src/compare.rs
+msgid "Clique na seta para escolher: copiar para a direita, para a esquerda ou não fazer nada"
+msgstr "点击箭头进行选择：复制到右侧、复制到左侧或不执行操作"
+
+#: src/compare.rs
+msgid "{} só na esquerda"
+msgstr "{} 个仅在左侧"
+
+#: src/compare.rs
+msgid "{} só na direita"
+msgstr "{} 个仅在右侧"
+
+#: src/compare.rs
+msgid "{} pasta × arquivo"
+msgstr "{} 个文件夹 × 文件"
+
+#: src/compare.rs
+msgid "Nada a copiar."
+msgstr "没有要复制的内容。"
+
+#: src/compare.rs
+msgid "Vai copiar: {} → direita, {} ← esquerda."
+msgstr "将复制：{} → 右侧，{} ← 左侧。"
+
+#: src/compare.rs
+msgid "Copiar {} para a direita e {} para a esquerda?"
+msgstr "将 {} 复制到右侧，并将 {} 复制到左侧？"
+
+#: src/compare.rs
+msgid "Copiando {} de {}: {}"
+msgstr "正在复制第 {} 个，共 {} 个：{}"
+
+#: src/compare.rs
+msgid "Só na esquerda"
+msgstr "仅在左侧"
+
+#: src/compare.rs
+msgid "Só na direita"
+msgstr "仅在右侧"
+
+#: src/compare.rs
+msgid "Pasta de um lado, arquivo do outro"
+msgstr "一侧是文件夹，另一侧是文件"
+
+#: src/compare.rs
+msgid "Igual"
+msgstr "相同"
+
+#: src/compare.rs
+msgid "Diferente — esquerda mais nova"
+msgstr "不同 — 左侧较新"
+
+#: src/compare.rs
+msgid "Diferente — direita mais nova"
+msgstr "不同 — 右侧较新"
+
+#: src/compare.rs
+msgid "Diferente"
+msgstr "不同"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar “{}” com…"
+msgstr "将“{}”与以下项比较…"
+
+#: src/compare.rs
+msgid "{} diferente"
+msgid_plural "{} diferentes"
+msgstr[0] "{} 个不同"
+
+#: src/compare.rs
+msgid "{} igual"
+msgid_plural "{} iguais"
+msgstr[0] "{} 个相同"
+
+#: src/compare.rs
+msgid "\n\n…e mais {} problema."
+msgid_plural "\n\n…e mais {} problemas."
+msgstr[0] "\n\n…还有 {} 个问题。"
+
+#: src/connect_server.rs
+msgid "usuario"
+msgstr "user"
+
+#: src/connect_server.rs
+msgid "servidor"
+msgstr "server"
+
+#: src/connect_server.rs
+msgid "Conectar a Servidor"
+msgstr "连接到服务器"
+
+#: src/connect_server.rs
+msgid "Conectar"
+msgstr "连接"
+
+#: src/connect_server.rs
+msgid "smb://computador/compartilhamento"
+msgstr "smb://computer/share"
+
+#: src/connect_server.rs
+msgid "Exemplos: smb://computador/pasta (Windows), sftp://usuario@servidor (SSH), sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta"
+msgstr "示例：smb://computer/folder (Windows)、sftp://user@server (SSH)、sftp://user@server:2222（SSH 使用其他端口）、ftp://server、dav://server/folder"
+
+#: src/connect_server.rs
+msgid "sftp://usuario@servidor"
+msgstr "sftp://user@server"
+
+#: src/connect_server.rs
+msgid "<b>Servidores recentes</b>"
+msgstr "<b>最近的服务器</b>"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada."
+msgstr "连接已取消。"
+
+#: src/connect_server.rs
+msgid "Digite o endereço do servidor."
+msgstr "请输入服务器地址。"
+
+#: src/connect_server.rs
+msgid ""
+"Endereço incompleto: falta o nome ou IP do servidor.\n"
+"Ex.: <tt>sftp://usuario@servidor</tt>"
+msgstr ""
+"地址不完整：缺少服务器名称或 IP。\n"
+"例如：<tt>sftp://user@server</tt>"
+
+#: src/connect_server.rs
+msgid "Conectando…"
+msgstr "正在连接…"
+
+#: src/connect_server.rs
+msgid "\nAviso: sem usuário no endereço, será usado o seu usuário local ({}). Se o servidor usar outro, escreva sftp://usuario@{}"
+msgstr "\n注意：地址中没有用户名，将使用您的本地用户（{}）。如果服务器使用其他用户，请写成 sftp://user@{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O endereço SSH é inválido.</b>\n"
+"<small>{}</small>"
+msgstr ""
+"<b>SSH 地址无效。</b>\n"
+"<small>{}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale-o com: <tt>{}</tt>"
+msgstr ""
+"<b>找不到 <tt>ssh</tt> 程序。</b>\n"
+"安装命令：<tt>{}</tt>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+msgstr ""
+"<b>找不到 <tt>ssh</tt> 程序。</b>\n"
+"请用系统的软件包管理器安装 OpenSSH 客户端。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor <tt>{}</tt> não respondeu na porta {}.</b>\n"
+"• Confira o endereço e a porta (o SSH usa a 22; para outra escreva <tt>sftp://usuario@servidor:PORTA</tt>).\n"
+"• Verifique sua internet/VPN e firewall."
+msgstr ""
+"<b>服务器 <tt>{}</tt> 在端口 {} 上没有响应。</b>\n"
+"• 请检查地址和端口（SSH 使用 22；若使用其他端口，请写成 <tt>sftp://user@server:PORT</tt>）。\n"
+"• 请检查您的网络/VPN 和防火墙。"
+
+#: src/connect_server.rs
+msgid "Primeira conexão com este servidor"
+msgstr "首次连接此服务器"
+
+#: src/connect_server.rs
+msgid ""
+"O computador ainda não conhece <tt>{}</tt>.\n"
+"Esta é a identidade que ele enviou:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Se o servidor é seu ou da sua hospedagem, pode confiar. Para ter certeza absoluta, compare com a impressão digital informada pelo administrador.\n"
+"Ela será guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta."
+msgstr ""
+"此计算机尚不认识 <tt>{}</tt>。\n"
+"这是它发送的身份标识：\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"如果服务器属于您或您的主机服务商，可以信任它。若要完全确定，请与管理员提供的指纹进行比较。\n"
+"它将保存在 <tt>~/.ssh/known_hosts</tt> 中，以后不会再次询问。"
+
+#: src/connect_server.rs
+msgid "Confiar e conectar"
+msgstr "信任并连接"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada: a identidade do servidor não foi confirmada."
+msgstr "连接已取消：未确认服务器的身份。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível guardar a identidade do servidor</b> em <tt>{}</tt>: {}\n"
+"Confira as permissões da pasta <tt>~/.ssh</tt>."
+msgstr ""
+"<b>无法保存服务器身份</b>到 <tt>{}</tt>：{}\n"
+"请检查 <tt>~/.ssh</tt> 文件夹的权限。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor não respondeu em {} segundos.</b>\n"
+"• Confira o endereço e a porta"
+msgstr ""
+"<b>服务器在 {} 秒内没有响应。</b>\n"
+"• 请检查地址和端口"
+
+#: src/connect_server.rs
+msgid " (SSH usa a 22; para outra, escreva <tt>sftp://{}:PORTA</tt>)"
+msgstr " （SSH 使用 22；若使用其他端口，请写成 <tt>sftp://{}:PORT</tt>）"
+
+#: src/connect_server.rs
+msgid ""
+".\n"
+"• Verifique sua internet/VPN e se um firewall não bloqueia a porta."
+msgstr ""
+"。\n"
+"• 请检查您的网络/VPN，以及防火墙是否阻止了该端口。"
+
+#: src/connect_server.rs
+msgid "\n• Teste no terminal: <tt>ssh{} {}</tt>"
+msgstr "\n• 在终端中测试：<tt>ssh{} {}</tt>"
+
+#: src/connect_server.rs
+msgid "\n<small>Detalhe do sistema: {}</small>"
+msgstr "\n<small>系统详细信息：{}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Conexão cancelada: a identidade do servidor não foi confirmada.</b>\n"
+"Isso é normal na primeira conexão com um servidor. Se ele é seu (ou da sua hospedagem), clique em <b>Conectar</b> de novo e escolha <b>“Efetuar login mesmo assim”</b>. A identidade fica guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta.\n"
+"Para conferir antes, rode no terminal {} e compare a impressão digital (SHA256) com a informada pelo administrador."
+msgstr ""
+"<b>连接已取消：未确认服务器的身份。</b>\n"
+"首次连接服务器时这是正常现象。如果服务器属于您（或您的主机服务商），请再次点击<b>连接</b>并选择<b>“仍然登录”</b>。身份标识会保存在 <tt>~/.ssh/known_hosts</tt> 中，以后不会再次询问。\n"
+"若要事先核对，请在终端中运行 {}，并将指纹 (SHA256) 与管理员提供的进行比较。"
+
+#: src/connect_server.rs
+msgid "Login cancelado (a senha não foi informada)."
+msgstr "登录已取消（未输入密码）。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>A identidade do servidor é diferente da guardada.</b>\n"
+"Se o servidor foi reinstalado ou trocado, apague a identidade antiga e conecte de novo:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Se você não esperava essa mudança, não continue e fale com o administrador.{}"
+msgstr ""
+"<b>服务器的身份与已保存的不同。</b>\n"
+"如果服务器已重装或更换，请删除旧的身份标识并重新连接：\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"如果您没有预料到此更改，请不要继续，并联系管理员。{}"
+
+#: src/connect_server.rs
+msgid "<b>O servidor recusou o login.</b>\n"
+msgstr "<b>服务器拒绝了登录。</b>\n"
+
+#: src/connect_server.rs
+msgid "• Falta o usuário no endereço: foi usado <tt>{}</tt>. Escreva <tt>sftp://usuario@{}</tt>.\n"
+msgstr "• 地址中缺少用户名：已使用 <tt>{}</tt>。请写成 <tt>sftp://user@{}</tt>。\n"
+
+#: src/connect_server.rs
+msgid "• Confira usuário e senha. Muitos servidores (e hospedagens) aceitam só <b>chave SSH</b>, sem senha.\n\n"
+msgstr "• 请检查用户名和密码。许多服务器（和主机服务商）只接受 <b>SSH 密钥</b>，不接受密码。\n\n"
+
+#: src/connect_server.rs
+msgid "Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio)."
+msgstr "请检查用户名、密码和域（Windows 共享有时需要工作组/域名称）。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Servidor não encontrado:</b> <tt>{}</tt>\n"
+"Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}"
+msgstr ""
+"<b>找不到服务器：</b><tt>{}</tt>\n"
+"请检查名称或 IP 是否正确，以及您是否在正确的网络/VPN 中。{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor recusou a conexão.</b>\n"
+"A porta pode estar errada ou o serviço desligado."
+msgstr ""
+"<b>服务器拒绝了连接。</b>\n"
+"端口可能有误，或服务已关闭。"
+
+#: src/connect_server.rs
+msgid " O SSH usa a porta 22; se o seu usa outra (ex.: 65002 em algumas hospedagens), escreva <tt>sftp://{}:PORTA</tt>."
+msgstr " SSH 使用端口 22；如果您的服务器使用其他端口（例如某些主机服务商使用 65002），请写成 <tt>sftp://{}:PORT</tt>。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO e abra o Colunas de novo:\n"
+"<tt>{}</tt>{}"
+msgstr ""
+"<b>系统不支持 <tt>{}://</tt>。</b>\n"
+"请安装 GIO 网络模块，然后重新打开 Colunas：\n"
+"<tt>{}</tt>{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes do sistema e abra o Colunas de novo.{}"
+msgstr ""
+"<b>系统不支持 <tt>{}://</tt>。</b>\n"
+"请用系统的软件包管理器安装 GIO 网络模块 (GVfs)，然后重新打开 Colunas。{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível conectar.</b>\n"
+"{}"
+msgstr ""
+"<b>无法连接。</b>\n"
+"{}"
+
+#: src/connect_server.rs
+msgid ""
+"\n"
+"\n"
+"Para ver o motivo exato, teste no terminal: {}\n"
+"Se lá funcionar com chave, aqui também funciona (o sistema usa o mesmo <tt>~/.ssh</tt>)."
+msgstr ""
+"\n"
+"\n"
+"若要查看确切原因，请在终端中测试：{}\n"
+"如果在终端中可以用密钥登录，这里也可以（系统使用同一个 <tt>~/.ssh</tt>）。"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Entrar com chave SSH:</b>\n"
+"1. Crie uma chave (só uma vez; se já tem <tt>~/.ssh/id_ed25519</tt>, pule):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Envie a chave pública para o servidor:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (ou cole o conteúdo de <tt>~/.ssh/id_ed25519.pub</tt> no painel da hospedagem / em <tt>~/.ssh/authorized_keys</tt> no servidor)\n"
+"3. Teste no terminal: <tt>ssh{0} {1}</tt>\n"
+"4. Se a chave tem outro nome/lugar, diga qual usar em <tt>~/.ssh/config</tt>:\n"
+"<tt> Host meuservidor\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/minha_chave</tt>\n"
+" e conecte com <tt>sftp://meuservidor</tt>\n"
+"Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes)."
+msgstr ""
+"<b>使用 SSH 密钥登录：</b>\n"
+"1. 创建密钥（只需一次；如果已有 <tt>~/.ssh/id_ed25519</tt>，请跳过）：\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. 将公钥发送到服务器：\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" （或将 <tt>~/.ssh/id_ed25519.pub</tt> 的内容粘贴到主机控制面板 / 服务器上的 <tt>~/.ssh/authorized_keys</tt> 中）\n"
+"3. 在终端中测试：<tt>ssh{0} {1}</tt>\n"
+"4. 如果密钥使用其他名称/位置，请在 <tt>~/.ssh/config</tt> 中指明：\n"
+"<tt> Host myserver\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/my_key</tt>\n"
+" 然后用 <tt>sftp://myserver</tt> 连接\n"
+"如果密钥设有密码，系统会在连接时询问（或事先运行 <tt>ssh-add</tt>）。"
+
+#: src/duplicates.rs
+msgid "Não foi possível procurar"
+msgstr "无法搜索"
+
+#: src/duplicates.rs
+msgid "Só é possível procurar duplicados em pastas deste computador."
+msgstr "只能在此计算机的文件夹中查找重复文件。"
+
+#: src/duplicates.rs
+msgid "Incluir arquivos ocultos"
+msgstr "包括隐藏文件"
+
+#: src/duplicates.rs
+msgid "Procurar de novo"
+msgstr "重新查找"
+
+#: src/duplicates.rs
+msgid "Ignorar menores que"
+msgstr "忽略小于"
+
+#: src/duplicates.rs
+msgid "Escolha uma regra…"
+msgstr "选择规则…"
+
+#: src/duplicates.rs
+msgid "Manter o mais antigo de cada grupo"
+msgstr "每组保留最旧的"
+
+#: src/duplicates.rs
+msgid "Manter o mais novo de cada grupo"
+msgstr "每组保留最新的"
+
+#: src/duplicates.rs
+msgid "Manter os que estão numa pasta…"
+msgstr "保留某个文件夹中的…"
+
+#: src/duplicates.rs
+msgid "Aplicar"
+msgstr "应用"
+
+#: src/duplicates.rs
+msgid "Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)"
+msgstr "将每组中的其他副本标记为移到回收站（尚未删除任何内容）"
+
+#: src/duplicates.rs
+msgid "Desmarcar tudo"
+msgstr "取消所有标记"
+
+#: src/duplicates.rs
+msgid "<b>Procurar em:</b>"
+msgstr "<b>查找位置：</b>"
+
+#: src/duplicates.rs src/search_filters.rs
+msgid "Modificado"
+msgstr "修改时间"
+
+#: src/duplicates.rs
+msgid "Listando arquivos…"
+msgstr "正在列出文件…"
+
+#: src/duplicates.rs
+msgid "Adicionar outra pasta…"
+msgstr "添加其他文件夹…"
+
+#: src/duplicates.rs
+msgid "Procurar na pasta pessoal inteira"
+msgstr "在整个主文件夹中查找"
+
+#: src/duplicates.rs
+msgid "Pode demorar alguns minutos se a pasta pessoal for grande"
+msgstr "如果主文件夹较大，可能需要几分钟"
+
+#: src/duplicates.rs
+msgid "Mandar marcados para a Lixeira…"
+msgstr "将已标记的移到回收站…"
+
+#: src/duplicates.rs
+msgid "Tirar esta pasta da procura"
+msgstr "从查找中移除此文件夹"
+
+#: src/duplicates.rs
+msgid "+ Adicionar pasta…"
+msgstr "+ 添加文件夹…"
+
+#: src/duplicates.rs
+msgid "Procurar também em outra pasta (ex.: onde está a cópia)"
+msgstr "同时在其他文件夹中查找（例如副本所在的位置）"
+
+#: src/duplicates.rs
+msgid "Procurar duplicados também em…"
+msgstr "同时在以下位置查找重复文件…"
+
+#: src/duplicates.rs
+msgid "Pelo menos uma cópia de cada grupo fica. Desmarque outra antes."
+msgstr "每组至少保留一个副本。请先取消标记另一个。"
+
+#: src/duplicates.rs
+msgid "Manter as cópias que estão em qual pasta?"
+msgstr "保留哪个文件夹中的副本？"
+
+#: src/duplicates.rs
+msgid "Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado."
+msgstr "没有任何一组在该文件夹内外都有副本；未标记任何内容。"
+
+#: src/duplicates.rs
+msgid "Mandar para a Lixeira"
+msgstr "移到回收站"
+
+#: src/duplicates.rs
+msgid "Não sobrou nenhum arquivo repetido."
+msgstr "已没有重复文件。"
+
+#: src/duplicates.rs
+msgid "Busca cancelada."
+msgstr "搜索已取消。"
+
+#: src/duplicates.rs
+msgid "Listando arquivos… {}"
+msgstr "正在列出文件… {}"
+
+#: src/duplicates.rs
+msgid "Comparando o começo e o fim… {} de {}"
+msgstr "正在比较开头和结尾… {} / {}"
+
+#: src/duplicates.rs
+msgid "Comparando o conteúdo… {}"
+msgstr "正在比较内容… {}"
+
+#: src/duplicates.rs
+msgid ""
+"{}\n"
+"Clique para mostrar na janela do Colunas"
+msgstr ""
+"{}\n"
+"点击可在 Colunas 窗口中显示"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}”"
+msgstr "“{}”中的重复文件"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}” e “{}”"
+msgstr "“{}”和“{}”中的重复文件"
+
+#: src/duplicates.rs
+msgid "Duplicados em {} pastas"
+msgstr "{} 个文件夹中的重复文件"
+
+#: src/duplicates.rs
+msgid "Adicionar"
+msgstr "添加"
+
+#: src/duplicates.rs
+msgid "Escolher"
+msgstr "选择"
+
+#: src/duplicates.rs
+msgid "dentro de “{}” e das subpastas"
+msgstr "“{}”及其子文件夹中"
+
+#: src/duplicates.rs
+msgid "dentro destas pastas e das subpastas"
+msgstr "这些文件夹及其子文件夹中"
+
+#: src/duplicates.rs
+msgid ""
+"<b>Nenhum arquivo repetido {}.</b>\n"
+"\n"
+"A procura só compara os arquivos que estão nas pastas de “Procurar em”. Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), adicione esse lugar também."
+msgstr ""
+"<b>{}没有重复文件。</b>\n"
+"\n"
+"查找仅比较“查找位置”所列文件夹中的文件。如果副本在其他位置（例如您将此文件夹复制到了 Backup），请同时添加该位置。"
+
+#: src/duplicates.rs
+msgid "<b>{}</b>   <span alpha=\"65%\">{} cópias · {} cada · libera {}</span>"
+msgstr "<b>{}</b>   <span alpha=\"65%\">{} 个副本 · 每个 {} · 可释放 {}</span>"
+
+#: src/duplicates.rs
+msgid "{} · {} · <b>{}</b> podem ser liberados"
+msgstr "{} · {} · 可释放 <b>{}</b>"
+
+#: src/duplicates.rs
+msgid "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar."
+msgstr "未标记任何内容。请手动标记副本，或选择规则并点击“应用”。"
+
+#: src/duplicates.rs
+msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou com Desfazer{} na janela do Colunas."
+msgstr "每组至少保留一个副本。您可以从回收站恢复文件，或在 Colunas 窗口中使用“撤销”{}。"
+
+#: src/duplicates.rs
+msgid "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgid_plural "{} links físicos ignorados (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgstr[0] "已忽略 {} 个硬链接（同一文件的两个名称不会占用额外空间）。"
+
+#: src/duplicates.rs
+msgid "<b>{} grupo</b>"
+msgid_plural "<b>{} grupos</b>"
+msgstr[0] "<b>{} 组</b>"
+
+#: src/duplicates.rs
+msgid "{} cópia a mais"
+msgid_plural "{} cópias a mais"
+msgstr[0] "{} 个多余副本"
+
+#: src/duplicates.rs
+msgid "Marcados: {} arquivo · {}"
+msgid_plural "Marcados: {} arquivos · {}"
+msgstr[0] "已标记：{} 个文件 · {}"
+
+#: src/duplicates.rs
+msgid "Mandar {} arquivo ({}) para a Lixeira?"
+msgid_plural "Mandar {} arquivos ({}) para a Lixeira?"
+msgstr[0] "将 {} 个文件（{}）移到回收站？"
+
+#: src/file_diff.rs
+msgid "Só é possível comparar arquivos deste computador."
+msgstr "只能比较此计算机上的文件。"
+
+#: src/file_diff.rs
+msgid "Abrir no Meld"
+msgstr "在 Meld 中打开"
+
+#: src/file_diff.rs src/history.rs src/properties.rs
+msgid "Fechar"
+msgstr "关闭"
+
+#: src/file_diff.rs
+msgid "Não foi possível abrir o Meld"
+msgstr "无法打开 Meld"
+
+#: src/file_diff.rs
+msgid "Diferença anterior (Alt+↑)"
+msgstr "上一处差异 (Alt+↑)"
+
+#: src/file_diff.rs
+msgid "Próxima diferença (Alt+↓)"
+msgstr "下一处差异 (Alt+↓)"
+
+#: src/file_diff.rs
+msgid "Ignorar espaços em branco"
+msgstr "忽略空白字符"
+
+#: src/file_diff.rs
+msgid "Linhas que só mudam em espaços, tabulações ou recuo contam como iguais"
+msgstr "仅空格、制表符或缩进不同的行视为相同"
+
+#: src/file_diff.rs
+msgid "Para editar os arquivos e juntar as mudanças"
+msgstr "用于编辑文件并合并更改"
+
+#: src/file_diff.rs
+msgid "“{}” é uma pasta. Para pastas, use “Comparar pastas”."
+msgstr "“{}”是文件夹。对于文件夹，请使用“比较文件夹”。"
+
+#: src/file_diff.rs
+msgid "Os arquivos são idênticos"
+msgstr "文件完全相同"
+
+#: src/file_diff.rs
+msgid "Os arquivos são diferentes"
+msgstr "文件不同"
+
+#: src/file_diff.rs
+msgid "Eles são grandes demais para comparar aqui (mais de {})."
+msgstr "文件太大，无法在此比较（超过 {}）。"
+
+#: src/file_diff.rs
+msgid "Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "其中至少有一个不是文本（图像、程序、PDF…），因此无法显示各行内容。"
+
+#: src/file_diff.rs
+msgid "Comparar “{}”"
+msgstr "比较“{}”"
+
+#: src/file_diff.rs
+msgid "Comparar “{}” × “{}”"
+msgstr "比较“{}” × “{}”"
+
+#: src/file_diff.rs
+msgid "– de {}"
+msgstr "– / {}"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b> (ignorando espaços em branco)"
+msgstr "<b>文件相同</b>（忽略空白字符）"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b>"
+msgstr "<b>文件相同</b>"
+
+#: src/file_diff.rs
+msgid "{} linha alterada"
+msgid_plural "{} linhas alteradas"
+msgstr[0] "{} 行已更改"
+
+#: src/file_diff.rs
+msgid "{} removida"
+msgid_plural "{} removidas"
+msgstr[0] "{} 行已删除"
+
+#: src/file_diff.rs
+msgid "{} adicionada"
+msgid_plural "{} adicionadas"
+msgstr[0] "{} 行已添加"
+
+#: src/file_diff.rs
+msgid "{} diferença"
+msgid_plural "{} diferenças"
+msgstr[0] "{} 处差异"
+
+#: src/file_ops.rs
+msgid "Alguns itens não foram transferidos"
+msgstr "部分项目未传输"
+
+#: src/file_ops.rs
+msgid "Apagar permanentemente todos os itens da Lixeira?"
+msgstr "永久删除回收站中的所有项目？"
+
+#: src/file_ops.rs
+msgid "Esta ação não pode ser desfeita."
+msgstr "此操作无法撤销。"
+
+#: src/file_ops.rs
+msgid "Esvaziar Lixeira"
+msgstr "清空回收站"
+
+#: src/file_ops.rs
+msgid "Excluir"
+msgstr "删除"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar a pasta"
+msgstr "无法创建文件夹"
+
+#: src/file_ops.rs
+msgid "Houve problemas na operação"
+msgstr "操作中出现问题"
+
+#: src/file_ops.rs
+msgid "A operação não foi concluída"
+msgstr "操作未完成"
+
+#: src/file_ops.rs
+msgid "Nome inválido"
+msgstr "名称无效"
+
+#: src/file_ops.rs
+msgid "O nome não pode conter “/”."
+msgstr "名称不能包含“/”。"
+
+#: src/file_ops.rs
+msgid "Não foi possível comprimir"
+msgstr "无法压缩"
+
+#: src/file_ops.rs
+msgid "Só é possível comprimir arquivos de pastas locais."
+msgstr "只能压缩本地文件夹中的文件。"
+
+#: src/file_ops.rs
+msgid "Não foi possível extrair"
+msgstr "无法解压"
+
+#: src/file_ops.rs
+msgid "Só é possível extrair arquivos de pastas locais."
+msgstr "只能解压本地文件夹中的文件。"
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir o terminal"
+msgstr "无法打开终端"
+
+#: src/file_ops.rs
+msgid "Esta pasta não é local."
+msgstr "此文件夹不在本地。"
+
+#: src/file_ops.rs
+msgid "Nenhum terminal foi encontrado."
+msgstr "未找到终端。"
+
+#: src/file_ops.rs
+msgid "Não foi possível ocultar"
+msgstr "无法隐藏"
+
+#: src/file_ops.rs
+msgid "Não é possível pôr “{}” dentro dela mesma."
+msgstr "无法将“{}”放入其自身。"
+
+#: src/file_ops.rs
+msgid "Copiando {} para “{}”"
+msgstr "正在将 {} 复制到“{}”"
+
+#: src/file_ops.rs
+msgid "Movendo {} para “{}”"
+msgstr "正在将 {} 移动到“{}”"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {} em “{}”"
+msgstr "正在“{1}”中创建 {0} 的链接"
+
+#: src/file_ops.rs
+msgid "{} cópia{}"
+msgstr "{} 副本{}"
+
+#: src/file_ops.rs
+msgid "{} cópia {}{}"
+msgstr "{} 副本 {}{}"
+
+#: src/file_ops.rs
+msgid "Duplicando {}"
+msgstr "正在创建 {} 的副本"
+
+#: src/file_ops.rs
+msgid "Movendo {} para a Lixeira"
+msgstr "正在将 {} 移到回收站"
+
+#: src/file_ops.rs
+msgid "Copiando {}"
+msgstr "正在复制 {}"
+
+#: src/file_ops.rs
+msgid "Movendo {}"
+msgstr "正在移动 {}"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {}"
+msgstr "正在创建 {} 的链接"
+
+#: src/file_ops.rs
+msgid "Movendo para a Lixeira {}"
+msgstr "正在移到回收站：{}"
+
+#: src/file_ops.rs
+msgid "Colocando de volta {}"
+msgstr "正在还原 {}"
+
+#: src/file_ops.rs
+msgid "Esvaziando a Lixeira {}"
+msgstr "正在清空回收站：{}"
+
+#: src/file_ops.rs
+msgid "Excluindo permanentemente {}"
+msgstr "正在永久删除 {}"
+
+#: src/file_ops.rs
+msgid "Excluir “{}” permanentemente?"
+msgstr "永久删除“{}”？"
+
+#: src/file_ops.rs
+msgid "Excluir {} itens permanentemente?"
+msgstr "永久删除 {} 个项目？"
+
+#: src/file_ops.rs
+msgid ""
+"Os itens não vão para a Lixeira: serão apagados de vez.\n"
+"Esta ação não pode ser desfeita."
+msgstr ""
+"这些项目不会移到回收站，而会被彻底删除。\n"
+"此操作无法撤销。"
+
+#: src/file_ops.rs
+msgid "Excluindo {} permanentemente"
+msgstr "正在永久删除 {}"
+
+#: src/file_ops.rs
+msgid "Nova pasta com itens {}"
+msgstr "包含项目的新文件夹 {}"
+
+#: src/file_ops.rs
+msgid "\n… e mais {} erro(s)."
+msgstr "\n… 还有 {} 个错误。"
+
+#: src/file_ops.rs
+msgid "“{}”: este local não tem Lixeira. O item NÃO foi apagado."
+msgstr "“{}”：此位置没有回收站。该项目未被删除。"
+
+#: src/file_ops.rs
+msgid "Cancelado"
+msgstr "已取消"
+
+#: src/file_ops.rs
+msgid "o item existente não pôde ir para a Lixeira ({}), então não foi substituído"
+msgstr "无法将现有项目移到回收站（{}），因此未替换"
+
+#: src/file_ops.rs
+msgid "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem"
+msgstr "“{}”：操作期间文件夹中出现了新项目；它们仍留在来源位置"
+
+#: src/file_ops.rs
+msgid "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada"
+msgstr "“{}”在复制期间被修改；原文件已保留在来源位置，目标位置的副本可能不是最新的"
+
+#: src/file_ops.rs
+msgid "Destino inválido"
+msgstr "目标位置无效"
+
+#: src/file_ops.rs
+msgid "Já existe um item com esse nome"
+msgstr "已存在同名项目"
+
+#: src/file_ops.rs
+msgid "Não há espaço suficiente no destino"
+msgstr "目标位置空间不足"
+
+#: src/file_ops.rs
+msgid "Permissão negada"
+msgstr "权限不足"
+
+#: src/file_ops.rs
+msgid "O destino é somente leitura"
+msgstr "目标位置为只读"
+
+#: src/file_ops.rs
+msgid "Arquivo não encontrado"
+msgstr "找不到文件"
+
+#: src/file_ops.rs
+msgid "Já existe uma pasta com esse nome"
+msgstr "已存在同名文件夹"
+
+#: src/file_ops.rs
+msgid "O destino não é uma pasta"
+msgstr "目标位置不是文件夹"
+
+#: src/file_ops.rs
+msgid "O nome é longo demais para o destino"
+msgstr "名称对目标位置来说太长"
+
+#: src/file_ops.rs
+msgid "Erro de leitura ou gravação no disco"
+msgstr "磁盘读写错误"
+
+#: src/file_ops.rs
+msgid "Já existe um item chamado “{}” nesta pasta."
+msgstr "此文件夹中已存在名为“{}”的项目。"
+
+#: src/file_ops.rs
+msgid "Não foi possível renomear “{}”"
+msgstr "无法重命名“{}”"
+
+#: src/file_ops.rs
+msgid "pasta sem título"
+msgstr "未命名文件夹"
+
+#: src/file_ops.rs
+msgid "pasta sem título {}"
+msgstr "未命名文件夹 {}"
+
+#: src/file_ops.rs
+msgid "Arquivo.zip"
+msgstr "归档.zip"
+
+#: src/file_ops.rs
+msgid "Arquivo {}.zip"
+msgstr "归档 {}.zip"
+
+#: src/file_ops.rs
+msgid "Comprimindo {}"
+msgstr "正在压缩 {}"
+
+#: src/file_ops.rs
+msgid "Comprimir"
+msgstr "压缩"
+
+#: src/file_ops.rs
+msgid "Extraindo “{}”"
+msgstr "正在解压“{}”"
+
+#: src/file_ops.rs
+msgid "Extraindo {}"
+msgstr "正在解压 {}"
+
+#: src/file_ops.rs
+msgid "Extrair"
+msgstr "解压"
+
+#: src/file_ops.rs
+msgid "Formato não suportado"
+msgstr "不支持的格式"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n"
+"{}"
+msgstr ""
+"Colunas 可解压 zip、tar、tar.gz、tar.bz2、tar.xz、.gz、.bz2 和 .xz。\n"
+"对于其他格式（7z、rar...），请安装归档管理器：\n"
+"{}"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação (file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+msgstr ""
+"Colunas 可解压 zip、tar、tar.gz、tar.bz2、tar.xz、.gz、.bz2 和 .xz。\n"
+"对于其他格式（7z、rar...），请用系统的软件包管理器安装归档管理器 (file-roller) 和 7-Zip。"
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir com {}"
+msgstr "无法用 {} 打开"
+
+#: src/folder_view.rs
+msgid "Buscando…"
+msgstr "正在搜索…"
+
+#: src/folder_view.rs
+msgid "Nome"
+msgstr "名称"
+
+#: src/folder_view.rs src/photo_info.rs src/properties.rs
+msgid "Local"
+msgstr "位置"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Modificado em"
+msgstr "修改时间"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tamanho"
+msgstr "大小"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tipo"
+msgstr "类型"
+
+#: src/folder_view.rs src/preview.rs
+msgid "Origem"
+msgstr "来源"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Calculando…"
+msgstr "正在计算…"
+
+#: src/folder_view.rs
+msgid "Carregando…"
+msgstr "正在加载…"
+
+#: src/item_view.rs src/tab.rs
+msgid "Colocar de volta"
+msgstr "还原"
+
+#: src/item_view.rs src/palette.rs
+msgid "Excluir permanentemente…"
+msgstr "永久删除…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Propriedades"
+msgstr "属性"
+
+#: src/item_view.rs src/palette.rs
+msgid "Colar"
+msgstr "粘贴"
+
+#: src/item_view.rs src/palette.rs
+msgid "Abrir no terminal"
+msgstr "在终端中打开"
+
+#: src/item_view.rs
+msgid "Comparar esta pasta com…"
+msgstr "将此文件夹与以下项比较…"
+
+#: src/item_view.rs
+msgid "Achar duplicados nesta pasta…"
+msgstr "在此文件夹中查找重复文件…"
+
+#: src/item_view.rs src/shelf.rs
+msgid "Abrir"
+msgstr "打开"
+
+#: src/item_view.rs
+msgid "Abrir em nova aba"
+msgstr "在新标签页中打开"
+
+#: src/item_view.rs
+msgid "Outro aplicativo…"
+msgstr "其他应用程序…"
+
+#: src/item_view.rs
+msgid "Abrir com"
+msgstr "打开方式"
+
+#: src/item_view.rs
+msgid "Renomear {} itens…"
+msgstr "重命名 {} 个项目…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Renomear…"
+msgstr "重命名…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Duplicar"
+msgstr "创建副本"
+
+#: src/item_view.rs src/palette.rs
+msgid "Extrair aqui"
+msgstr "解压到此处"
+
+#: src/item_view.rs src/palette.rs
+msgid "Comprimir em .zip"
+msgstr "压缩为 .zip"
+
+#: src/item_view.rs
+msgid "Comparar com…"
+msgstr "与以下项比较…"
+
+#: src/item_view.rs
+msgid "Achar duplicados…"
+msgstr "查找重复文件…"
+
+#: src/item_view.rs
+msgid "Comparar arquivos"
+msgstr "比较文件"
+
+#: src/item_view.rs src/palette.rs
+msgid "Recortar"
+msgstr "剪切"
+
+#: src/item_view.rs src/palette.rs
+msgid "Adicionar à Prateleira"
+msgstr "添加到暂存架"
+
+#: src/item_view.rs src/palette.rs
+msgid "Mover para a lixeira"
+msgstr "移到回收站"
+
+#: src/item_view.rs src/sidebar.rs
+msgid "Ocultar"
+msgstr "隐藏"
+
+#: src/item_view.rs
+msgid "Deixar de ocultar"
+msgstr "取消隐藏"
+
+#: src/item_view.rs
+msgid "Nova pasta com seleção ({} item)"
+msgid_plural "Nova pasta com seleção ({} itens)"
+msgstr[0] "用所选项目新建文件夹（{} 个项目）"
+
+#: src/tab.rs
+msgid "A busca só funciona em pastas deste computador."
+msgstr "搜索仅适用于此计算机上的文件夹。"
+
+#: src/tab.rs
+msgid "Nenhum resultado"
+msgstr "没有结果"
+
+#: src/tab.rs
+msgid "Digite um caminho, ex.: ~/Documentos"
+msgstr "输入路径，例如 ~/文档"
+
+#: src/tab.rs
+msgid "“{}” ({})"
+msgstr "“{}”（{}）"
+
+#: src/tab.rs
+msgid "Buscando {} em “{}”…"
+msgstr "正在“{1}”中搜索 {0}…"
+
+#: src/tab.rs
+msgid "{} para {} em “{}” e subpastas"
+msgstr "在“{2}”及其子文件夹中搜索 {1}：{0}"
+
+#: src/tab.rs
+msgid "Buscando… {}"
+msgstr "正在搜索… {}"
+
+#: src/tab.rs
+msgid "Nenhum item"
+msgstr "没有项目"
+
+#: src/tab.rs
+msgid "{}, {} livres"
+msgstr "{}，剩余 {}"
+
+#: src/tab.rs
+msgid "{} resultado"
+msgid_plural "{} resultados"
+msgstr[0] "{} 个结果"
+
+#: src/palette.rs
+msgid "Pasta ou comando…"
+msgstr "文件夹或命令…"
+
+#: src/palette.rs
+msgid "Pastas"
+msgstr "文件夹"
+
+#: src/palette.rs
+msgid "Comandos"
+msgstr "命令"
+
+#: src/palette.rs
+msgid "Ir para {}"
+msgstr "前往 {}"
+
+#: src/palette.rs
+msgid "Caminho digitado"
+msgstr "输入的路径"
+
+#: src/palette.rs
+msgid "Ligado"
+msgstr "开"
+
+#: src/palette.rs
+msgid "Desligado"
+msgstr "关"
+
+#: src/palette.rs
+msgid "Fechar aba"
+msgstr "关闭标签页"
+
+#: src/palette.rs
+msgid "Ver como ícones"
+msgstr "以图标查看"
+
+#: src/palette.rs
+msgid "Ver como lista"
+msgstr "以列表查看"
+
+#: src/palette.rs
+msgid "Ver como colunas"
+msgstr "以分栏查看"
+
+#: src/palette.rs
+msgid "Ver como galeria"
+msgstr "以画廊查看"
+
+#: src/palette.rs
+msgid "Buscar nesta pasta"
+msgstr "搜索此文件夹"
+
+#: src/palette.rs
+msgid "Comparar pastas…"
+msgstr "比较文件夹…"
+
+#: src/palette.rs
+msgid "Comparar arquivos…"
+msgstr "比较文件…"
+
+#: src/palette.rs
+msgid "Achar arquivos duplicados…"
+msgstr "查找重复文件…"
+
+#: src/palette.rs src/sidebar.rs
+msgid "Recentes"
+msgstr "最近使用"
+
+#: src/palette.rs
+msgid "criar diretorio"
+msgstr "创建 目录 新建"
+
+#: src/palette.rs
+msgid "agrupar juntar"
+msgstr "分组 归类 合在一起"
+
+#: src/palette.rs
+msgid "bandeja guardar juntar shelf"
+msgstr "托盘 收集 暂存 shelf"
+
+#: src/palette.rs
+msgid "mostrar ocultar painel bandeja shelf"
+msgstr "显示 隐藏 面板 暂存架 shelf"
+
+#: src/palette.rs
+msgid "reproducao automatica mp3 audio som player"
+msgstr "自动播放 mp3 音频 声音 播放器"
+
+#: src/palette.rs
+msgid "mostrar ocultar escondidos ponto"
+msgstr "显示 隐藏 隐藏文件 点"
+
+#: src/palette.rs
+msgid "mostrar ocultar previa detalhes"
+msgstr "显示 隐藏 预览 详细信息"
+
+#: src/palette.rs
+msgid "mostrar ocultar"
+msgstr "显示 隐藏"
+
+#: src/palette.rs
+msgid "icones menu contexto botao direito"
+msgstr "图标 菜单 右键 上下文"
+
+#: src/palette.rs
+msgid "espaco"
+msgstr "空间 占用"
+
+#: src/palette.rs
+msgid "visualizacao exibir"
+msgstr "视图 查看 显示 模式"
+
+#: src/palette.rs
+msgid "visualizacao exibir fotos"
+msgstr "视图 查看 显示 模式 照片 图片"
+
+#: src/palette.rs
+msgid "procurar pesquisar"
+msgstr "查找 搜寻 寻找"
+
+#: src/palette.rs
+msgid "caminho digitar"
+msgstr "路径 输入 位置"
+
+#: src/palette.rs
+msgid "rede smb sftp ftp webdav ssh windows"
+msgstr "网络 smb sftp ftp webdav ssh windows 远程"
+
+#: src/palette.rs
+msgid "console shell"
+msgstr "控制台 shell 命令行"
+
+#: src/palette.rs
+msgid "nome lote varios"
+msgstr "名称 批量 多个"
+
+#: src/palette.rs
+msgid "copia"
+msgstr "副本 复制 克隆"
+
+#: src/palette.rs
+msgid "diferenca diferencas sincronizar backup pendrive copia igual"
+msgstr "差异 不同 同步 备份 U盘 副本 相同"
+
+#: src/palette.rs
+msgid "diff diferenca diferencas linhas texto codigo meld"
+msgstr "diff 差异 不同 行 文本 代码 meld"
+
+#: src/palette.rs
+msgid "duplicados repetidos copias iguais liberar espaco limpar"
+msgstr "重复 副本 相同 释放空间 清理"
+
+#: src/palette.rs
+msgid "zip compactar"
+msgstr "zip 压缩 打包"
+
+#: src/palette.rs
+msgid "descompactar descomprimir unzip zip tar gz rar 7z"
+msgstr "解压缩 解包 unzip zip tar gz rar 7z"
+
+#: src/palette.rs
+msgid "mover"
+msgstr "移动"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover"
+msgstr "删除 移除 清除"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover definitivo shift"
+msgstr "删除 移除 清除 永久 shift"
+
+#: src/palette.rs
+msgid "apagar limpar"
+msgstr "删除 清理 清空"
+
+#: src/palette.rs
+msgid "fila progresso copias pausar velocidade transferencias"
+msgstr "队列 进度 复制 暂停 速度 传输"
+
+#: src/palette.rs
+msgid "log registro historico operacoes copias feito"
+msgstr "日志 记录 历史 操作 复制 已完成"
+
+#: src/palette.rs
+msgid "informacoes detalhes permissoes"
+msgstr "信息 详细信息 权限"
+
+#: src/palette.rs
+msgid "voltar"
+msgstr "还原 返回"
+
+#: src/palette.rs
+msgid "inicio home casa"
+msgstr "开始 home 家"
+
+#: src/palette.rs
+msgid "abrir"
+msgstr "打开"
+
+#: src/palette.rs
+msgid "abrir ultimos usados"
+msgstr "打开 最近 用过"
+
+#: src/oplog.rs
+msgid "Lixeira esvaziada"
+msgstr "回收站已清空"
+
+#: src/oplog.rs
+msgid "“{}” copiado para “{}”"
+msgstr "“{}”已复制到“{}”"
+
+#: src/oplog.rs
+msgid "{} itens copiados para “{}”"
+msgstr "{} 个项目已复制到“{}”"
+
+#: src/oplog.rs
+msgid "“{}” movido para “{}”"
+msgstr "“{}”已移动到“{}”"
+
+#: src/oplog.rs
+msgid "{} itens movidos para “{}”"
+msgstr "{} 个项目已移动到“{}”"
+
+#: src/oplog.rs
+msgid "“{}” ganhou um atalho em “{}”"
+msgstr "已在“{1}”中创建“{0}”的链接"
+
+#: src/oplog.rs
+msgid "{} itens ganharam atalhos em “{}”"
+msgstr "已在“{1}”中创建 {0} 个项目的链接"
+
+#: src/oplog.rs
+msgid "“{}” movido para a Lixeira"
+msgstr "“{}”已移到回收站"
+
+#: src/oplog.rs
+msgid "{} itens movidos para a Lixeira"
+msgstr "{} 个项目已移到回收站"
+
+#: src/oplog.rs
+msgid "“{}” colocado de volta"
+msgstr "“{}”已还原"
+
+#: src/oplog.rs
+msgid "{} itens colocados de volta"
+msgstr "{} 个项目已还原"
+
+#: src/oplog.rs
+msgid "“{}” excluído permanentemente"
+msgstr "“{}”已永久删除"
+
+#: src/oplog.rs
+msgid "{} itens excluídos permanentemente"
+msgstr "{} 个项目已永久删除"
+
+#: src/oplog.rs
+msgid "Comprimido em “{}”"
+msgstr "已压缩为“{}”"
+
+#: src/oplog.rs
+msgid "“{}” extraído em “{}”"
+msgstr "“{}”已解压到“{}”"
+
+#: src/oplog.rs
+msgid "{} arquivos extraídos em “{}”"
+msgstr "{} 个压缩包已解压到“{}”"
+
+#: src/oplog.rs
+msgid "Renomeado para “{}”"
+msgstr "已重命名为“{}”"
+
+#: src/oplog.rs
+msgid "{} itens renomeados em “{}”"
+msgstr "已重命名“{1}”中的 {0} 个项目"
+
+#: src/oplog.rs
+msgid "Pasta “{}” criada em “{}”"
+msgstr "已在“{1}”中创建文件夹“{0}”"
+
+#: src/history.rs
+msgid "Limpar histórico"
+msgstr "清除历史"
+
+#: src/history.rs
+msgid "Apaga só o histórico; nenhum arquivo é mexido"
+msgstr "仅清除历史记录；不会改动任何文件"
+
+#: src/history.rs
+msgid "Ver os erros"
+msgstr "查看错误"
+
+#: src/history.rs src/shelf.rs
+msgid "Mostrar na pasta"
+msgstr "在文件夹中显示"
+
+#: src/history.rs
+msgid "Os itens não estão mais lá"
+msgstr "这些项目已不在那里"
+
+#: src/history.rs
+msgid "Eles foram movidos, renomeados ou apagados depois desta operação."
+msgstr "它们在此操作之后被移动、重命名或删除了。"
+
+#: src/history.rs
+msgid "<b>Cancelada</b>"
+msgstr "<b>已取消</b>"
+
+#: src/history.rs
+msgid "\n… e mais {}."
+msgstr "\n… 还有 {} 个。"
+
+#: src/history.rs
+msgid ""
+"Nenhuma operação registrada ainda.\n"
+"\n"
+"Cópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui."
+msgstr ""
+"尚无操作记录。\n"
+"\n"
+"复制、移动、重命名、移到回收站等操作会显示在这里。"
+
+#: src/history.rs
+msgid "<b>{} erro</b>"
+msgid_plural "<b>{} erros</b>"
+msgstr[0] "<b>{} 个错误</b>"
+
+#: src/photo_info.rs
+msgid "Dimensões"
+msgstr "尺寸"
+
+#: src/photo_info.rs
+msgid "Tirada em"
+msgstr "拍摄时间"
+
+#: src/photo_info.rs
+msgid "Câmera"
+msgstr "相机"
+
+#: src/photo_info.rs
+msgid "Lente"
+msgstr "镜头"
+
+#: src/photo_info.rs
+msgid " (equivale a {} mm)"
+msgstr " （等效 {} mm）"
+
+#: src/photo_info.rs
+msgid "Distância focal"
+msgstr "焦距"
+
+#: src/photo_info.rs
+msgid "Abertura"
+msgstr "光圈"
+
+#: src/photo_info.rs
+msgid "Exposição"
+msgstr "曝光"
+
+#: src/photo_info.rs
+msgid "Disparado"
+msgstr "已闪光"
+
+#: src/photo_info.rs
+msgid "Não disparado"
+msgstr "未闪光"
+
+#: src/preview.rs
+msgid "<b>Informações</b>"
+msgstr "<b>信息</b>"
+
+#: src/preview.rs src/properties.rs
+msgid "Criado em"
+msgstr "创建时间"
+
+#: src/preview.rs src/properties.rs
+msgid "{} ({} bytes)"
+msgstr "{}（{} 字节）"
+
+#: src/preview.rs
+msgid "Detalhes da foto"
+msgstr "照片详细信息"
+
+#: src/preview.rs
+msgid "Copiar informações"
+msgstr "复制信息"
+
+#: src/preview.rs src/properties.rs
+msgid "{} em {}"
+msgstr "{}，{}"
+
+#: src/preview.rs
+msgid "<b>{} itens</b>"
+msgstr "<b>{} 个项目</b>"
+
+#: src/preview.rs
+msgid "{} arquivo — {}"
+msgid_plural "{} arquivos — {}"
+msgstr[0] "{} 个文件 — {}"
+
+#: src/preview.rs
+msgid "{} pasta"
+msgid_plural "{} pastas"
+msgstr[0] "{} 个文件夹"
+
+#: src/properties.rs
+msgid "Somas de verificação"
+msgstr "校验和"
+
+#: src/properties.rs
+msgid "Cole aqui o hash publicado para conferir"
+msgstr "在此粘贴公布的哈希值进行核对"
+
+#: src/properties.rs
+msgid "Informações de “{}”"
+msgstr "“{}”的属性"
+
+#: src/properties.rs
+msgid "Acessado em"
+msgstr "访问时间"
+
+#: src/properties.rs
+msgid "Dono"
+msgstr "所有者"
+
+#: src/properties.rs
+msgid "Você pode"
+msgstr "您可以"
+
+#: src/properties.rs
+msgid "Abre com"
+msgstr "打开方式"
+
+#: src/properties.rs
+msgid "Ler e alterar"
+msgstr "读取和写入"
+
+#: src/properties.rs
+msgid "Somente ler"
+msgstr "仅读取"
+
+#: src/properties.rs
+msgid "Somente alterar"
+msgstr "仅写入"
+
+#: src/properties.rs
+msgid "Nada (sem acesso)"
+msgstr "无（没有访问权限）"
+
+#: src/properties.rs
+msgid "Copiar o {}"
+msgstr "复制 {}"
+
+#: src/properties.rs
+msgid "Aguardando o cálculo…"
+msgstr "正在等待计算…"
+
+#: src/properties.rs
+msgid "<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>"
+msgstr "<span foreground=\"#26a269\"><b>✓ 与 {} 一致</b></span>"
+
+#: src/properties.rs
+msgid "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+msgstr "<span foreground=\"#e01b24\"><b>✗ 与此文件的任何校验和都不一致</b></span>"
+
+#: src/properties.rs
+msgid "Calculando… {}%"
+msgstr "正在计算… {}%"
+
+#: src/properties.rs
+msgid "Não foi possível ler: {}"
+msgstr "无法读取：{}"
+
+#: src/search.rs
+msgid "Qualquer tipo"
+msgstr "任意类型"
+
+#: src/search.rs
+msgid "Imagem"
+msgstr "图像"
+
+#: src/search.rs
+msgid "Vídeo"
+msgstr "视频"
+
+#: src/search.rs
+msgid "Música e áudio"
+msgstr "音乐和音频"
+
+#: src/search.rs
+msgid "Documento (PDF, Office…)"
+msgstr "文档（PDF、Office…）"
+
+#: src/search.rs
+msgid "Texto e código"
+msgstr "文本和代码"
+
+#: src/search.rs
+msgid "Compactado"
+msgstr "压缩包"
+
+#: src/search.rs
+msgid "maior que {} {}"
+msgstr "大于 {} {}"
+
+#: src/search.rs
+msgid "menor que {} {}"
+msgstr "小于 {} {}"
+
+#: src/search.rs
+msgid "Qualquer data"
+msgstr "任意日期"
+
+#: src/search.rs
+msgid "Hoje"
+msgstr "今天"
+
+#: src/search.rs
+msgid "Últimos 7 dias"
+msgstr "最近 7 天"
+
+#: src/search.rs
+msgid "Últimos 30 dias"
+msgstr "最近 30 天"
+
+#: src/search.rs
+msgid "Este ano"
+msgstr "今年"
+
+#: src/search.rs
+msgid "Há mais de 1 ano"
+msgstr "1 年以前"
+
+#: src/search.rs
+msgid "modificado entre {} e {}"
+msgstr "修改时间介于 {} 和 {} 之间"
+
+#: src/search.rs
+msgid "modificado: {}"
+msgstr "修改时间：{}"
+
+#: src/search.rs
+msgid "Expressão regular inválida: {}"
+msgstr "正则表达式无效：{}"
+
+#: src/search.rs
+msgid "Expressão regular grande demais"
+msgstr "正则表达式过大"
+
+#: src/search.rs
+msgid "Expressão regular inválida"
+msgstr "正则表达式无效"
+
+#: src/search_filters.rs
+msgid "Limpar"
+msgstr "清除"
+
+#: src/search_filters.rs
+msgid "Volta todos os filtros ao padrão"
+msgstr "将所有筛选条件恢复为默认值"
+
+#: src/search_filters.rs
+msgid "Fechar a busca (Esc)"
+msgstr "关闭搜索 (Esc)"
+
+#: src/search_filters.rs
+msgid "Tamanho do arquivo"
+msgstr "文件大小"
+
+#: src/search_filters.rs
+msgid "Qualquer tamanho"
+msgstr "任意大小"
+
+#: src/search_filters.rs
+msgid "Maior que"
+msgstr "大于"
+
+#: src/search_filters.rs
+msgid "Menor que"
+msgstr "小于"
+
+#: src/search_filters.rs
+msgid "Vale só para arquivos: as pastas ficam de fora."
+msgstr "仅适用于文件：不包括文件夹。"
+
+#: src/search_filters.rs
+msgid "Data de modificação"
+msgstr "修改日期"
+
+#: src/search_filters.rs
+msgid "Entre datas"
+msgstr "日期范围"
+
+#: src/search_filters.rs
+msgid "De"
+msgstr "从"
+
+#: src/search_filters.rs
+msgid "Até (inclusive)"
+msgstr "到（含当天）"
+
+#: src/search_filters.rs
+msgid "{} a {}"
+msgstr "{} 至 {}"
+
+#: src/search_filters.rs
+msgid "Em “{}” e subpastas"
+msgstr "在“{}”及其子文件夹中"
+
+#: src/search_filters.rs
+msgid ""
+"Nome como expressão regular (regex)\n"
+"\n"
+"Ex.: ^IMG_\\d+\\.jpe?g$ acha IMG_4821.jpg e IMG_7.jpeg\n"
+"relat(ó|o)rio acha “relatório” e “relatorio”\n"
+"Maiúsculas e minúsculas não fazem diferença."
+msgstr ""
+"以正则表达式 (regex) 匹配名称\n"
+"\n"
+"例如：^IMG_\\d+\\.jpe?g$ 可找到 IMG_4821.jpg 和 IMG_7.jpeg\n"
+"报告(1|2) 可找到“报告1”和“报告2”\n"
+"不区分大小写。"
+
+#: src/duplicates.rs
+msgid ""
+"Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n"
+"Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também."
+msgstr ""
+"仅将这些文件夹（及其子文件夹）中的文件相互比较。\n"
+"若要查找位于其他位置的文件夹副本，请同时添加该位置。"
+
+#: src/palette.rs
+msgid ""
+"Digite parte do nome de uma pasta ou de um comando.\n"
+"Enter abre aqui; Ctrl+Enter abre numa aba nova."
+msgstr ""
+"输入文件夹或命令的部分名称。\n"
+"按 Enter 在此打开；按 Ctrl+Enter 在新标签页中打开。"
+
+#: src/connect_server.rs
+msgid "Endereço do servidor:"
+msgstr "服务器地址："
+
+#: src/connect_server.rs
+msgid "Como entrar com chave SSH (sem senha)"
+msgstr "如何使用 SSH 密钥登录（无需密码）"
+
+#: src/sidebar.rs
+msgid "Não foi possível montar “{}”"
+msgstr "无法挂载“{}”"
+
+#: src/sidebar.rs
+msgid "Não foi possível ejetar “{}”"
+msgstr "无法弹出“{}”"
+
+#: src/sidebar.rs
+msgid "Locais"
+msgstr "位置"
+
+#: src/sidebar.rs
+msgid "Marcadores"
+msgstr "书签"
+
+#: src/sidebar.rs
+msgid "Remover dos marcadores"
+msgstr "从书签中移除"
+
+#: src/sidebar.rs
+msgid "Não foi possível adicionar o marcador"
+msgstr "无法添加书签"
+
+#: src/palette.rs
+msgid "Adicionar pasta aos marcadores"
+msgstr "将文件夹添加到书签"
+
+#: src/palette.rs
+msgid "Remover pasta dos marcadores"
+msgstr "从书签中移除文件夹"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral fixar atalho bookmark"
+msgstr "书签 收藏 收藏夹 侧边栏 固定 快捷方式 bookmark"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral tirar desfixar bookmark"
+msgstr "书签 收藏 收藏夹 侧边栏 移除 取消固定 bookmark"
+
+#: src/sidebar.rs
+msgid "Não foi possível remover o marcador"
+msgstr "无法移除书签"
+
+#: src/sidebar.rs
+msgid "Não foi possível renomear o marcador"
+msgstr "无法重命名书签"
+
+#: src/sidebar.rs
+msgid "Dispositivos"
+msgstr "设备"
+
+#: src/sidebar.rs
+msgid "Imagens"
+msgstr "图片"
+
+#: src/sidebar.rs
+msgid "Músicas"
+msgstr "音乐"
+
+#: src/sidebar.rs
+msgid "Vídeos"
+msgstr "视频"
+
+#: src/sidebar.rs
+msgid "Mostrar"
+msgstr "显示"
+
+#: src/sidebar.rs
+msgid "Ejetar"
+msgstr "弹出"
+
+#: src/shelf.rs
+msgid "Esconder a Prateleira"
+msgstr "隐藏暂存架"
+
+#: src/shelf.rs
+msgid "Copiar aqui"
+msgstr "复制到此处"
+
+#: src/shelf.rs
+msgid "Mover aqui"
+msgstr "移动到此处"
+
+#: src/shelf.rs
+msgid "Limpar a Prateleira (os arquivos não são apagados)"
+msgstr "清空暂存架（不会删除文件）"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira"
+msgstr "从暂存架移除"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira (o arquivo não é apagado)"
+msgstr "从暂存架移除（不会删除文件）"
+
+#: src/shelf.rs
+msgid "<b>Prateleira</b>"
+msgstr "<b>暂存架</b>"
+
+#: src/shelf.rs
+msgid ""
+"Arraste arquivos para cá para juntá-los enquanto navega.\n"
+"\n"
+"Depois, arraste tudo para o destino ou use os botões abaixo."
+msgstr ""
+"浏览时将文件拖到这里进行收集。\n"
+"\n"
+"然后将全部文件拖到目标位置，或使用下方的按钮。"
+
+#: src/shelf.rs
+msgid "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "将暂存架中的项目（或仅所选项目）复制到当前打开的文件夹"
+
+#: src/shelf.rs
+msgid "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "将暂存架中的项目（或仅所选项目）移动到当前打开的文件夹"
+
+#: src/duplicates.rs
+msgid "Marcar:"
+msgstr "标记："
+
+#: src/tab.rs
+msgid "<b>Lixeira</b>"
+msgstr "<b>回收站</b>"
+
+#: src/window.rs src/about.rs src/palette.rs
+msgid "Sobre o Colunas"
+msgstr "关于 Colunas"
+
+#: src/palette.rs
+msgid "versao creditos licenca autor"
+msgstr "版本 致谢 许可证 作者"
+
+#: src/about.rs
+msgid "Seus arquivos, uma coluna de cada vez."
+msgstr "您的文件，一次一栏。"
+
+#: src/about.rs
+msgid "Gerenciador de arquivos para Linux, feito para se sentir em casa no seu sistema: respeita o tema, os ícones e as cores que você escolheu."
+msgstr "适用于 Linux 的文件管理器，与您的系统融为一体：遵循您选择的主题、图标和颜色。"
+
+#: src/about.rs
+msgid "Feito no Brasil, em Rust + GTK."
+msgstr "巴西制作，使用 Rust + GTK。"
+
+#: src/about.rs
+msgid "Ideia, arquitetura e direção"
+msgstr "创意、架构与指导"
+
+#: src/about.rs
+msgid "Desenvolvimento com IA"
+msgstr "AI 辅助开发"
+
+#: src/about.rs
+msgid "Claude, da Anthropic https://www.anthropic.com/claude"
+msgstr "Claude，来自 Anthropic https://www.anthropic.com/claude"
+
+#: src/about.rs
+msgid "Testes e compilação"
+msgstr "测试与构建"
+
+#: src/about.rs
+msgid "Construído sobre"
+msgstr "构建基础"
+
+#: src/about.rs
+msgid "GtkSourceView 4 (cores de sintaxe)"
+msgstr "GtkSourceView 4（语法高亮）"
+
+#: src/about.rs
+msgid "GStreamer (músicas)"
+msgstr "GStreamer（音乐）"
+
+#: src/about.rs
+msgid "gdk-pixbuf · kamadak-exif (fotos e dados EXIF)"
+msgstr "gdk-pixbuf · kamadak-exif（照片和 EXIF 数据）"
+
+#: src/about.rs
+msgid "zip · tar · flate2 · bzip2 · xz2 (comprimir/extrair)"
+msgstr "zip · tar · flate2 · bzip2 · xz2（压缩/解压）"
+
+#: src/about.rs
+msgid "similar (comparar arquivos)"
+msgstr "similar（文件比较）"
+
+#: src/about.rs
+msgid "regex (busca e renomear em lote)"
+msgstr "regex（搜索和批量重命名）"
+
+#: src/about.rs
+msgid "Tradução"
+msgstr "翻译"
+
+#: src/item_view.rs
+msgid "Novo arquivo"
+msgstr "新建文件"
+
+#: src/file_ops.rs
+msgid "arquivo sem título"
+msgstr "未命名文件"
+
+#: src/file_ops.rs
+msgid "arquivo sem título {}"
+msgstr "未命名文件 {}"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar o arquivo"
+msgstr "无法创建文件"
+
+#: src/oplog.rs
+msgid "Arquivo “{}” criado em “{}”"
+msgstr "已在“{1}”中创建文件“{0}”"
+
+#: src/item_view.rs
+msgid "Copiar caminho"
+msgstr "复制路径"
+
+#: src/item_view.rs
+msgid "Copiar caminhos"
+msgstr "复制路径"
+
+#: src/palette.rs
+msgid "criar documento vazio texto"
+msgstr "创建 新建 文档 空白 文本"
+
+#: src/palette.rs
+msgid "endereco absoluto completo"
+msgstr "地址 绝对路径 完整路径"
+
+#: src/item_view.rs
+msgid "Nova pasta em “{}”"
+msgstr "在“{}”中新建文件夹"
+
+#: src/item_view.rs
+msgid "Novo arquivo em “{}”"
+msgstr "在“{}”中新建文件"
+
+#: src/conflict.rs
+msgid "O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas opções estão desativadas. Use “Manter ambos” ou “Pular”."
+msgstr "现有项目就是正在复制或移动的项目本身，或是包含它的文件夹。替换或合并会删除您想保留的内容，因此这些选项已停用。请使用“保留两者”或“跳过”。"
+
+#: src/file_ops.rs
+msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
+msgstr "现有项目包含正在复制或移动的内容；为安全起见，未替换任何内容"
+
+#: src/admin.rs
+msgid "Sem permissão para criar um arquivo em “{}”."
+msgstr "没有权限在“{}”中创建文件。"
+
+#: src/tags.rs
+msgid "Vermelho"
+msgstr "红色"
+
+#: src/tags.rs
+msgid "Laranja"
+msgstr "橙色"
+
+#: src/tags.rs
+msgid "Amarelo"
+msgstr "黄色"
+
+#: src/tags.rs
+msgid "Verde"
+msgstr "绿色"
+
+#: src/tags.rs
+msgid "Azul"
+msgstr "蓝色"
+
+#: src/tags.rs
+msgid "Roxo"
+msgstr "紫色"
+
+#: src/tags.rs
+msgid "Cinza"
+msgstr "灰色"
+
+#: src/tags.rs src/undo.rs
+msgid "Etiquetas"
+msgstr "标签"
+
+#: src/tags.rs
+msgid "Este local não aceita etiquetas"
+msgstr "此位置不支持标签"
+
+#: src/tags.rs
+msgid "Atalhos não aceitam etiquetas"
+msgstr "链接不能添加标签"
+
+#: src/tags.rs
+msgid "Não foi possível mudar as etiquetas"
+msgstr "无法更改标签"
+
+#: src/tags.rs
+msgid "Você não tem permissão para mudar este item."
+msgstr "您没有权限更改此项目。"
+
+#: src/tags.rs
+msgid "O item não existe mais."
+msgstr "该项目已不存在。"
+
+#: src/palette.rs
+msgid "Etiqueta: {}"
+msgstr "标签：{}"
+
+#: src/palette.rs
+msgid "Pôr ou tirar nos itens selecionados"
+msgstr "为所选项目添加或移除"
+
+#: src/palette.rs
+msgid "Tirar todas as etiquetas"
+msgstr "移除所有标签"
+
+#: src/palette.rs
+msgid "etiqueta etiquetas tag marcar cor"
+msgstr "标签 tag 标记 颜色"
+
+#: src/palette.rs
+msgid "etiquetas tags cores remover limpar marcacao"
+msgstr "标签 tags 颜色 移除 清除 标记"
+
+#: src/item_view.rs src/palette.rs
+msgid "Etiquetas…"
+msgstr "标签…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores marcar criar nova"
+msgstr "标签 tags 颜色 标记 创建 新建"
+
+#: src/tags_dialog.rs
+msgid "Buscar ou criar etiqueta…"
+msgstr "搜索或创建标签…"
+
+#: src/tags_dialog.rs
+msgid "Criar etiqueta “{}”"
+msgstr "创建标签“{}”"
+
+#: src/tags_dialog.rs
+msgid "Digite o nome de uma etiqueta nova e aperte Enter."
+msgstr "输入新标签的名称并按 Enter。"
+
+#: src/tags_dialog.rs
+msgid "Enter cria a etiqueta digitada, ou marca a única que aparecer."
+msgstr "按 Enter 创建所输入的标签，或选中唯一显示的标签。"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de {} item"
+msgid_plural "Etiquetas de {} itens"
+msgstr[0] "{} 个项目的标签"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de “{}”"
+msgstr "“{}”的标签"
+
+#: src/tags_dialog.rs
+msgid "Adicionar…"
+msgstr "添加…"
+
+#: src/tags_dialog.rs
+msgid "Editar…"
+msgstr "编辑…"
+
+#: src/palette.rs src/tags_manage.rs
+msgid "Gerenciar etiquetas…"
+msgstr "管理标签…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores renomear excluir ordem atalhos criar"
+msgstr "标签 tags 颜色 重命名 删除 顺序 快捷键 创建"
+
+#: src/tags.rs
+msgid "Rosa"
+msgstr "粉色"
+
+#: src/tags.rs
+msgid "Turquesa"
+msgstr "青绿色"
+
+#: src/tags.rs
+msgid "Sem cor"
+msgstr "无颜色"
+
+#: src/tags_dialog.rs
+msgid "Gerenciar…"
+msgstr "管理…"
+
+#: src/tags_dialog.rs
+msgid "Renomear, trocar a cor, mudar a ordem ou excluir etiquetas"
+msgstr "重命名标签、更改颜色、调整顺序或删除"
+
+#: src/tags_dialog.rs
+msgid "Aplique ou cancele as mudanças antes de gerenciar as etiquetas"
+msgstr "请先应用或取消更改，再管理标签"
+
+#: src/tags_manage.rs
+msgid "Gerenciar etiquetas"
+msgstr "管理标签"
+
+#: src/tags_manage.rs
+msgid "A ordem define os atalhos: as 7 primeiras usam Ctrl+Alt+1 a 7. Renomear ou excluir uma etiqueta muda também os itens que a têm."
+msgstr "顺序决定快捷键：前 7 个标签使用 Ctrl+Alt+1 至 7。重命名或删除标签也会更改带有该标签的项目。"
+
+#: src/tags_manage.rs
+msgid "Achadas em arquivos, fora da lista"
+msgstr "在文件中找到，但不在列表中"
+
+#: src/tags_manage.rs
+msgid "Nova etiqueta"
+msgstr "新建标签"
+
+#: src/tags_manage.rs
+msgid "Excluir etiqueta… (Delete)"
+msgstr "删除标签… (Delete)"
+
+#: src/tags_manage.rs
+msgid "Renomear (F2)"
+msgstr "重命名 (F2)"
+
+#: src/tags_manage.rs
+msgid "Subir (Alt+↑)"
+msgstr "上移 (Alt+↑)"
+
+#: src/tags_manage.rs
+msgid "Descer (Alt+↓)"
+msgstr "下移 (Alt+↓)"
+
+#: src/tags_manage.rs
+msgid "Mudar a cor"
+msgstr "更改颜色"
+
+#: src/tags_manage.rs
+msgid "Pôr na lista"
+msgstr "添加到列表"
+
+#: src/tags_manage.rs
+msgid "Juntar “{}” com “{}”?"
+msgstr "将“{}”与“{}”合并？"
+
+#: src/tags_manage.rs
+msgid "Juntar"
+msgstr "合并"
+
+#: src/tags_manage.rs
+msgid "Já existe uma etiqueta “{}”. A etiqueta “{}” sai da lista, e os itens que a têm ficam com “{}”."
+msgstr "标签“{}”已存在。标签“{}”将从列表中移除，带有该标签的项目会改用“{}”。"
+
+#: src/tags_manage.rs
+msgid "Excluir a etiqueta “{}”?"
+msgstr "删除标签“{}”？"
+
+#: src/tags_manage.rs
+msgid "Ela será tirada de {} item conhecido. Não dá para desfazer."
+msgid_plural "Ela será tirada de {} itens conhecidos. Não dá para desfazer."
+msgstr[0] "将从 {} 个已知项目中移除此标签。此操作无法撤销。"
+
+#: src/tags_manage.rs
+msgid "Nenhum item conhecido tem esta etiqueta."
+msgstr "没有已知项目带有此标签。"
+
+#: src/sidebar.rs
+msgid "Todas as etiquetas…"
+msgstr "所有标签…"
+
+#: src/tab.rs
+msgid ""
+"Nenhum item com esta etiqueta.\n"
+"O Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+msgstr ""
+"没有带此标签的项目。\n"
+"Colunas 会在您打开的文件夹和搜索中发现标签。"
+
+#: src/tab.rs
+msgid "Procurando itens com a etiqueta “{}”…"
+msgstr "正在查找带有标签“{}”的项目…"
+
+#: src/tab.rs
+msgid "{} item com a etiqueta “{}”"
+msgid_plural "{} itens com a etiqueta “{}”"
+msgstr[0] "{} 个带有标签“{}”的项目"
+
+#: src/properties.rs
+msgid "Permissões"
+msgstr "权限"
+
+#: src/permissions.rs
+msgid "Você (dono)"
+msgstr "您（所有者）"
+
+#: src/permissions.rs
+msgid "Dono ({})"
+msgstr "所有者（{}）"
+
+#: src/permissions.rs
+msgid "Grupo"
+msgstr "组"
+
+#: src/permissions.rs
+msgid "Grupo ({})"
+msgstr "组（{}）"
+
+#: src/permissions.rs
+msgid "Todos os outros"
+msgstr "其他所有人"
+
+#: src/permissions.rs
+msgid "Ver e alterar o conteúdo"
+msgstr "查看和更改内容"
+
+#: src/permissions.rs
+msgid "Somente ver o conteúdo"
+msgstr "仅查看内容"
+
+#: src/permissions.rs
+msgid "Nenhum acesso"
+msgstr "无法访问"
+
+#: src/permissions.rs
+msgid "Combinação especial"
+msgstr "特殊组合"
+
+#: src/permissions.rs
+msgid "Permitir executar como programa"
+msgstr "允许作为程序执行"
+
+#: src/permissions.rs
+msgid "Necessário para rodar scripts e programas baixados"
+msgstr "运行下载的脚本和程序时需要"
+
+#: src/permissions.rs
+msgid "Comando equivalente no terminal"
+msgstr "等效的终端命令"
+
+#: src/permissions.rs
+msgid "Não foi possível mudar: {}"
+msgstr "无法更改：{}"
+
+#: src/permissions.rs
+msgid "Este local não permite mudar as permissões."
+msgstr "此位置不允许更改权限。"
+
+#: src/permissions.rs
+msgid "O disco está protegido contra alterações (somente leitura)."
+msgstr "磁盘受保护，无法更改（只读）。"
+
+#: src/permissions.rs
+msgid "Só o dono ou um administrador pode mudar as permissões."
+msgstr "只有所有者或管理员可以更改权限。"
+
+#: src/permissions.rs
+msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
+msgstr "只有 {}（所有者）或管理员可以更改权限。"
+
+#: src/jobs.rs
+msgid "Há {} operação em andamento"
+msgid_plural "Há {} operações em andamento"
+msgstr[0] "有 {} 个操作正在进行"
+
+#: src/jobs.rs
+msgid "… e mais {}"
+msgstr "… 还有 {} 个"
+
+#: src/jobs.rs
+msgid "Se o Colunas fechar agora, o que ainda não terminou seria interrompido. “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de arquivo” aberta; o Colunas sai sozinho quando tudo terminar."
+msgstr "如果现在关闭 Colunas，尚未完成的操作将被中断。“在后台继续”会关闭窗口并保留“文件操作”窗口；全部完成后 Colunas 会自动退出。"
+
+#: src/jobs.rs
+msgid "Cancelar operações e fechar"
+msgstr "取消操作并关闭"
+
+#: src/jobs.rs
+msgid "Continuar em segundo plano"
+msgstr "在后台继续"
+
+#: src/jobs.rs
+msgid "Não fechar"
+msgstr "不关闭"
+
+#: src/archive.rs
+msgid "não foi possível criar o arquivo provisório"
+msgstr "无法创建临时文件"
+
+#: src/archive.rs
+msgid "não há um nome livre para o resultado"
+msgstr "没有可用于结果的名称"
+
+#: src/file_ops.rs
+msgid "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos"
+msgstr "无法确认数据已写入目标位置（{}）；原文件已保留"
+
+#: src/jobs.rs
+msgid "A operação parou por um erro interno inesperado."
+msgstr "操作因意外的内部错误而停止。"
+
+#: src/admin.rs
+msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
+msgstr "无法将项目放到指定位置；它已保存在“{}”。"
+
+#: src/audio.rs
+msgid "Volume"
+msgstr "音量"
+
+#: src/audio.rs
+msgid "Silenciar"
+msgstr "静音"
+
+#: src/audio.rs
+msgid "Ativar o som"
+msgstr "取消静音"
+
+#: src/audio.rs
+msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+msgstr "初始音量较低，以保护您的听力。可用“停止”旁边的音量按钮调整。"
+
+#: src/editor.rs
+msgid "Não é um arquivo comum"
+msgstr "不是普通文件"
+
+#: src/editor.rs
+msgid "É um link simbólico; edite o arquivo original"
+msgstr "这是符号链接；请编辑原始文件"
+
+#: src/editor.rs
+msgid "O arquivo tem outros nomes (hardlinks); salvar separaria as cópias"
+msgstr "该文件有其他名称（硬链接）；保存会使各副本分离"
+
+#: src/editor.rs
+msgid "Arquivo grande demais para editar (limite: {})"
+msgstr "文件太大，无法编辑（上限：{}）"
+
+#: src/editor.rs
+msgid "Este tipo de arquivo não pode ser editado aqui"
+msgstr "无法在此编辑这种类型的文件"
+
+#: src/editor.rs
+msgid "O arquivo pertence a outro usuário"
+msgstr "该文件属于其他用户"
+
+#: src/editor.rs
+msgid "Sem permissão para alterar o arquivo"
+msgstr "没有权限更改该文件"
+
+#: src/editor.rs
+msgid "Sem permissão para gravar na pasta do arquivo"
+msgstr "没有权限写入该文件所在的文件夹"
+
+#: src/editor.rs
+msgid "O arquivo tem conteúdo binário"
+msgstr "该文件包含二进制内容"
+
+#: src/editor.rs
+msgid "A codificação não é UTF-8"
+msgstr "编码不是 UTF-8"
+
+#: src/editor.rs
+msgid "Quebras de linha no formato antigo (CR)"
+msgstr "旧格式的换行符 (CR)"
+
+#: src/editor.rs
+msgid "Quebras de linha misturadas (LF e CRLF)"
+msgstr "混合的换行符（LF 和 CRLF）"
+
+#: src/editor.rs
+msgid "JSON com comentários ou fora do padrão"
+msgstr "JSON 含有注释或不符合标准"
+
+#: src/editor.rs
+msgid "O arquivo mudou enquanto era lido; tente de novo"
+msgstr "读取期间文件发生了变化；请重试"
+
+#: src/editor.rs
+msgid "Não foi possível ler o arquivo: {}"
+msgstr "无法读取文件：{}"
+
+#: src/editor.rs
+msgid "O arquivo mudou no disco depois de aberto"
+msgstr "打开后磁盘上的文件发生了变化"
+
+#: src/editor.rs
+msgid "O arquivo não existe mais no disco"
+msgstr "磁盘上已不存在该文件"
+
+#: src/editor.rs
+msgid "O texto tem caracteres nulos"
+msgstr "文本包含空字符"
+
+#: src/editor.rs
+msgid "O texto passou do limite de {}"
+msgstr "文本超过了 {} 的上限"
+
+#: src/editor.rs
+msgid "JSON inválido na linha {}, coluna {}"
+msgstr "第 {} 行第 {} 列的 JSON 无效"
+
+#: src/editor.rs
+msgid "Não foi possível salvar: {}"
+msgstr "无法保存：{}"
+
+#: src/preview.rs
+msgid "Editar arquivo"
+msgstr "编辑文件"
+
+#: src/preview.rs src/editor_window.rs
+msgid "Não é possível editar: {}"
+msgstr "无法编辑：{}"
+
+#: src/editor_window.rs
+msgid "Salvar"
+msgstr "保存"
+
+#: src/editor_window.rs
+msgid "Salvar (Ctrl+S)"
+msgstr "保存 (Ctrl+S)"
+
+#: src/editor_window.rs
+msgid "Cancelar alteração"
+msgstr "放弃更改"
+
+#: src/editor_window.rs
+msgid "Volta ao conteúdo original (Ctrl+Z desfaz)"
+msgstr "恢复为原始内容（可用 Ctrl+Z 撤销）"
+
+#: src/editor_window.rs
+msgid "Alterado, aguardando salvamento"
+msgstr "已更改，尚未保存"
+
+#: src/editor_window.rs
+msgid "Copiar meu texto"
+msgstr "复制我的文本"
+
+#: src/editor_window.rs
+msgid "Recarregar do disco"
+msgstr "从磁盘重新加载"
+
+#: src/editor_window.rs
+msgid "Troca o texto pelo que está no disco (Ctrl+Z desfaz)"
+msgstr "用磁盘上的内容替换文本（可用 Ctrl+Z 撤销）"
+
+#: src/editor_window.rs
+msgid "UTF-8 com BOM"
+msgstr "UTF-8（带 BOM）"
+
+#: src/editor_window.rs
+msgid "Linha {}, coluna {}"
+msgstr "第 {} 行，第 {} 列"
+
+#: src/editor_window.rs
+msgid "Não foi salvo: {}"
+msgstr "未保存：{}"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao abrir"
+msgstr "打开时发生意外错误"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao salvar"
+msgstr "保存时发生意外错误"
+
+#: src/editor_window.rs
+msgid "Você tem alterações não salvas"
+msgstr "您有未保存的更改"
+
+#: src/editor_window.rs
+msgid "As alterações em “{}” ainda não foram gravadas."
+msgstr "对“{}”的更改尚未保存。"
+
+#: src/editor_window.rs
+msgid "Descartar"
+msgstr "放弃"
+
+#: src/editor_window.rs
+msgid "Há alterações não salvas em “{}”"
+msgstr "“{}”中有未保存的更改"
+
+#: src/editor_window.rs
+msgid "Buscar no arquivo (Ctrl+F)"
+msgstr "在文件中搜索 (Ctrl+F)"
+
+#: src/editor_window.rs
+msgid "Anterior (Shift+Enter)"
+msgstr "上一个 (Shift+Enter)"
+
+#: src/editor_window.rs
+msgid "Próximo (Enter)"
+msgstr "下一个 (Enter)"
+
+#: src/editor_window.rs
+msgid "Salvar e manter cópia"
+msgstr "保存并保留副本"
+
+#: src/editor_window.rs
+msgid "Salva e guarda o arquivo anterior como “{}”"
+msgstr "保存，并将之前的文件保留为“{}”"
+
+#: src/editor_window.rs
+msgid "Cópia do original guardada como “{}”"
+msgstr "原文件的副本已保留为“{}”"
+
+#: src/editor.rs
+msgid "O arquivo é de um grupo do qual você não faz parte"
+msgstr "该文件所属的组不包含您"
+
+#: src/editor.rs
+msgid "O arquivo está numa pasta de rede ou montada por FUSE"
+msgstr "该文件位于网络文件夹或通过 FUSE 挂载的文件夹中"
+
+#: src/editor.rs
+msgid "O nome do arquivo é longo demais para salvar com segurança"
+msgstr "文件名太长，无法安全保存"
+
+#: src/editor.rs
+msgid "O arquivo ganhou outro nome (hardlink) depois de aberto"
+msgstr "打开后该文件有了另一个名称（硬链接）"
+
+#: src/file_ops.rs
+msgid "O arquivo passou do tamanho máximo permitido pelo sistema"
+msgstr "该文件超过了系统允许的最大大小"
+
+#: src/editor_window.rs
+msgctxt "alteracoes-nao-salvas"
+msgid "Voltar"
+msgstr "继续编辑"
+
+#: src/properties.rs
+msgid "Informações de {} item"
+msgid_plural "Informações de {} itens"
+msgstr[0] "{} 个项目的属性"
+
+#: src/properties.rs
+msgid "{} arquivo"
+msgid_plural "{} arquivos"
+msgstr[0] "{} 个文件"
+
+#: src/properties.rs
+msgid "Conteúdo"
+msgstr "内容"
+
+#: src/properties.rs
+msgid "Vários locais"
+msgstr "多个位置"
+
+#: src/properties.rs
+msgid "Vários tipos"
+msgstr "多种类型"
+
+#: src/location.rs
+msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para mudar o arquivo, abra a pasta onde ele está."
+msgstr "在“最近使用”中，每个项目只是对实际文件的引用。若要更改文件，请打开它所在的文件夹。"
+
+#: src/location.rs
+msgid "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. Abra uma pasta para criar, colar ou ver as informações dela."
+msgstr "搜索结果和带有某个标签的项目并不在同一个文件夹中。请打开一个文件夹以在其中创建、粘贴或查看其信息。"
+
+#: src/location.rs
+msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
+msgstr "在回收站中，只能还原项目或将其永久删除。"
+
+#: src/location.rs
+msgid "Este item representa um disco ou um local da rede, não um arquivo."
+msgstr "此项目代表磁盘或网络位置，而不是文件。"
+
+#: src/location.rs
+msgid "Por segurança, o Colunas não move, não renomeia e não exclui a raiz do sistema, as pastas principais do sistema, a sua pasta pessoal nem discos montados."
+msgstr "为安全起见，Colunas 不会移动、重命名或删除系统根目录、主要系统文件夹、您的主文件夹或已挂载的磁盘。"
+
+#: src/location.rs
+msgid "Em admin:// o Colunas só permite abrir e copiar. Para mudar arquivos do sistema, use a pasta normal: o Colunas pede a senha quando precisa."
+msgstr "在 admin:// 中，Colunas 仅允许打开和复制。若要更改系统文件，请使用普通文件夹：Colunas 会在需要时要求输入密码。"
+
+#: src/location.rs
+msgid "Este local não aceita esta operação."
+msgstr "此位置不支持此操作。"
+
+#: src/location.rs
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}."
+msgstr "此位置没有回收站。若要删除，请使用“永久删除”{}。"
+
+#: src/location.rs
+msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
+msgstr "Colunas 不认识这种位置，为安全起见不会更改其中的任何内容。"
+
+#: src/location.rs
+msgid "Não é possível criar nem colar itens neste local."
+msgstr "无法在此位置创建或粘贴项目。"
+
+#: src/window.rs
+msgid "Esta operação não está disponível aqui"
+msgstr "此操作在这里不可用"
+
+#: src/file_ops.rs
+msgid "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, substituídos nem excluídos."
+msgstr "“{}”：为安全起见，系统根目录、主要系统文件夹、主文件夹和已挂载的磁盘不会被移动、替换或删除。"
+
+#: src/admin.rs
+msgid "Operação recusada por segurança"
+msgstr "为安全起见已拒绝操作"
+
+#: src/admin.rs
+msgid ""
+"A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n"
+"{}"
+msgstr ""
+"即使以管理员身份，系统根目录、主要系统文件夹、主文件夹和已挂载的磁盘也不会被移动、重命名、替换或删除：\n"
+"{}"
+
+#: src/dnd.rs src/sidebar.rs
+msgid "Não é possível soltar aqui"
+msgstr "无法放置在此处"
+
+#: src/location.rs
+msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
+msgstr "此项目位于已移到回收站的文件夹中。请还原或删除整个文件夹。"
+
+#: src/mountable.rs
+msgid "Este item não tem um local que o Colunas possa abrir."
+msgstr "此项目没有 Colunas 可以打开的位置。"
+
+#: src/item_view.rs
+msgid "Montar"
+msgstr "挂载"
+
+#: src/item_view.rs
+msgid "Desmontar"
+msgstr "卸载"
+
+#: src/mountable.rs
+msgid "Este disco não pode ser ejetado."
+msgstr "无法弹出此磁盘。"
+
+#: src/mountable.rs
+msgid "Não foi possível desmontar “{}”"
+msgstr "无法卸载“{}”"
+
+#: src/mountable.rs
+msgid "O disco já está montado ou não pode ser montado por aqui."
+msgstr "磁盘已挂载，或无法从这里挂载。"
+
+#: src/mountable.rs
+msgid "O disco não está montado ou não pode ser desmontado por aqui."
+msgstr "磁盘未挂载，或无法从这里卸载。"
+
+#: src/properties.rs
+msgid "Capacidade"
+msgstr "容量"
+
+#: src/properties.rs
+msgid "Disco"
+msgstr "磁盘"
+
+#: src/properties.rs
+msgid "Dispositivo"
+msgstr "设备"
+
+#: src/properties.rs
+msgid "Livre"
+msgstr "可用"
+
+#: src/properties.rs
+msgid "Montado em"
+msgstr "挂载于"
+
+#: src/properties.rs
+msgid "Não montado"
+msgstr "未挂载"
+
+#: src/properties.rs
+msgid "Não"
+msgstr "否"
+
+#: src/properties.rs
+msgid "Sim"
+msgstr "是"
+
+#: src/properties.rs
+msgid "Somente leitura"
+msgstr "只读"
+
+#: src/properties.rs
+msgid "Usado"
+msgstr "已用"
+
+#: src/listing.rs
+msgid "A lista de recentes não está disponível."
+msgstr "最近使用列表不可用。"
+
+#: src/window.rs
+msgid "Não foi possível remover da lista de recentes"
+msgstr "无法从最近使用列表中移除"
+
+#: src/item_view.rs
+msgid "Abrir local do item"
+msgstr "打开项目所在位置"
+
+#: src/item_view.rs
+msgid "Remover da lista de recentes"
+msgstr "从最近使用列表中移除"
+
+#: src/util.rs
+msgid "Computador"
+msgstr "计算机"
+
+#: src/util.rs
+msgid "Rede"
+msgstr "网络"
+
+#: src/util.rs
+msgid "Sistema de arquivos (administrador)"
+msgstr "文件系统（管理员）"
+
+#: src/window.rs
+msgid "Verificar por atualizações…"
+msgstr "检查更新…"
+
+#: src/update_check.rs
+msgid "Verificar por atualizações"
+msgstr "检查更新"
+
+#: src/update_check.rs
+msgid "Verificando atualizações…"
+msgstr "正在检查更新…"
+
+#: src/update_check.rs
+msgid "Consultando o GitHub…"
+msgstr "正在查询 GitHub…"
+
+#: src/update_check.rs
+msgid "Há uma atualização disponível"
+msgstr "有可用更新"
+
+#: src/update_check.rs
+msgid "Você usa uma versão mais nova que a última publicada"
+msgstr "您使用的版本比最新发布的版本更新"
+
+#: src/update_check.rs
+msgid "O Colunas está atualizado"
+msgstr "Colunas 已是最新版本"
+
+#: src/update_check.rs
+msgid "Abrir página do Release"
+msgstr "打开发布页面"
+
+#: src/update_check.rs
+msgid "Não foi possível verificar atualizações"
+msgstr "无法检查更新"
+
+#: src/update_check.rs
+msgid "Abrir página de Releases"
+msgstr "打开所有版本页面"
+
+#: src/update_check.rs
+msgid "Sem resposta do GitHub. Confira a conexão com a internet."
+msgstr "GitHub 没有响应。请检查网络连接。"
+
+#: src/update_check.rs
+msgid "O GitHub respondeu em um formato inesperado."
+msgstr "GitHub 返回了意外的格式。"
+
+#: src/update_check.rs
+msgid "Para verificar atualizações é preciso ter o curl ou o wget instalado."
+msgstr "检查更新需要安装 curl 或 wget。"
+
+#: src/update_check.rs
+msgid "Instalada"
+msgstr "已安装"
+
+#: src/update_check.rs
+msgid "Mais recente"
+msgstr "最新"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. Veja as novidades e baixe pela página do Release."
+msgstr "Colunas 的新版本已发布。请在发布页面查看新内容并下载。"
+
+#: src/update_check.rs
+msgid "Esta versão ainda não foi publicada como Release no GitHub."
+msgstr "此版本尚未在 GitHub 上发布。"
+
+#: src/update_check.rs
+msgid "Você já usa a versão mais recente publicada."
+msgstr "您使用的已经是最新发布的版本。"
+
+#: src/terminal.rs src/window.rs src/shortcuts.rs
+msgid "Terminal"
+msgstr "终端"
+
+#: src/terminal.rs
+msgid "Abrir em janela separada"
+msgstr "在单独的窗口中打开"
+
+#: src/terminal.rs
+msgid "Ocultar terminal"
+msgstr "隐藏终端"
+
+#: src/terminal.rs
+msgid "Mover para a direita"
+msgstr "移到右侧"
+
+#: src/terminal.rs
+msgid "Mover para baixo"
+msgstr "移到底部"
+
+#: src/terminal.rs
+msgid "Selecionar tudo"
+msgstr "全选"
+
+#: src/terminal.rs
+msgid "Um programa ainda está rodando no terminal"
+msgstr "终端中仍有程序在运行"
+
+#: src/terminal.rs
+msgid "O terminal ainda está rodando “{}”"
+msgstr "终端仍在运行“{}”"
+
+#: src/terminal.rs
+msgid "Fechar a janela encerra esse programa."
+msgstr "关闭窗口将终止该程序。"
+
+#: src/terminal.rs
+msgid "Fechar mesmo assim"
+msgstr "仍然关闭"
+
+#: src/shortcuts.rs
+msgid "Mostrar ou ocultar o terminal"
+msgstr "显示或隐藏终端"
+
+#: src/shortcuts.rs
+msgid "Copiar no terminal"
+msgstr "在终端中复制"
+
+#: src/shortcuts.rs
+msgid "Colar no terminal"
+msgstr "在终端中粘贴"
+
+#: src/terminal.rs
+msgid "{} item não foi inserido (nome com caracteres que o terminal não aceita com segurança ou local sem caminho)."
+msgid_plural "{} itens não foram inseridos (nomes com caracteres que o terminal não aceita com segurança ou locais sem caminho)."
+msgstr[0] "{} 个项目未插入（名称包含终端无法安全接受的字符，或位置没有路径）。"
+
+#: src/terminal.rs
+msgid "Texto em {}%"
+msgstr "文本大小 {}%"
+
+#: src/shortcuts.rs
+msgid "Aumentar o texto do terminal"
+msgstr "放大终端文本"
+
+#: src/shortcuts.rs
+msgid "Diminuir o texto do terminal"
+msgstr "缩小终端文本"
+
+#: src/shortcuts.rs
+msgid "Texto do terminal no tamanho normal"
+msgstr "终端文本恢复正常大小"
+
+#: src/terminal.rs
+msgid "Nova aba de terminal (Ctrl+Shift+T)"
+msgstr "新建终端标签页 (Ctrl+Shift+T)"
+
+#: src/terminal.rs
+msgid "Fechar aba (Ctrl+Shift+W)"
+msgstr "关闭标签页 (Ctrl+Shift+W)"
+
+#: src/terminal.rs
+msgid "Fechar a aba encerra esse programa."
+msgstr "关闭标签页将终止该程序。"
+
+#: src/terminal.rs
+msgid "Fechar a aba"
+msgstr "关闭标签页"
+
+#: src/terminal.rs
+msgid "{} programa ainda está rodando nas abas do terminal"
+msgid_plural "{} programas ainda estão rodando nas abas do terminal"
+msgstr[0] "终端标签页中仍有 {} 个程序在运行"
+
+#: src/shortcuts.rs
+msgid "Nova aba de terminal"
+msgstr "新建终端标签页"
+
+#: src/shortcuts.rs
+msgid "Fechar aba de terminal"
+msgstr "关闭终端标签页"
+
+#: src/shortcuts.rs
+msgid "Próxima aba de terminal"
+msgstr "下一个终端标签页"
+
+#: src/shortcuts.rs
+msgid "Aba de terminal anterior"
+msgstr "上一个终端标签页"
+
+#: src/terminal.rs
+msgid "Soltar arquivos no terminal só funciona com bash ou sh."
+msgstr "仅在使用 bash 或 sh 时才能将文件拖入终端。"
+
+#: src/sysinfo.rs
+msgid "Sistema"
+msgstr "系统"
+
+#: src/sysinfo.rs
+msgid "Kernel"
+msgstr "内核"
+
+#: src/sysinfo.rs
+msgid "Tempo ligado"
+msgstr "运行时间"
+
+#: src/sysinfo.rs
+msgid "Ambiente"
+msgstr "桌面环境"
+
+#: src/sysinfo.rs
+msgid "Tema"
+msgstr "主题"
+
+#: src/sysinfo.rs
+msgid "Ícones"
+msgstr "图标"
+
+#: src/sysinfo.rs
+msgid "Resolução"
+msgstr "分辨率"
+
+#: src/sysinfo.rs
+msgid "Shell"
+msgstr "Shell"
+
+#: src/sysinfo.rs
+msgid "Processador"
+msgstr "处理器"
+
+#: src/sysinfo.rs
+msgid "Placa de vídeo"
+msgstr "显卡"
+
+#: src/sysinfo.rs
+msgid "Memória"
+msgstr "内存"
+
+#: src/sysinfo.rs
+msgid "Swap"
+msgstr "交换空间"
+
+#: src/sysinfo.rs
+msgid "Disco (/)"
+msgstr "磁盘 (/)"
+
+#: src/sysinfo.rs
+msgid "{} dia"
+msgid_plural "{} dias"
+msgstr[0] "{} 天"
+
+#: src/preview.rs
+msgid "Uso do disco"
+msgstr "磁盘使用情况"
+
+#: src/preview.rs
+msgid "Este computador"
+msgstr "此计算机"
+
+#: src/item_view.rs
+msgid "Ordenar por"
+msgstr "排序方式"
+
+#: src/item_view.rs
+msgid "Tamanho (maiores primeiro)"
+msgstr "大小（从大到小）"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais recentes primeiro)"
+msgstr "修改日期（从新到旧）"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais antigos primeiro)"
+msgstr "修改日期（从旧到新）"
+
+#: src/item_view.rs
+msgid "Pastas primeiro"
+msgstr "文件夹优先"
+
+#: src/util.rs
+msgid "Não foi possível executar “{}”"
+msgstr "无法运行“{}”"
+
+#: src/util.rs
+msgid "O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."
+msgstr "该文件没有执行权限。若要运行它，请在“属性 › 权限”中勾选“允许作为程序执行”。"
+
+#: src/util.rs
+msgid "O programa fechou logo ao abrir (código {})."
+msgstr "程序启动后立即关闭（代码 {}）。"
+
+#: src/util.rs
+msgid "O programa foi interrompido logo ao abrir."
+msgstr "程序启动后立即被中断。"
+
+#: src/util.rs
+msgid "O arquivo não é um programa compatível com este computador."
+msgstr "该文件不是与此计算机兼容的程序。"
+
+#: src/util.rs
+msgid "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+msgstr "系统不允许运行该程序。它所在的磁盘或文件夹可能以没有执行权限的方式挂载。"
+
+#: src/util.rs
+msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+msgstr "找不到该文件，或缺少程序运行所需的组件。"
+
+#: src/folder_view.rs
+msgid "Exibindo {} item…"
+msgid_plural "Exibindo {} itens…"
+msgstr[0] "正在显示 {} 个项目…"
+
+#: src/folder_view.rs
+msgid "Ajustando {} item ao novo tamanho…"
+msgid_plural "Ajustando {} itens ao novo tamanho…"
+msgstr[0] "正在将 {} 个项目调整为新大小…"
+
+#: src/window.rs
+msgid "Aumentar zoom"
+msgstr "放大"
+
+#: src/window.rs
+msgid "Reduzir zoom"
+msgstr "缩小"
+
+#: src/window.rs
+msgid "Tamanho normal"
+msgstr "正常大小"
+
+#: src/preview.rs
+msgid "Código"
+msgstr "代码"
+
+#: src/preview.rs
+msgid "Detalhes da imagem"
+msgstr "图像详细信息"
+
+#: src/preview.rs
+msgid "Partes ativas ou externas do SVG foram ignoradas."
+msgstr "已忽略 SVG 中的活动内容或外部内容。"
+
+#: src/preview.rs
+msgid "Abrir no visualizador de imagens"
+msgstr "在图像查看器中打开"
+
+#: src/preview.rs
+msgid "GIF animado: aqui aparece só um quadro."
+msgstr "GIF 动画：此处仅显示一帧。"
+
+#: src/svg_preview.rs
+msgid "Não foi possível desenhar o SVG."
+msgstr "无法绘制 SVG。"
+
+#: src/svg_preview.rs
+msgid "O SVG demorou demais para ser desenhado."
+msgstr "绘制 SVG 耗时过长。"
+
+#: src/svg_preview.rs
+msgid "O SVG tem erros e não pôde ser mostrado como imagem."
+msgstr "SVG 有错误，无法显示为图像。"
+
+#: src/svg_preview.rs
+msgid "O SVG usa entidades XML não permitidas."
+msgstr "SVG 使用了不允许的 XML 实体。"
+
+#: src/svg_preview.rs
+msgid "O SVG é complexo demais (referências demais ou em ciclo)."
+msgstr "SVG 过于复杂（引用过多或循环引用）。"
+
+#: src/svg_preview.rs
+msgid "O suporte a SVG (librsvg) não está instalado."
+msgstr "未安装 SVG 支持 (librsvg)。"
+
+#: src/svg_preview.rs
+msgid "SVG grande demais para mostrar como imagem."
+msgstr "SVG 太大，无法显示为图像。"
+
+#: src/window.rs
+msgid "Ao iniciar, abrir"
+msgstr "启动时打开"
+
+#: src/window.rs
+msgid "Última sessão"
+msgstr "上次会话"
+
+#: src/window.rs
+msgid "Outra pasta…"
+msgstr "其他文件夹…"
+
+#: src/window.rs
+msgid "Pasta ao iniciar"
+msgstr "启动时的文件夹"
+
+#: src/permissions.rs
+msgid "{} (número no servidor)"
+msgstr "{}（服务器上的编号）"
+
+#: src/keymap.rs
+msgid "As combinações com a tecla Super são do ambiente gráfico."
+msgstr "带 Super 键的组合键属于桌面环境。"
+
+#: src/keymap.rs
+msgid "Backspace sozinho deixa a ação sem atalho nesta janela."
+msgstr "在此窗口中，单独按 Backspace 会移除该操作的快捷键。"
+
+#: src/keymap.rs
+msgid "Esc cancela e fecha; não pode ser atalho."
+msgstr "Esc 用于取消和关闭；不能作为快捷键。"
+
+#: src/keymap.rs
+msgid "Letras, números e símbolos sem Ctrl ou Alt servem para achar itens pelo nome nas listas."
+msgstr "不带 Ctrl 或 Alt 的字母、数字和符号用于在列表中按名称查找项目。"
+
+#: src/keymap.rs
+msgid "O atalho padrão {} está agora em “{}”. Mude aquele atalho antes."
+msgstr "默认快捷键 {} 现已用于“{}”。请先更改那个快捷键。"
+
+#: src/keymap.rs
+msgid "Sem Ctrl ou Alt, só as teclas F1 a F12 podem ser atalho da janela: as outras servem para digitar."
+msgstr "不带 Ctrl 或 Alt 时，只有 F1 至 F12 可作为窗口快捷键：其他按键用于输入文字。"
+
+#: src/keymap.rs
+msgid "Tab passa o foco de uma parte da janela para outra."
+msgstr "Tab 用于在窗口各部分之间移动焦点。"
+
+#: src/keymap.rs
+msgid "{} abre o item ou sobe para a pasta de cima nas listas (atalho fixo)."
+msgstr "{} 在列表中打开项目或前往上级文件夹（固定快捷键）。"
+
+#: src/keymap.rs
+msgid "{} abre o resultado numa aba nova na paleta de comandos."
+msgstr "{} 在命令面板中用新标签页打开结果。"
+
+#: src/keymap.rs
+msgid "{} já é de “{}”."
+msgstr "{} 已用于“{}”。"
+
+#: src/keymap.rs
+msgid "{} não pode ser usado como atalho."
+msgstr "{} 不能用作快捷键。"
+
+#: src/keymap.rs
+msgid "{} põe ou tira uma das etiquetas 1 a 7 (atalho fixo)."
+msgstr "{} 添加或移除标签 1 至 7 中的一个（固定快捷键）。"
+
+#: src/keymap.rs
+msgid "{} seleciona tudo nas listas e nos campos de texto."
+msgstr "{} 在列表和文本框中全选。"
+
+#: src/keymap.rs
+msgid "{} é do sistema ({}): a tecla não chegaria ao Colunas."
+msgstr "{} 属于系统（{}）：按键不会传到 Colunas。"
+
+#: src/keymap.rs
+msgid "{} é usado para editar o texto nos campos de texto."
+msgstr "{} 用于在文本框中编辑文本。"
+
+#: src/keymap.rs
+msgid "{} é usado para navegar nas listas e mover o cursor nos campos de texto."
+msgstr "{} 用于在列表中导航以及在文本框中移动光标。"
+
+#: src/shortcuts.rs
+msgid "Buscar atalho"
+msgstr "搜索快捷键"
+
+#: src/shortcuts.rs
+msgid "Clique num atalho para trocá-lo e pressione as teclas novas. Esc cancela; Backspace deixa a ação sem atalho."
+msgstr "点击快捷键，然后按下新的按键进行更改。Esc 取消；Backspace 移除该操作的快捷键。"
+
+#: src/shortcuts.rs
+msgid "Clique para trocar o atalho"
+msgstr "点击以更改快捷键"
+
+#: src/shortcuts.rs
+msgid "Este atalho é fixo e não pode ser mudado."
+msgstr "此快捷键是固定的，无法更改。"
+
+#: src/shortcuts.rs
+msgid "Os atalhos que você mudou voltam a ser os originais do Colunas."
+msgstr "您更改过的快捷键将恢复为 Colunas 原来的设置。"
+
+#: src/shortcuts.rs
+msgid "Os atalhos voltaram ao padrão."
+msgstr "快捷键已恢复为默认值。"
+
+#: src/shortcuts.rs
+msgid "Pressione as teclas novas…"
+msgstr "请按下新的按键…"
+
+#: src/shortcuts.rs
+msgid "Restaurar padrões"
+msgstr "恢复默认值"
+
+#: src/shortcuts.rs
+msgid "Restaurar todos os atalhos?"
+msgstr "恢复所有快捷键？"
+
+#: src/shortcuts.rs
+msgid "Sem atalho"
+msgstr "无快捷键"
+
+#: src/shortcuts.rs
+msgid "Volta todos os atalhos aos originais do Colunas"
+msgstr "将所有快捷键恢复为 Colunas 原来的设置"
+
+#: src/shortcuts.rs
+msgid "Voltar ao padrão ({})"
+msgstr "恢复默认值（{}）"
+
+#: src/shortcuts.rs
+msgid "fixo"
+msgstr "固定"
+
+#: src/shortcuts.rs
+msgid "{} também é usado pelo sistema ({}) e pode não chegar ao Colunas."
+msgstr "{} 也被系统使用（{}），可能不会传到 Colunas。"
+
+#: src/shortcuts.rs
+msgid "“{}” ficou sem atalho."
+msgstr "“{}”已没有快捷键。"
+
+#: src/system_keys.rs
+msgid "alternar entre janelas"
+msgstr "切换窗口"
+
+#: src/system_keys.rs
+msgid "atalho personalizado"
+msgstr "自定义快捷键"
+
+#: src/system_keys.rs
+msgid "capturar a tela"
+msgstr "截取屏幕"
+
+#: src/system_keys.rs
+msgid "fechar a janela"
+msgstr "关闭窗口"
+
+#: src/system_keys.rs
+msgid "menu da janela"
+msgstr "窗口菜单"
+
+#: src/system_keys.rs
+msgid "reiniciar a sessão gráfica"
+msgstr "重新启动图形会话"
+
+#: src/system_keys.rs
+msgid "sair ou desligar"
+msgstr "注销或关机"
+
+#: src/system_keys.rs
+msgid "trocar de terminal virtual"
+msgstr "切换虚拟终端"
+
+#: src/keymap.rs
+msgid "Alt com uma letra ou número abre os menus da barra (Arquivo, Editar…)."
+msgstr "Alt 加字母或数字可打开菜单栏中的菜单（文件、编辑…）。"
+
+#: src/keymap.rs
+msgid "{} abre a barra de menus ou o menu de contexto."
+msgstr "{} 打开菜单栏或右键菜单。"
+
+#: src/oplog.rs src/photo_info.rs
+msgid "{} s"
+msgstr "{} 秒"
+
+#: src/oplog.rs
+msgid "{} min {} s"
+msgstr "{} 分 {} 秒"
+
+#: src/oplog.rs src/sysinfo.rs
+msgid "{} h {} min"
+msgstr "{} 小时 {} 分"
+
+#: src/sysinfo.rs
+msgid "{} min"
+msgstr "{} 分"
+
+#: src/jobs.rs
+msgid "{}/s"
+msgstr "{}/秒"
+
+#: src/audio.rs
+msgid "{} kbps"
+msgstr "{} kbps"
+
+#: src/photo_info.rs src/preview.rs
+msgid "{} × {} pixels"
+msgstr "{} × {} 像素"
+
+#: src/photo_info.rs
+msgid "Flash"
+msgstr "闪光灯"
+
+#: src/i18n.rs
+msgid "kB"
+msgstr "kB"
+
+#: src/search.rs src/duplicates.rs
+msgid "KB"
+msgstr "KB"
+
+#: src/i18n.rs src/search.rs src/duplicates.rs
+msgid "MB"
+msgstr "MB"
+
+#: src/i18n.rs src/search.rs
+msgid "GB"
+msgstr "GB"
+
+#: src/i18n.rs
+msgid "TB"
+msgstr "TB"
+
+#: src/i18n.rs
+msgid "PB"
+msgstr "PB"
+
+#: src/i18n.rs
+msgid "EB"
+msgstr "EB"
+
+#: src/file_ops.rs src/tab.rs src/admin.rs
+msgid "“{}”"
+msgstr "“{}”"
+
+#: src/archive.rs src/batch_rename.rs src/compare.rs src/file_diff.rs src/file_ops.rs
+msgid "“{}”: {}"
+msgstr "“{}”：{}"
+
+#: src/conflict.rs
+msgctxt "item-em-conflito"
+msgid "Novo"
+msgstr "新项目"

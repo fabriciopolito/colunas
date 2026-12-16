@@ -637,7 +637,7 @@ fn worker(
                 let msg = if kind == JobKind::Trash && err.matches(gio::IOErrorEnum::NotSupported) {
                     tr!("“{}”: este local não tem Lixeira. O item NÃO foi apagado.", name)
                 } else {
-                    format!("“{name}”: {}", err.message())
+                    tr!("“{}”: {}", name, err.message())
                 };
                 p.errors.lock().unwrap().push(msg);
             }
@@ -1183,10 +1183,10 @@ impl PendingDeletes {
                 )),
                 Ok(_) => {
                     if let Err(e) = src.delete(gio::Cancellable::NONE) {
-                        problems.push(format!("“{name}”: {}", e.message()));
+                        problems.push(tr!("“{}”: {}", name, e.message()));
                     }
                 }
-                Err(e) => problems.push(format!("“{name}”: {}", e.message())),
+                Err(e) => problems.push(tr!("“{}”: {}", name, e.message())),
             }
         }
         if problems.is_empty() {

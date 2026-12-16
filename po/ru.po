@@ -1,0 +1,4523 @@
+# Tradução do Colunas para o russo (Russian translation of Colunas).
+# O texto em português (msgid) é a chave; msgstr é a tradução.
+# Para conferir se falta alguma tradução: cargo test todos_os_textos_tem_traducao
+msgid ""
+msgstr ""
+"Project-Id-Version: colunas\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: src/window.rs
+msgid "Lista"
+msgstr "Список"
+
+#: src/window.rs
+msgctxt "modo-de-exibicao"
+msgid "Colunas"
+msgstr "Колонки"
+
+#: src/window.rs
+msgid "Galeria"
+msgstr "Галерея"
+
+#: src/window.rs
+msgid "Buscar"
+msgstr "Поиск"
+
+#: src/window.rs
+msgid "Buscar nesta pasta e nas subpastas"
+msgstr "Искать в этой папке и вложенных папках"
+
+#: src/window.rs src/palette.rs
+msgid "Nova janela"
+msgstr "Новое окно"
+
+#: src/window.rs src/palette.rs
+msgid "Nova aba"
+msgstr "Новая вкладка"
+
+#: src/window.rs src/undo.rs src/item_view.rs src/palette.rs
+msgid "Nova pasta"
+msgstr "Новая папка"
+
+#: src/window.rs src/palette.rs
+msgid "Nova pasta com seleção"
+msgstr "Новая папка с выделенным"
+
+#: src/window.rs src/util.rs src/palette.rs src/sidebar.rs
+msgid "Pasta pessoal"
+msgstr "Домашняя папка"
+
+#: src/window.rs src/sidebar.rs
+msgid "Documentos"
+msgstr "Документы"
+
+#: src/window.rs src/sidebar.rs
+msgid "Downloads"
+msgstr "Загрузки"
+
+#: src/window.rs src/sidebar.rs
+msgid "Área de trabalho"
+msgstr "Рабочий стол"
+
+#: src/window.rs
+msgid "Paleta de comandos…"
+msgstr "Палитра команд…"
+
+#: src/window.rs src/palette.rs
+msgid "Ir para pasta…"
+msgstr "Перейти к папке…"
+
+#: src/window.rs src/palette.rs
+msgid "Conectar a servidor…"
+msgstr "Подключиться к серверу…"
+
+#: src/window.rs
+msgid "Como ícones"
+msgstr "Значки"
+
+#: src/window.rs
+msgid "Como lista"
+msgstr "Список"
+
+#: src/window.rs
+msgid "Como colunas"
+msgstr "Колонки"
+
+#: src/window.rs
+msgid "Como galeria"
+msgstr "Галерея"
+
+#: src/window.rs src/palette.rs
+msgid "Barra lateral"
+msgstr "Боковая панель"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de caminho"
+msgstr "Адресная строка"
+
+#: src/window.rs src/palette.rs
+msgid "Barra de status"
+msgstr "Строка состояния"
+
+#: src/window.rs src/palette.rs
+msgid "Painel de pré-visualização"
+msgstr "Панель просмотра"
+
+#: src/window.rs src/palette.rs
+msgid "Prateleira"
+msgstr "Полка"
+
+#: src/window.rs src/palette.rs
+msgid "Tocar músicas ao selecionar"
+msgstr "Воспроизводить музыку при выборе"
+
+#: src/window.rs src/palette.rs
+msgid "Arquivos ocultos"
+msgstr "Скрытые файлы"
+
+#: src/window.rs src/palette.rs
+msgid "Calcular tamanho das pastas"
+msgstr "Вычислять размер папок"
+
+#: src/window.rs src/palette.rs
+msgid "Ícones no menu de contexto"
+msgstr "Значки в контекстном меню"
+
+#: src/window.rs
+msgid "_Arquivo"
+msgstr "_Файл"
+
+#: src/window.rs
+msgid "_Editar"
+msgstr "_Правка"
+
+#: src/window.rs
+msgid "E_xibir"
+msgstr "_Вид"
+
+#: src/window.rs
+msgid "_Ir"
+msgstr "П_ереход"
+
+#: src/window.rs
+msgid "_Ferramentas"
+msgstr "_Инструменты"
+
+#: src/window.rs
+msgid "Aj_uda"
+msgstr "_Справка"
+
+#: src/window.rs
+msgid "Voltar"
+msgstr "Назад"
+
+#: src/window.rs
+msgid "Avançar"
+msgstr "Вперёд"
+
+#: src/window.rs
+msgid "Idioma"
+msgstr "Язык"
+
+#: src/window.rs src/shortcuts.rs
+msgid "Atalhos de teclado"
+msgstr "Комбинации клавиш"
+
+#: src/shortcuts.rs
+msgid "Atualizar a pasta"
+msgstr "Обновить папку"
+
+#: src/shortcuts.rs
+msgid "Janelas e abas"
+msgstr "Окна и вкладки"
+
+#: src/shortcuts.rs
+msgid "Navegação"
+msgstr "Навигация"
+
+#: src/shortcuts.rs
+msgid "Arquivos"
+msgstr "Файлы"
+
+#: src/shortcuts.rs
+msgid "Exibição"
+msgstr "Вид"
+
+#: src/shortcuts.rs
+msgid "Ajuda"
+msgstr "Справка"
+
+#: src/shortcuts.rs
+msgid "Próxima aba"
+msgstr "Следующая вкладка"
+
+#: src/shortcuts.rs
+msgid "Aba anterior"
+msgstr "Предыдущая вкладка"
+
+#: src/shortcuts.rs
+msgid "Pré-visualização rápida"
+msgstr "Быстрый просмотр"
+
+#: src/shortcuts.rs
+msgid "Pôr ou tirar as etiquetas 1 a 7"
+msgstr "Поставить или снять метки 1–7"
+
+#: src/window.rs src/jobs.rs src/palette.rs
+msgid "Operações de arquivo"
+msgstr "Операции с файлами"
+
+#: src/window.rs src/palette.rs src/history.rs
+msgid "Histórico de operações"
+msgstr "Журнал операций"
+
+#: src/window.rs src/item_view.rs src/tab.rs src/palette.rs
+msgid "Esvaziar Lixeira…"
+msgstr "Очистить корзину…"
+
+#: src/window.rs
+msgid "Selecione um ou dois arquivos"
+msgstr "Выберите один или два файла"
+
+#: src/window.rs
+msgid "Com dois arquivos selecionados, eles são comparados; com um, você escolhe o outro."
+msgstr "Если выбраны два файла, они сравниваются; если один, вы выбираете второй."
+
+#: src/jobs.rs
+msgid "Nenhuma operação em andamento"
+msgstr "Нет выполняемых операций"
+
+#: src/jobs.rs
+msgid "Cópias, movimentos, compressões e extrações aparecem aqui enquanto acontecem."
+msgstr "Копирование, перемещение, сжатие и распаковка отображаются здесь во время выполнения."
+
+#: src/jobs.rs
+msgid "\nClique para ver as operações de arquivo"
+msgstr "\nНажмите, чтобы увидеть операции с файлами"
+
+#: src/jobs.rs
+msgid "Limite de velocidade:"
+msgstr "Ограничение скорости:"
+
+#: src/jobs.rs
+msgid "Subir na fila"
+msgstr "Выше в очереди"
+
+#: src/jobs.rs
+msgid "Descer na fila"
+msgstr "Ниже в очереди"
+
+#: src/jobs.rs src/audio.rs
+msgid "Pausar"
+msgstr "Приостановить"
+
+#: src/jobs.rs src/admin.rs src/batch_rename.rs src/conflict.rs src/compare.rs src/connect_server.rs src/duplicates.rs src/file_diff.rs src/file_ops.rs
+msgid "Cancelar"
+msgstr "Отмена"
+
+#: src/jobs.rs
+msgid "Na fila: é a próxima"
+msgstr "В очереди: следующая"
+
+#: src/jobs.rs
+msgid "Na fila"
+msgstr "В очереди"
+
+#: src/jobs.rs
+msgid "Continuar"
+msgstr "Продолжить"
+
+#: src/jobs.rs
+msgid "Cancelando…"
+msgstr "Отмена…"
+
+#: src/jobs.rs
+msgid "Pausado"
+msgstr "Приостановлено"
+
+#: src/jobs.rs
+msgid "“{}”: sem permissão"
+msgstr "«{}»: нет прав"
+
+#: src/jobs.rs
+msgid "administrador"
+msgstr "администратора"
+
+#: src/jobs.rs src/oplog.rs
+msgid " (como administrador)"
+msgstr " (от имени администратора)"
+
+#: src/jobs.rs
+msgid "Sem limite"
+msgstr "Без ограничения"
+
+#: src/jobs.rs
+msgid ", {} na fila"
+msgstr ", в очереди: {}"
+
+#: src/jobs.rs src/file_diff.rs
+msgid "{} de {}"
+msgstr "{} из {}"
+
+#: src/jobs.rs
+msgid "Pausado: {}"
+msgstr "Приостановлено: {}"
+
+#: src/jobs.rs
+msgid "faltam {} s"
+msgstr "осталось {} с"
+
+#: src/jobs.rs
+msgid "faltam {} min"
+msgstr "осталось {} мин"
+
+#: src/jobs.rs
+msgid "faltam {} h {} min"
+msgstr "осталось {} ч {} мин"
+
+#: src/jobs.rs
+msgid "{} operação em andamento"
+msgid_plural "{} operações em andamento"
+msgstr[0] "Выполняется {} операция"
+msgstr[1] "Выполняются {} операции"
+msgstr[2] "Выполняется {} операций"
+
+#: src/jobs.rs
+msgid ", {} pausada"
+msgid_plural ", {} pausadas"
+msgstr[0] ", {} приостановлена"
+msgstr[1] ", {} приостановлены"
+msgstr[2] ", {} приостановлено"
+
+#: src/util.rs
+msgid "Hoje às {}"
+msgstr "Сегодня в {}"
+
+#: src/util.rs
+msgid "Ontem às {}"
+msgstr "Вчера в {}"
+
+#: src/util.rs src/compare.rs src/search.rs
+msgid "Pasta"
+msgstr "Папка"
+
+#: src/util.rs src/duplicates.rs
+msgid "Arquivo"
+msgstr "Файл"
+
+#: src/util.rs src/duplicates.rs src/palette.rs src/sidebar.rs
+msgid "Lixeira"
+msgstr "Корзина"
+
+#: src/util.rs src/sidebar.rs
+msgid "Sistema de arquivos"
+msgstr "Файловая система"
+
+#: src/util.rs
+msgid "Não foi possível abrir “{}”"
+msgstr "Не удалось открыть «{}»"
+
+#: src/i18n.rs src/photo_info.rs
+msgid "{} às {}"
+msgstr "{} в {}"
+
+#: src/i18n.rs
+msgid "{} byte"
+msgid_plural "{} bytes"
+msgstr[0] "{} байт"
+msgstr[1] "{} байта"
+msgstr[2] "{} байт"
+
+#: src/archive.rs
+msgid "já existe um arquivo com este nome"
+msgstr "файл с таким именем уже существует"
+
+#: src/archive.rs
+msgid "formato não reconhecido"
+msgstr "формат не распознан"
+
+#: src/archive.rs
+msgid "o arquivo comprimido está vazio"
+msgstr "архив пуст"
+
+#: src/archive.rs
+msgid "o arquivo comprimido parece danificado ou incompleto ({})"
+msgstr "архив, похоже, повреждён или неполон ({})"
+
+#: src/audio.rs
+msgid "Tocar"
+msgstr "Воспроизвести"
+
+#: src/audio.rs
+msgid "Parar"
+msgstr "Остановить"
+
+#: src/audio.rs
+msgid "Não foi possível iniciar o som (GStreamer)."
+msgstr "Не удалось запустить звук (GStreamer)."
+
+#: src/audio.rs
+msgid "Falta o componente de reprodução do GStreamer (playbin)."
+msgstr "Отсутствует компонент воспроизведения GStreamer (playbin)."
+
+#: src/audio.rs
+msgid "Não foi possível tocar este arquivo."
+msgstr "Не удалось воспроизвести этот файл."
+
+#: src/audio.rs
+msgid "Título"
+msgstr "Название"
+
+#: src/audio.rs
+msgid "Artista"
+msgstr "Исполнитель"
+
+#: src/audio.rs
+msgid "Álbum"
+msgstr "Альбом"
+
+#: src/audio.rs
+msgid "Ano"
+msgstr "Год"
+
+#: src/audio.rs
+msgid "Gênero"
+msgstr "Жанр"
+
+#: src/audio.rs
+msgid "Qualidade"
+msgstr "Качество"
+
+#: src/audio.rs
+msgid "Música"
+msgstr "Музыка"
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta o decodificador deste formato."
+msgstr "Не удалось воспроизвести: нет декодера для этого формата."
+
+#: src/audio.rs
+msgid "Não foi possível tocar: falta {}."
+msgstr "Не удалось воспроизвести: отсутствует {}."
+
+#: src/audio.rs
+msgid "Instale com: {}"
+msgstr "Установите командой: {}"
+
+#: src/audio.rs
+msgid "Instale os plugins do GStreamer (base, good, ugly e libav) pelo gerenciador de pacotes do sistema."
+msgstr "Установите модули GStreamer (base, good, ugly и libav) через менеджер пакетов системы."
+
+#: src/column_view.rs src/conflict.rs src/folder_view.rs
+msgid "Pasta vazia"
+msgstr "Папка пуста"
+
+#: src/listing.rs
+msgid "Você não tem permissão para ver o conteúdo desta pasta."
+msgstr "У вас нет прав на просмотр содержимого этой папки."
+
+#: src/listing.rs
+msgid "Esta pasta não existe mais."
+msgstr "Эта папка больше не существует."
+
+#: src/listing.rs
+msgid ""
+"Não foi possível abrir a pasta.\n"
+"{}"
+msgstr ""
+"Не удалось открыть папку.\n"
+"{}"
+
+#: src/provenance.rs
+msgid "Baixado de"
+msgstr "Загружено с"
+
+#: src/provenance.rs
+msgid "Endereço"
+msgstr "Адрес"
+
+#: src/provenance.rs
+msgid "Página"
+msgstr "Страница"
+
+#: src/provenance.rs
+msgid ", {} vezes"
+msgstr ", раз: {}"
+
+#: src/provenance.rs
+msgid " — última em {}"
+msgstr " — последний раз {}"
+
+#: src/provenance.rs
+msgid "Aberto com"
+msgstr "Открыто в"
+
+#: src/quicklook.rs
+msgid "\n\n… (arquivo grande: mostrando só o começo)"
+msgstr "\n\n… (большой файл: показано только начало)"
+
+#: src/trash.rs
+msgid "Item não encontrado na Lixeira."
+msgstr "Объект не найден в корзине."
+
+#: src/trash.rs
+msgid "Não se sabe de onde este item veio."
+msgstr "Неизвестно, откуда взялся этот объект."
+
+#: src/trash.rs
+msgid "Local não suportado."
+msgstr "Расположение не поддерживается."
+
+#: src/trash.rs
+msgid "Já existe um item em “{}”."
+msgstr "В «{}» уже есть объект."
+
+#: src/undo.rs src/item_view.rs src/palette.rs
+msgid "Copiar"
+msgstr "Копировать"
+
+#: src/undo.rs
+msgid "Mover"
+msgstr "Переместить"
+
+#: src/undo.rs
+msgid "Criar atalho"
+msgstr "Создать ссылку"
+
+#: src/undo.rs
+msgid "Mover para a Lixeira"
+msgstr "Переместить в корзину"
+
+#: src/undo.rs src/batch_rename.rs
+msgid "Renomear"
+msgstr "Переименовать"
+
+#: src/undo.rs src/file_ops.rs
+msgid "Nova pasta com itens"
+msgstr "Новая папка с объектами"
+
+#: src/undo.rs
+msgid "Não foi possível refazer"
+msgstr "Не удалось повторить"
+
+#: src/undo.rs
+msgid "Não foi possível desfazer"
+msgstr "Не удалось отменить"
+
+#: src/undo.rs
+msgid "Desfazer {}"
+msgstr "Отменить: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Desfazer"
+msgstr "Отменить"
+
+#: src/undo.rs
+msgid "Refazer {}"
+msgstr "Повторить: {}"
+
+#: src/undo.rs src/palette.rs
+msgid "Refazer"
+msgstr "Повторить"
+
+#: src/admin.rs
+msgid "Sem permissão"
+msgstr "Нет прав"
+
+#: src/admin.rs
+msgid ""
+"Para fazer como administrador, instale o pkexec:\n"
+"{}"
+msgstr ""
+"Чтобы сделать это от имени администратора, установите pkexec:\n"
+"{}"
+
+#: src/admin.rs
+msgid "Para fazer como administrador, instale o pkexec pelo gerenciador de pacotes do sistema."
+msgstr "Чтобы сделать это от имени администратора, установите pkexec через менеджер пакетов системы."
+
+#: src/admin.rs
+msgid "Excluir permanentemente como administrador…"
+msgstr "Удалить навсегда от имени администратора…"
+
+#: src/admin.rs
+msgid "\n\nOs itens serão apagados de vez e não poderão ser recuperados."
+msgstr "\n\nОбъекты будут удалены окончательно, восстановить их будет нельзя."
+
+#: src/admin.rs
+msgid "Excluir como administrador…"
+msgstr "Удалить от имени администратора…"
+
+#: src/admin.rs
+msgid "Fazer como administrador…"
+msgstr "Выполнить от имени администратора…"
+
+#: src/admin.rs
+msgid "\n\nO que for feito como administrador não pode ser desfeito com Desfazer{}."
+msgstr "\n\nСделанное от имени администратора нельзя отменить командой «Отменить»{}."
+
+#: src/admin.rs
+msgid "Copiando"
+msgstr "Копирование"
+
+#: src/admin.rs
+msgid "Movendo"
+msgstr "Перемещение"
+
+#: src/admin.rs
+msgid "Criando atalhos para"
+msgstr "Создание ссылок"
+
+#: src/admin.rs
+msgid "Excluindo"
+msgstr "Удаление"
+
+#: src/admin.rs
+msgid "Renomeando"
+msgstr "Переименование"
+
+#: src/admin.rs
+msgid "Criando"
+msgstr "Создание"
+
+#: src/admin.rs
+msgid "Processando"
+msgstr "Обработка"
+
+#: src/admin.rs
+msgid "Nem tudo foi feito como administrador"
+msgstr "Не всё было выполнено от имени администратора"
+
+#: src/admin.rs
+msgid "Sem permissão para mandar {} para a Lixeira."
+msgstr "Нет прав, чтобы переместить {} в корзину."
+
+#: src/admin.rs
+msgid "Sem permissão para copiar {} para “{}”."
+msgstr "Нет прав, чтобы скопировать {} в «{}»."
+
+#: src/admin.rs
+msgid "Sem permissão para mover {} para “{}”."
+msgstr "Нет прав, чтобы переместить {} в «{}»."
+
+#: src/admin.rs
+msgid "Sem permissão para criar atalhos em “{}”."
+msgstr "Нет прав, чтобы создать ссылки в «{}»."
+
+#: src/admin.rs
+msgid "Sem permissão para excluir {}."
+msgstr "Нет прав, чтобы удалить {}."
+
+#: src/admin.rs
+msgid "Sem permissão para renomear {}."
+msgstr "Нет прав, чтобы переименовать {}."
+
+#: src/admin.rs
+msgid "Sem permissão para criar uma pasta em “{}”."
+msgstr "Нет прав, чтобы создать папку в «{}»."
+
+#: src/admin.rs
+msgid "Sem permissão para {}."
+msgstr "Нет прав на {}."
+
+#: src/admin.rs
+msgid "Este local pertence ao sistema ou a outro usuário. Você pode fazer a operação como administrador: o sistema vai pedir a sua senha."
+msgstr "Это расположение принадлежит системе или другому пользователю. Вы можете выполнить операцию от имени администратора: система запросит ваш пароль."
+
+#: src/admin.rs
+msgid "\n\nComo administrador não há Lixeira: os itens serão EXCLUÍDOS PERMANENTEMENTE e não poderão ser recuperados."
+msgstr "\n\nДля администратора нет корзины: объекты будут УДАЛЕНЫ НАВСЕГДА, восстановить их будет нельзя."
+
+#: src/admin.rs
+msgid "Esperando a senha do administrador…"
+msgstr "Ожидание пароля администратора…"
+
+#: src/admin.rs
+msgid "Não foi possível chamar o pkexec: {}"
+msgstr "Не удалось запустить pkexec: {}"
+
+#: src/admin.rs
+msgid "O administrador não autorizou (senha errada ou sem permissão para usar o pkexec)."
+msgstr "Администратор не дал разрешения (неверный пароль или нет прав на использование pkexec)."
+
+#: src/admin.rs
+msgid "Algumas operações não foram concluídas."
+msgstr "Некоторые операции не были завершены."
+
+#: src/admin.rs
+msgid "Já existe um item chamado “{}”."
+msgstr "Объект с именем «{}» уже существует."
+
+#: src/admin.rs
+msgid "Operação desconhecida: {}"
+msgstr "Неизвестная операция: {}"
+
+#: src/admin.rs src/compare.rs src/file_ops.rs src/tab.rs src/preview.rs src/properties.rs src/shelf.rs
+msgid "{} item"
+msgid_plural "{} itens"
+msgstr[0] "{} объект"
+msgstr[1] "{} объекта"
+msgstr[2] "{} объектов"
+
+#: src/admin.rs
+msgid "{} 1 item como administrador"
+msgid_plural "{} {} itens como administrador"
+msgstr[0] "{}: {} объект от имени администратора"
+msgstr[1] "{}: {} объекта от имени администратора"
+msgstr[2] "{}: {} объектов от имени администратора"
+
+#: src/batch_rename.rs
+msgid "Renomeie o primeiro item do jeito que quer; os outros seguem o exemplo:"
+msgstr "Переименуйте первый объект так, как хотите; остальные последуют примеру:"
+
+#: src/batch_rename.rs
+msgid "Modelo"
+msgstr "Шаблон"
+
+#: src/batch_rename.rs
+msgid "Trocar texto"
+msgstr "Замена текста"
+
+#: src/batch_rename.rs
+msgid "Por nome"
+msgstr "По имени"
+
+#: src/batch_rename.rs
+msgid "Por data (foto ou modificação)"
+msgstr "По дате (съёмки или изменения)"
+
+#: src/batch_rename.rs
+msgid "Modelo:"
+msgstr "Шаблон:"
+
+#: src/batch_rename.rs
+msgid "Começar em:"
+msgstr "Начать с:"
+
+#: src/batch_rename.rs
+msgid "Trocar:"
+msgstr "Заменить:"
+
+#: src/batch_rename.rs
+msgid "por:"
+msgstr "на:"
+
+#: src/batch_rename.rs
+msgid "Regra:"
+msgstr "Правило:"
+
+#: src/batch_rename.rs
+msgid "Ordem:"
+msgstr "Порядок:"
+
+#: src/batch_rename.rs
+msgid "Avançado"
+msgstr "Дополнительно"
+
+#: src/batch_rename.rs
+msgid "Nome atual"
+msgstr "Текущее имя"
+
+#: src/batch_rename.rs
+msgid "Novo nome"
+msgstr "Новое имя"
+
+#: src/batch_rename.rs
+msgid "Nem todos os itens foram renomeados"
+msgstr "Не все объекты были переименованы"
+
+#: src/batch_rename.rs
+msgid "Tirar “{}” de todos os nomes"
+msgstr "Убрать «{}» из всех имён"
+
+#: src/batch_rename.rs
+msgid "Trocar “{}” por “{}” em todos os nomes"
+msgstr "Заменить «{}» на «{}» во всех именах"
+
+#: src/batch_rename.rs
+msgid "Nenhuma mudança"
+msgstr "Без изменений"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” antes do nome"
+msgstr "добавить «{}» перед именем"
+
+#: src/batch_rename.rs
+msgid "pôr “{}” depois do nome"
+msgstr "добавить «{}» после имени"
+
+#: src/batch_rename.rs
+msgid "manter o número de cada arquivo"
+msgstr "сохранить номер каждого файла"
+
+#: src/batch_rename.rs
+msgid "numerar em sequência a partir de {}"
+msgstr "пронумеровать по порядку, начиная с {}"
+
+#: src/batch_rename.rs
+msgid "usar a data (da foto, ou da modificação)"
+msgstr "использовать дату (съёмки или изменения)"
+
+#: src/batch_rename.rs
+msgid "Modelo: {}"
+msgstr "Шаблон: {}"
+
+#: src/batch_rename.rs
+msgid "Marcas: {nome} nome atual · {n} número em sequência ({n:3} = 001) · {num} número que já está no nome · {data} data da foto ou da modificação · {hora} hora · {camera} câmera · {pasta} nome da pasta"
+msgstr "Подстановки: {имя} текущее имя · {n} порядковый номер ({n:3} = 001) · {num} номер, уже имеющийся в имени · {дата} дата съёмки или изменения · {время} время · {camera} камера · {папка} имя папки"
+
+#: src/batch_rename.rs
+msgid "O nome ficaria vazio"
+msgstr "Имя оказалось бы пустым"
+
+#: src/batch_rename.rs
+msgid "O nome não pode ter “/”"
+msgstr "Имя не может содержать «/»"
+
+#: src/batch_rename.rs
+msgid "Dois itens ficariam com este nome"
+msgstr "Это имя получили бы два объекта"
+
+#: src/batch_rename.rs
+msgid "Já existe outro item com este nome na pasta"
+msgstr "В папке уже есть другой объект с таким именем"
+
+#: src/batch_rename.rs
+msgid "Sem mudança"
+msgstr "Без изменений"
+
+#: src/batch_rename.rs
+msgid "Nenhum nome muda."
+msgstr "Ни одно имя не меняется."
+
+#: src/batch_rename.rs
+msgid ""
+"{}\n"
+"\n"
+"Use Desfazer{} para voltar os que já mudaram."
+msgstr ""
+"{}\n"
+"\n"
+"Используйте «Отменить»{}, чтобы вернуть уже изменённые."
+
+#: src/batch_rename.rs
+msgid "Renomear {} item"
+msgid_plural "Renomear {} itens"
+msgstr[0] "Переименовать {} объект"
+msgstr[1] "Переименовать {} объекта"
+msgstr[2] "Переименовать {} объектов"
+
+#: src/batch_rename.rs
+msgid "{} item com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgid_plural "{} itens com problema (passe o mouse no aviso). Ajuste o exemplo."
+msgstr[0] "{} объект с проблемой (наведите указатель на предупреждение). Исправьте пример."
+msgstr[1] "{} объекта с проблемами (наведите указатель на предупреждение). Исправьте пример."
+msgstr[2] "{} объектов с проблемами (наведите указатель на предупреждение). Исправьте пример."
+
+#: src/batch_rename.rs
+msgid "{} item será renomeado."
+msgid_plural "{} itens serão renomeados."
+msgstr[0] "Будет переименован {} объект."
+msgstr[1] "Будут переименованы {} объекта."
+msgstr[2] "Будет переименовано {} объектов."
+
+#: src/conflict.rs
+msgid "Item já existe"
+msgstr "Объект уже существует"
+
+#: src/conflict.rs
+msgid "Existente"
+msgstr "Существующий"
+
+#: src/conflict.rs src/item_view.rs
+msgid "Novo"
+msgstr "Создать"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com as próximas pastas repetidas desta operação"
+msgstr "Поступать так же со следующими совпадающими папками в этой операции"
+
+#: src/conflict.rs
+msgid "Fazer o mesmo com os próximos arquivos repetidos desta operação"
+msgstr "Поступать так же со следующими совпадающими файлами в этой операции"
+
+#: src/conflict.rs
+msgid "Pular"
+msgstr "Пропустить"
+
+#: src/conflict.rs
+msgid "Manter ambos"
+msgstr "Оставить оба"
+
+#: src/conflict.rs
+msgid "Substituir se mais antigo"
+msgstr "Заменить, если старше"
+
+#: src/conflict.rs
+msgid "Substituir"
+msgstr "Заменить"
+
+#: src/conflict.rs
+msgid "Mesclar"
+msgstr "Объединить"
+
+#: src/conflict.rs
+msgid "Esperando sua decisão sobre “{}”…"
+msgstr "Ожидание вашего решения по «{}»…"
+
+#: src/conflict.rs
+msgid "Já existe um arquivo chamado “{}” em “{}”."
+msgstr "Файл с именем «{}» уже существует в «{}»."
+
+#: src/conflict.rs
+msgid "Já existe uma pasta chamada “{}” em “{}”."
+msgstr "Папка с именем «{}» уже существует в «{}»."
+
+#: src/conflict.rs
+msgid "Já existe um item chamado “{}” em “{}”."
+msgstr "Объект с именем «{}» уже существует в «{}»."
+
+#: src/conflict.rs
+msgid "“Substituir” troca o arquivo existente pelo novo. “Substituir se mais antigo” só troca se o existente for mais antigo; senão, pula. “Manter ambos” dá um número ao nome do novo."
+msgstr "«Заменить» меняет существующий файл на новый. «Заменить, если старше» заменяет его, только если существующий старше; иначе файл пропускается. «Оставить оба» добавляет номер к имени нового."
+
+#: src/conflict.rs
+msgid "“Mesclar” junta o conteúdo das duas: se lá dentro houver itens com o mesmo nome, você escolhe de novo. “Substituir” manda a pasta existente para a Lixeira e põe a nova no lugar."
+msgstr "«Объединить» соединяет содержимое обеих папок: если внутри есть объекты с одинаковыми именами, вы выбираете снова. «Заменить» перемещает существующую папку в корзину и ставит на её место новую."
+
+#: src/conflict.rs
+msgid "Um deles é pasta e o outro é arquivo. “Substituir” manda o existente para a Lixeira e põe o novo no lugar."
+msgstr "Один из них — папка, а другой — файл. «Заменить» перемещает существующий объект в корзину и ставит на его место новый."
+
+#: src/conflict.rs
+msgid "Pasta com mais de 9999 itens"
+msgstr "Папка, в которой больше 9999 объектов"
+
+#: src/conflict.rs src/file_diff.rs
+msgid " · modificado {}"
+msgstr " · изменён {}"
+
+#: src/conflict.rs
+msgid " · <b>mais novo</b>"
+msgstr " · <b>новее</b>"
+
+#: src/conflict.rs
+msgid "Pasta com {} item"
+msgid_plural "Pasta com {} itens"
+msgstr[0] "Папка с {} объектом"
+msgstr[1] "Папка с {} объектами"
+msgstr[2] "Папка с {} объектами"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Não foi possível comparar"
+msgstr "Не удалось сравнить"
+
+#: src/compare.rs
+msgid "Só dá para comparar pastas deste computador ou montadas nele."
+msgstr "Сравнивать можно только папки на этом компьютере или подключённые к нему."
+
+#: src/compare.rs
+msgid "Escolha duas pastas diferentes, uma fora da outra."
+msgstr "Выберите две разные папки, не вложенные одна в другую."
+
+#: src/compare.rs src/item_view.rs
+msgid "Comparar pastas"
+msgstr "Сравнить папки"
+
+#: src/compare.rs
+msgid "Mostrar itens iguais"
+msgstr "Показывать одинаковые объекты"
+
+#: src/compare.rs
+msgid "Item"
+msgstr "Объект"
+
+#: src/compare.rs
+msgid "Esquerda"
+msgstr "Слева"
+
+#: src/compare.rs
+msgid "Direita"
+msgstr "Справа"
+
+#: src/compare.rs
+msgid "Ação"
+msgstr "Действие"
+
+#: src/compare.rs
+msgid "Situação"
+msgstr "Состояние"
+
+#: src/compare.rs
+msgid "Comparar de novo"
+msgstr "Сравнить заново"
+
+#: src/compare.rs
+msgid "Sincronizar…"
+msgstr "Синхронизировать…"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparando…"
+msgstr "Сравнение…"
+
+#: src/compare.rs
+msgid "Tudo igual nas duas pastas."
+msgstr "Папки полностью совпадают."
+
+#: src/compare.rs
+msgid "Nada é apagado: arquivos que forem substituídos vão antes para a Lixeira."
+msgstr "Ничего не удаляется: заменяемые файлы сначала отправляются в корзину."
+
+#: src/compare.rs
+msgid "Sincronizar"
+msgstr "Синхронизировать"
+
+#: src/compare.rs
+msgid "Copiando…"
+msgstr "Копирование…"
+
+#: src/compare.rs
+msgid "Alguns itens não foram copiados"
+msgstr "Некоторые объекты не скопированы"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar"
+msgstr "Сравнить"
+
+#: src/compare.rs
+msgid "Há mais de {} itens; escolha pastas menores."
+msgstr "Объектов больше {}; выберите папки поменьше."
+
+#: src/compare.rs
+msgid "“{}” não foi substituído: não deu para mandar a versão antiga para a Lixeira ({})."
+msgstr "«{}» не заменён: не удалось переместить старую версию в корзину ({})."
+
+#: src/compare.rs
+msgid "Clique na seta para escolher: copiar para a direita, para a esquerda ou não fazer nada"
+msgstr "Нажмите на стрелку, чтобы выбрать: копировать вправо, влево или ничего не делать"
+
+#: src/compare.rs
+msgid "{} só na esquerda"
+msgstr "только слева: {}"
+
+#: src/compare.rs
+msgid "{} só na direita"
+msgstr "только справа: {}"
+
+#: src/compare.rs
+msgid "{} pasta × arquivo"
+msgstr "папка × файл: {}"
+
+#: src/compare.rs
+msgid "Nada a copiar."
+msgstr "Копировать нечего."
+
+#: src/compare.rs
+msgid "Vai copiar: {} → direita, {} ← esquerda."
+msgstr "Будет скопировано: {} → вправо, {} ← влево."
+
+#: src/compare.rs
+msgid "Copiar {} para a direita e {} para a esquerda?"
+msgstr "Скопировать {} вправо и {} влево?"
+
+#: src/compare.rs
+msgid "Copiando {} de {}: {}"
+msgstr "Копирование {} из {}: {}"
+
+#: src/compare.rs
+msgid "Só na esquerda"
+msgstr "Только слева"
+
+#: src/compare.rs
+msgid "Só na direita"
+msgstr "Только справа"
+
+#: src/compare.rs
+msgid "Pasta de um lado, arquivo do outro"
+msgstr "С одной стороны папка, с другой файл"
+
+#: src/compare.rs
+msgid "Igual"
+msgstr "Одинаковые"
+
+#: src/compare.rs
+msgid "Diferente — esquerda mais nova"
+msgstr "Различаются — слева новее"
+
+#: src/compare.rs
+msgid "Diferente — direita mais nova"
+msgstr "Различаются — справа новее"
+
+#: src/compare.rs
+msgid "Diferente"
+msgstr "Различаются"
+
+#: src/compare.rs src/file_diff.rs
+msgid "Comparar “{}” com…"
+msgstr "Сравнить «{}» с…"
+
+#: src/compare.rs
+msgid "{} diferente"
+msgid_plural "{} diferentes"
+msgstr[0] "{} различие"
+msgstr[1] "{} различия"
+msgstr[2] "{} различий"
+
+#: src/compare.rs
+msgid "{} igual"
+msgid_plural "{} iguais"
+msgstr[0] "{} совпадение"
+msgstr[1] "{} совпадения"
+msgstr[2] "{} совпадений"
+
+#: src/compare.rs
+msgid "\n\n…e mais {} problema."
+msgid_plural "\n\n…e mais {} problemas."
+msgstr[0] "\n\n…и ещё {} проблема."
+msgstr[1] "\n\n…и ещё {} проблемы."
+msgstr[2] "\n\n…и ещё {} проблем."
+
+#: src/connect_server.rs
+msgid "usuario"
+msgstr "user"
+
+#: src/connect_server.rs
+msgid "servidor"
+msgstr "server"
+
+#: src/connect_server.rs
+msgid "Conectar a Servidor"
+msgstr "Подключение к серверу"
+
+#: src/connect_server.rs
+msgid "Conectar"
+msgstr "Подключиться"
+
+#: src/connect_server.rs
+msgid "smb://computador/compartilhamento"
+msgstr "smb://computer/share"
+
+#: src/connect_server.rs
+msgid "Exemplos: smb://computador/pasta (Windows), sftp://usuario@servidor (SSH), sftp://usuario@servidor:2222 (SSH em outra porta), ftp://servidor, dav://servidor/pasta"
+msgstr "Примеры: smb://computer/folder (Windows), sftp://user@server (SSH), sftp://user@server:2222 (SSH на другом порту), ftp://server, dav://server/folder"
+
+#: src/connect_server.rs
+msgid "sftp://usuario@servidor"
+msgstr "sftp://user@server"
+
+#: src/connect_server.rs
+msgid "<b>Servidores recentes</b>"
+msgstr "<b>Недавние серверы</b>"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada."
+msgstr "Подключение отменено."
+
+#: src/connect_server.rs
+msgid "Digite o endereço do servidor."
+msgstr "Введите адрес сервера."
+
+#: src/connect_server.rs
+msgid ""
+"Endereço incompleto: falta o nome ou IP do servidor.\n"
+"Ex.: <tt>sftp://usuario@servidor</tt>"
+msgstr ""
+"Неполный адрес: не указано имя или IP сервера.\n"
+"Например: <tt>sftp://user@server</tt>"
+
+#: src/connect_server.rs
+msgid "Conectando…"
+msgstr "Подключение…"
+
+#: src/connect_server.rs
+msgid "\nAviso: sem usuário no endereço, será usado o seu usuário local ({}). Se o servidor usar outro, escreva sftp://usuario@{}"
+msgstr "\nВнимание: в адресе нет пользователя, будет использован ваш локальный пользователь ({}). Если на сервере другой, введите sftp://user@{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O endereço SSH é inválido.</b>\n"
+"<small>{}</small>"
+msgstr ""
+"<b>Недопустимый адрес SSH.</b>\n"
+"<small>{}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale-o com: <tt>{}</tt>"
+msgstr ""
+"<b>Программа <tt>ssh</tt> не найдена.</b>\n"
+"Установите её командой: <tt>{}</tt>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O programa <tt>ssh</tt> não foi encontrado.</b>\n"
+"Instale o cliente OpenSSH pelo gerenciador de pacotes do sistema."
+msgstr ""
+"<b>Программа <tt>ssh</tt> не найдена.</b>\n"
+"Установите клиент OpenSSH через менеджер пакетов системы."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor <tt>{}</tt> não respondeu na porta {}.</b>\n"
+"• Confira o endereço e a porta (o SSH usa a 22; para outra escreva <tt>sftp://usuario@servidor:PORTA</tt>).\n"
+"• Verifique sua internet/VPN e firewall."
+msgstr ""
+"<b>Сервер <tt>{}</tt> не ответил на порту {}.</b>\n"
+"• Проверьте адрес и порт (SSH использует 22; для другого введите <tt>sftp://user@server:PORT</tt>).\n"
+"• Проверьте интернет/VPN и межсетевой экран."
+
+#: src/connect_server.rs
+msgid "Primeira conexão com este servidor"
+msgstr "Первое подключение к этому серверу"
+
+#: src/connect_server.rs
+msgid ""
+"O computador ainda não conhece <tt>{}</tt>.\n"
+"Esta é a identidade que ele enviou:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Se o servidor é seu ou da sua hospedagem, pode confiar. Para ter certeza absoluta, compare com a impressão digital informada pelo administrador.\n"
+"Ela será guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta."
+msgstr ""
+"Этот компьютер ещё не знает <tt>{}</tt>.\n"
+"Сервер прислал такой идентификатор:\n"
+"\n"
+"<tt>{}</tt>\n"
+"\n"
+"Если это ваш сервер или сервер вашего хостинга, ему можно доверять. Для полной уверенности сравните его с отпечатком, который сообщил администратор.\n"
+"Он будет сохранён в <tt>~/.ssh/known_hosts</tt>, и вопрос больше не появится."
+
+#: src/connect_server.rs
+msgid "Confiar e conectar"
+msgstr "Доверять и подключиться"
+
+#: src/connect_server.rs
+msgid "Conexão cancelada: a identidade do servidor não foi confirmada."
+msgstr "Подключение отменено: подлинность сервера не подтверждена."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível guardar a identidade do servidor</b> em <tt>{}</tt>: {}\n"
+"Confira as permissões da pasta <tt>~/.ssh</tt>."
+msgstr ""
+"<b>Не удалось сохранить идентификатор сервера</b> в <tt>{}</tt>: {}\n"
+"Проверьте права доступа к папке <tt>~/.ssh</tt>."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor não respondeu em {} segundos.</b>\n"
+"• Confira o endereço e a porta"
+msgstr ""
+"<b>Сервер не ответил за {} с.</b>\n"
+"• Проверьте адрес и порт"
+
+#: src/connect_server.rs
+msgid " (SSH usa a 22; para outra, escreva <tt>sftp://{}:PORTA</tt>)"
+msgstr " (SSH использует 22; для другого введите <tt>sftp://{}:PORT</tt>)"
+
+#: src/connect_server.rs
+msgid ""
+".\n"
+"• Verifique sua internet/VPN e se um firewall não bloqueia a porta."
+msgstr ""
+".\n"
+"• Проверьте интернет/VPN и не блокирует ли порт межсетевой экран."
+
+#: src/connect_server.rs
+msgid "\n• Teste no terminal: <tt>ssh{} {}</tt>"
+msgstr "\n• Проверьте в терминале: <tt>ssh{} {}</tt>"
+
+#: src/connect_server.rs
+msgid "\n<small>Detalhe do sistema: {}</small>"
+msgstr "\n<small>Сообщение системы: {}</small>"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Conexão cancelada: a identidade do servidor não foi confirmada.</b>\n"
+"Isso é normal na primeira conexão com um servidor. Se ele é seu (ou da sua hospedagem), clique em <b>Conectar</b> de novo e escolha <b>“Efetuar login mesmo assim”</b>. A identidade fica guardada em <tt>~/.ssh/known_hosts</tt> e a pergunta não volta.\n"
+"Para conferir antes, rode no terminal {} e compare a impressão digital (SHA256) com a informada pelo administrador."
+msgstr ""
+"<b>Подключение отменено: подлинность сервера не подтверждена.</b>\n"
+"Это нормально при первом подключении к серверу. Если это ваш сервер (или сервер вашего хостинга), снова нажмите <b>Подключиться</b> и выберите <b>«Всё равно войти»</b>. Идентификатор сохраняется в <tt>~/.ssh/known_hosts</tt>, и вопрос больше не появится.\n"
+"Чтобы проверить заранее, выполните в терминале {} и сравните отпечаток (SHA256) с тем, который сообщил администратор."
+
+#: src/connect_server.rs
+msgid "Login cancelado (a senha não foi informada)."
+msgstr "Вход отменён (пароль не введён)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>A identidade do servidor é diferente da guardada.</b>\n"
+"Se o servidor foi reinstalado ou trocado, apague a identidade antiga e conecte de novo:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Se você não esperava essa mudança, não continue e fale com o administrador.{}"
+msgstr ""
+"<b>Идентификатор сервера отличается от сохранённого.</b>\n"
+"Если сервер был переустановлен или заменён, удалите старый идентификатор и подключитесь снова:\n"
+"<tt>ssh-keygen -R '{}'</tt>\n"
+"Если вы не ожидали этого изменения, не продолжайте и свяжитесь с администратором.{}"
+
+#: src/connect_server.rs
+msgid "<b>O servidor recusou o login.</b>\n"
+msgstr "<b>Сервер отклонил вход.</b>\n"
+
+#: src/connect_server.rs
+msgid "• Falta o usuário no endereço: foi usado <tt>{}</tt>. Escreva <tt>sftp://usuario@{}</tt>.\n"
+msgstr "• В адресе не указан пользователь: использован <tt>{}</tt>. Введите <tt>sftp://user@{}</tt>.\n"
+
+#: src/connect_server.rs
+msgid "• Confira usuário e senha. Muitos servidores (e hospedagens) aceitam só <b>chave SSH</b>, sem senha.\n\n"
+msgstr "• Проверьте имя пользователя и пароль. Многие серверы (и хостинги) принимают только <b>ключ SSH</b>, без пароля.\n\n"
+
+#: src/connect_server.rs
+msgid "Confira usuário, senha e domínio (em compartilhamentos do Windows, às vezes é preciso o nome do grupo/domínio)."
+msgstr "Проверьте имя пользователя, пароль и домен (для общих папок Windows иногда нужно имя рабочей группы/домена)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Servidor não encontrado:</b> <tt>{}</tt>\n"
+"Confira se o nome ou IP está escrito certo e se você está na rede/VPN certa.{}"
+msgstr ""
+"<b>Сервер не найден:</b> <tt>{}</tt>\n"
+"Проверьте, правильно ли указано имя или IP и в той ли вы сети/VPN.{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O servidor recusou a conexão.</b>\n"
+"A porta pode estar errada ou o serviço desligado."
+msgstr ""
+"<b>Сервер отклонил соединение.</b>\n"
+"Возможно, указан неверный порт или служба отключена."
+
+#: src/connect_server.rs
+msgid " O SSH usa a porta 22; se o seu usa outra (ex.: 65002 em algumas hospedagens), escreva <tt>sftp://{}:PORTA</tt>."
+msgstr " SSH использует порт 22; если у вас другой (например, 65002 на некоторых хостингах), введите <tt>sftp://{}:PORT</tt>."
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO e abra o Colunas de novo:\n"
+"<tt>{}</tt>{}"
+msgstr ""
+"<b>Система не поддерживает <tt>{}://</tt>.</b>\n"
+"Установите сетевые модули GIO и снова откройте Colunas:\n"
+"<tt>{}</tt>{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>O sistema não tem suporte a <tt>{}://</tt>.</b>\n"
+"Instale os módulos de rede do GIO (GVfs) pelo gerenciador de pacotes do sistema e abra o Colunas de novo.{}"
+msgstr ""
+"<b>Система не поддерживает <tt>{}://</tt>.</b>\n"
+"Установите сетевые модули GIO (GVfs) через менеджер пакетов системы и снова откройте Colunas.{}"
+
+#: src/connect_server.rs
+msgid ""
+"<b>Não foi possível conectar.</b>\n"
+"{}"
+msgstr ""
+"<b>Не удалось подключиться.</b>\n"
+"{}"
+
+#: src/connect_server.rs
+msgid ""
+"\n"
+"\n"
+"Para ver o motivo exato, teste no terminal: {}\n"
+"Se lá funcionar com chave, aqui também funciona (o sistema usa o mesmo <tt>~/.ssh</tt>)."
+msgstr ""
+"\n"
+"\n"
+"Чтобы узнать точную причину, проверьте в терминале: {}\n"
+"Если там вход по ключу работает, он работает и здесь (система использует тот же <tt>~/.ssh</tt>)."
+
+#: src/connect_server.rs
+msgid ""
+"<b>Entrar com chave SSH:</b>\n"
+"1. Crie uma chave (só uma vez; se já tem <tt>~/.ssh/id_ed25519</tt>, pule):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Envie a chave pública para o servidor:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (ou cole o conteúdo de <tt>~/.ssh/id_ed25519.pub</tt> no painel da hospedagem / em <tt>~/.ssh/authorized_keys</tt> no servidor)\n"
+"3. Teste no terminal: <tt>ssh{0} {1}</tt>\n"
+"4. Se a chave tem outro nome/lugar, diga qual usar em <tt>~/.ssh/config</tt>:\n"
+"<tt> Host meuservidor\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/minha_chave</tt>\n"
+" e conecte com <tt>sftp://meuservidor</tt>\n"
+"Se a chave tiver senha, o sistema pede ela na hora (ou rode <tt>ssh-add</tt> antes)."
+msgstr ""
+"<b>Вход по ключу SSH:</b>\n"
+"1. Создайте ключ (один раз; если <tt>~/.ssh/id_ed25519</tt> уже есть, пропустите):\n"
+" <tt>ssh-keygen -t ed25519</tt>\n"
+"2. Отправьте открытый ключ на сервер:\n"
+" <tt>ssh-copy-id{0} {1}</tt>\n"
+" (или вставьте содержимое <tt>~/.ssh/id_ed25519.pub</tt> в панели хостинга / в <tt>~/.ssh/authorized_keys</tt> на сервере)\n"
+"3. Проверьте в терминале: <tt>ssh{0} {1}</tt>\n"
+"4. Если у ключа другое имя/расположение, укажите нужный в <tt>~/.ssh/config</tt>:\n"
+"<tt> Host myserver\n"
+"  HostName {2}\n"
+"  Port {3}\n"
+"  User {4}\n"
+"  IdentityFile ~/.ssh/my_key</tt>\n"
+" и подключитесь через <tt>sftp://myserver</tt>\n"
+"Если у ключа есть пароль, система запросит его при подключении (или заранее выполните <tt>ssh-add</tt>)."
+
+#: src/duplicates.rs
+msgid "Não foi possível procurar"
+msgstr "Не удалось выполнить поиск"
+
+#: src/duplicates.rs
+msgid "Só é possível procurar duplicados em pastas deste computador."
+msgstr "Искать дубликаты можно только в папках на этом компьютере."
+
+#: src/duplicates.rs
+msgid "Incluir arquivos ocultos"
+msgstr "Включая скрытые файлы"
+
+#: src/duplicates.rs
+msgid "Procurar de novo"
+msgstr "Искать заново"
+
+#: src/duplicates.rs
+msgid "Ignorar menores que"
+msgstr "Пропускать меньше"
+
+#: src/duplicates.rs
+msgid "Escolha uma regra…"
+msgstr "Выберите правило…"
+
+#: src/duplicates.rs
+msgid "Manter o mais antigo de cada grupo"
+msgstr "Оставить самый старый в каждой группе"
+
+#: src/duplicates.rs
+msgid "Manter o mais novo de cada grupo"
+msgstr "Оставить самый новый в каждой группе"
+
+#: src/duplicates.rs
+msgid "Manter os que estão numa pasta…"
+msgstr "Оставить находящиеся в папке…"
+
+#: src/duplicates.rs
+msgid "Aplicar"
+msgstr "Применить"
+
+#: src/duplicates.rs
+msgid "Marca as outras cópias de cada grupo para ir para a Lixeira (nada é apagado ainda)"
+msgstr "Помечает остальные копии в каждой группе для отправки в корзину (пока ничего не удаляется)"
+
+#: src/duplicates.rs
+msgid "Desmarcar tudo"
+msgstr "Снять все отметки"
+
+#: src/duplicates.rs
+msgid "<b>Procurar em:</b>"
+msgstr "<b>Искать в:</b>"
+
+#: src/duplicates.rs src/search_filters.rs
+msgid "Modificado"
+msgstr "Изменён"
+
+#: src/duplicates.rs
+msgid "Listando arquivos…"
+msgstr "Составление списка файлов…"
+
+#: src/duplicates.rs
+msgid "Adicionar outra pasta…"
+msgstr "Добавить другую папку…"
+
+#: src/duplicates.rs
+msgid "Procurar na pasta pessoal inteira"
+msgstr "Искать во всей домашней папке"
+
+#: src/duplicates.rs
+msgid "Pode demorar alguns minutos se a pasta pessoal for grande"
+msgstr "Это может занять несколько минут, если домашняя папка большая"
+
+#: src/duplicates.rs
+msgid "Mandar marcados para a Lixeira…"
+msgstr "Переместить отмеченные в корзину…"
+
+#: src/duplicates.rs
+msgid "Tirar esta pasta da procura"
+msgstr "Убрать эту папку из поиска"
+
+#: src/duplicates.rs
+msgid "+ Adicionar pasta…"
+msgstr "+ Добавить папку…"
+
+#: src/duplicates.rs
+msgid "Procurar também em outra pasta (ex.: onde está a cópia)"
+msgstr "Искать также в другой папке (например, там, где находится копия)"
+
+#: src/duplicates.rs
+msgid "Procurar duplicados também em…"
+msgstr "Искать дубликаты также в…"
+
+#: src/duplicates.rs
+msgid "Pelo menos uma cópia de cada grupo fica. Desmarque outra antes."
+msgstr "В каждой группе остаётся хотя бы одна копия. Сначала снимите отметку с другой."
+
+#: src/duplicates.rs
+msgid "Manter as cópias que estão em qual pasta?"
+msgstr "Оставить копии, находящиеся в какой папке?"
+
+#: src/duplicates.rs
+msgid "Nenhum grupo tem cópias dentro e fora dessa pasta; nada foi marcado."
+msgstr "Ни в одной группе нет копий и внутри, и вне этой папки; ничего не отмечено."
+
+#: src/duplicates.rs
+msgid "Mandar para a Lixeira"
+msgstr "Переместить в корзину"
+
+#: src/duplicates.rs
+msgid "Não sobrou nenhum arquivo repetido."
+msgstr "Повторяющихся файлов не осталось."
+
+#: src/duplicates.rs
+msgid "Busca cancelada."
+msgstr "Поиск отменён."
+
+#: src/duplicates.rs
+msgid "Listando arquivos… {}"
+msgstr "Составление списка файлов… {}"
+
+#: src/duplicates.rs
+msgid "Comparando o começo e o fim… {} de {}"
+msgstr "Сравнение начала и конца… {} из {}"
+
+#: src/duplicates.rs
+msgid "Comparando o conteúdo… {}"
+msgstr "Сравнение содержимого… {}"
+
+#: src/duplicates.rs
+msgid ""
+"{}\n"
+"Clique para mostrar na janela do Colunas"
+msgstr ""
+"{}\n"
+"Нажмите, чтобы показать в окне Colunas"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}”"
+msgstr "Дубликаты в «{}»"
+
+#: src/duplicates.rs
+msgid "Duplicados em “{}” e “{}”"
+msgstr "Дубликаты в «{}» и «{}»"
+
+#: src/duplicates.rs
+msgid "Duplicados em {} pastas"
+msgstr "Дубликаты, папок: {}"
+
+#: src/duplicates.rs
+msgid "Adicionar"
+msgstr "Добавить"
+
+#: src/duplicates.rs
+msgid "Escolher"
+msgstr "Выбрать"
+
+#: src/duplicates.rs
+msgid "dentro de “{}” e das subpastas"
+msgstr "в «{}» и вложенных папках"
+
+#: src/duplicates.rs
+msgid "dentro destas pastas e das subpastas"
+msgstr "в этих папках и вложенных в них"
+
+#: src/duplicates.rs
+msgid ""
+"<b>Nenhum arquivo repetido {}.</b>\n"
+"\n"
+"A procura só compara os arquivos que estão nas pastas de “Procurar em”. Se a cópia está em outro lugar (ex.: você copiou esta pasta para Backup), adicione esse lugar também."
+msgstr ""
+"<b>Повторяющихся файлов {} нет.</b>\n"
+"\n"
+"Поиск сравнивает только файлы из папок в списке «Искать в». Если копия находится в другом месте (например, вы скопировали эту папку в Backup), добавьте и его."
+
+#: src/duplicates.rs
+msgid "<b>{}</b>   <span alpha=\"65%\">{} cópias · {} cada · libera {}</span>"
+msgstr "<b>{}</b>   <span alpha=\"65%\">копий: {} · по {} · освободится {}</span>"
+
+#: src/duplicates.rs
+msgid "{} · {} · <b>{}</b> podem ser liberados"
+msgstr "{} · {} · можно освободить <b>{}</b>"
+
+#: src/duplicates.rs
+msgid "Nada marcado. Marque as cópias à mão ou escolha uma regra e clique em Aplicar."
+msgstr "Ничего не отмечено. Отметьте копии вручную или выберите правило и нажмите «Применить»."
+
+#: src/duplicates.rs
+msgid "Fica pelo menos uma cópia de cada grupo. Dá para recuperar os arquivos pela Lixeira ou com Desfazer{} na janela do Colunas."
+msgstr "В каждой группе остаётся хотя бы одна копия. Файлы можно восстановить из корзины или командой «Отменить»{} в окне Colunas."
+
+#: src/duplicates.rs
+msgid "{} link físico ignorado (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgid_plural "{} links físicos ignorados (o mesmo arquivo com dois nomes não ocupa espaço a mais)."
+msgstr[0] "Пропущена {} жёсткая ссылка (один файл под двумя именами не занимает лишнего места)."
+msgstr[1] "Пропущены {} жёсткие ссылки (один файл под двумя именами не занимает лишнего места)."
+msgstr[2] "Пропущено {} жёстких ссылок (один файл под двумя именами не занимает лишнего места)."
+
+#: src/duplicates.rs
+msgid "<b>{} grupo</b>"
+msgid_plural "<b>{} grupos</b>"
+msgstr[0] "<b>{} группа</b>"
+msgstr[1] "<b>{} группы</b>"
+msgstr[2] "<b>{} групп</b>"
+
+#: src/duplicates.rs
+msgid "{} cópia a mais"
+msgid_plural "{} cópias a mais"
+msgstr[0] "{} лишняя копия"
+msgstr[1] "{} лишние копии"
+msgstr[2] "{} лишних копий"
+
+#: src/duplicates.rs
+msgid "Marcados: {} arquivo · {}"
+msgid_plural "Marcados: {} arquivos · {}"
+msgstr[0] "Отмечен {} файл · {}"
+msgstr[1] "Отмечено {} файла · {}"
+msgstr[2] "Отмечено {} файлов · {}"
+
+#: src/duplicates.rs
+msgid "Mandar {} arquivo ({}) para a Lixeira?"
+msgid_plural "Mandar {} arquivos ({}) para a Lixeira?"
+msgstr[0] "Переместить {} файл ({}) в корзину?"
+msgstr[1] "Переместить {} файла ({}) в корзину?"
+msgstr[2] "Переместить {} файлов ({}) в корзину?"
+
+#: src/file_diff.rs
+msgid "Só é possível comparar arquivos deste computador."
+msgstr "Сравнивать можно только файлы на этом компьютере."
+
+#: src/file_diff.rs
+msgid "Abrir no Meld"
+msgstr "Открыть в Meld"
+
+#: src/file_diff.rs src/history.rs src/properties.rs
+msgid "Fechar"
+msgstr "Закрыть"
+
+#: src/file_diff.rs
+msgid "Não foi possível abrir o Meld"
+msgstr "Не удалось открыть Meld"
+
+#: src/file_diff.rs
+msgid "Diferença anterior (Alt+↑)"
+msgstr "Предыдущее различие (Alt+↑)"
+
+#: src/file_diff.rs
+msgid "Próxima diferença (Alt+↓)"
+msgstr "Следующее различие (Alt+↓)"
+
+#: src/file_diff.rs
+msgid "Ignorar espaços em branco"
+msgstr "Игнорировать пробелы"
+
+#: src/file_diff.rs
+msgid "Linhas que só mudam em espaços, tabulações ou recuo contam como iguais"
+msgstr "Строки, которые различаются только пробелами, табуляцией или отступами, считаются одинаковыми"
+
+#: src/file_diff.rs
+msgid "Para editar os arquivos e juntar as mudanças"
+msgstr "Для правки файлов и объединения изменений"
+
+#: src/file_diff.rs
+msgid "“{}” é uma pasta. Para pastas, use “Comparar pastas”."
+msgstr "«{}» — это папка. Для папок используйте «Сравнить папки»."
+
+#: src/file_diff.rs
+msgid "Os arquivos são idênticos"
+msgstr "Файлы идентичны"
+
+#: src/file_diff.rs
+msgid "Os arquivos são diferentes"
+msgstr "Файлы различаются"
+
+#: src/file_diff.rs
+msgid "Eles são grandes demais para comparar aqui (mais de {})."
+msgstr "Они слишком большие для сравнения здесь (больше {})."
+
+#: src/file_diff.rs
+msgid "Pelo menos um deles não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "Хотя бы один из них не текстовый (изображение, программа, PDF…), поэтому показать строки нельзя."
+
+#: src/file_diff.rs
+msgid "Comparar “{}”"
+msgstr "Сравнение «{}»"
+
+#: src/file_diff.rs
+msgid "Comparar “{}” × “{}”"
+msgstr "Сравнение «{}» × «{}»"
+
+#: src/file_diff.rs
+msgid "– de {}"
+msgstr "– из {}"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b> (ignorando espaços em branco)"
+msgstr "<b>Файлы одинаковы</b> (без учёта пробелов)"
+
+#: src/file_diff.rs
+msgid "<b>Os arquivos são iguais</b>"
+msgstr "<b>Файлы одинаковы</b>"
+
+#: src/file_diff.rs
+msgid "{} linha alterada"
+msgid_plural "{} linhas alteradas"
+msgstr[0] "{} строка изменена"
+msgstr[1] "{} строки изменены"
+msgstr[2] "{} строк изменено"
+
+#: src/file_diff.rs
+msgid "{} removida"
+msgid_plural "{} removidas"
+msgstr[0] "{} удалена"
+msgstr[1] "{} удалены"
+msgstr[2] "{} удалено"
+
+#: src/file_diff.rs
+msgid "{} adicionada"
+msgid_plural "{} adicionadas"
+msgstr[0] "{} добавлена"
+msgstr[1] "{} добавлены"
+msgstr[2] "{} добавлено"
+
+#: src/file_diff.rs
+msgid "{} diferença"
+msgid_plural "{} diferenças"
+msgstr[0] "{} различие"
+msgstr[1] "{} различия"
+msgstr[2] "{} различий"
+
+#: src/file_ops.rs
+msgid "Alguns itens não foram transferidos"
+msgstr "Некоторые объекты не были перенесены"
+
+#: src/file_ops.rs
+msgid "Apagar permanentemente todos os itens da Lixeira?"
+msgstr "Навсегда удалить все объекты из корзины?"
+
+#: src/file_ops.rs
+msgid "Esta ação não pode ser desfeita."
+msgstr "Это действие нельзя отменить."
+
+#: src/file_ops.rs
+msgid "Esvaziar Lixeira"
+msgstr "Очистить корзину"
+
+#: src/file_ops.rs
+msgid "Excluir"
+msgstr "Удалить"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar a pasta"
+msgstr "Не удалось создать папку"
+
+#: src/file_ops.rs
+msgid "Houve problemas na operação"
+msgstr "При выполнении операции возникли проблемы"
+
+#: src/file_ops.rs
+msgid "A operação não foi concluída"
+msgstr "Операция не завершена"
+
+#: src/file_ops.rs
+msgid "Nome inválido"
+msgstr "Недопустимое имя"
+
+#: src/file_ops.rs
+msgid "O nome não pode conter “/”."
+msgstr "Имя не может содержать «/»."
+
+#: src/file_ops.rs
+msgid "Não foi possível comprimir"
+msgstr "Не удалось сжать"
+
+#: src/file_ops.rs
+msgid "Só é possível comprimir arquivos de pastas locais."
+msgstr "Сжимать можно только файлы из локальных папок."
+
+#: src/file_ops.rs
+msgid "Não foi possível extrair"
+msgstr "Не удалось распаковать"
+
+#: src/file_ops.rs
+msgid "Só é possível extrair arquivos de pastas locais."
+msgstr "Распаковывать можно только файлы из локальных папок."
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir o terminal"
+msgstr "Не удалось открыть терминал"
+
+#: src/file_ops.rs
+msgid "Esta pasta não é local."
+msgstr "Эта папка не локальная."
+
+#: src/file_ops.rs
+msgid "Nenhum terminal foi encontrado."
+msgstr "Терминал не найден."
+
+#: src/file_ops.rs
+msgid "Não foi possível ocultar"
+msgstr "Не удалось скрыть"
+
+#: src/file_ops.rs
+msgid "Não é possível pôr “{}” dentro dela mesma."
+msgstr "Нельзя поместить «{}» внутрь самой себя."
+
+#: src/file_ops.rs
+msgid "Copiando {} para “{}”"
+msgstr "Копирование в «{1}»: {0}"
+
+#: src/file_ops.rs
+msgid "Movendo {} para “{}”"
+msgstr "Перемещение в «{1}»: {0}"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {} em “{}”"
+msgstr "Создание ссылок в «{1}»: {0}"
+
+#: src/file_ops.rs
+msgid "{} cópia{}"
+msgstr "{} копия{}"
+
+#: src/file_ops.rs
+msgid "{} cópia {}{}"
+msgstr "{} копия {}{}"
+
+#: src/file_ops.rs
+msgid "Duplicando {}"
+msgstr "Дублирование: {}"
+
+#: src/file_ops.rs
+msgid "Movendo {} para a Lixeira"
+msgstr "Перемещение в корзину: {}"
+
+#: src/file_ops.rs
+msgid "Copiando {}"
+msgstr "Копирование: {}"
+
+#: src/file_ops.rs
+msgid "Movendo {}"
+msgstr "Перемещение: {}"
+
+#: src/file_ops.rs
+msgid "Criando atalhos de {}"
+msgstr "Создание ссылок: {}"
+
+#: src/file_ops.rs
+msgid "Movendo para a Lixeira {}"
+msgstr "Перемещение в корзину: {}"
+
+#: src/file_ops.rs
+msgid "Colocando de volta {}"
+msgstr "Восстановление: {}"
+
+#: src/file_ops.rs
+msgid "Esvaziando a Lixeira {}"
+msgstr "Очистка корзины: {}"
+
+#: src/file_ops.rs
+msgid "Excluindo permanentemente {}"
+msgstr "Удаление навсегда: {}"
+
+#: src/file_ops.rs
+msgid "Excluir “{}” permanentemente?"
+msgstr "Удалить «{}» навсегда?"
+
+#: src/file_ops.rs
+msgid "Excluir {} itens permanentemente?"
+msgstr "Удалить объекты навсегда ({})?"
+
+#: src/file_ops.rs
+msgid ""
+"Os itens não vão para a Lixeira: serão apagados de vez.\n"
+"Esta ação não pode ser desfeita."
+msgstr ""
+"Объекты не попадут в корзину: они будут удалены окончательно.\n"
+"Это действие нельзя отменить."
+
+#: src/file_ops.rs
+msgid "Excluindo {} permanentemente"
+msgstr "Удаление навсегда: {}"
+
+#: src/file_ops.rs
+msgid "Nova pasta com itens {}"
+msgstr "Новая папка с объектами {}"
+
+#: src/file_ops.rs
+msgid "\n… e mais {} erro(s)."
+msgstr "\n… и ещё ошибок: {}."
+
+#: src/file_ops.rs
+msgid "“{}”: este local não tem Lixeira. O item NÃO foi apagado."
+msgstr "«{}»: в этом расположении нет корзины. Объект НЕ удалён."
+
+#: src/file_ops.rs
+msgid "Cancelado"
+msgstr "Отменено"
+
+#: src/file_ops.rs
+msgid "o item existente não pôde ir para a Lixeira ({}), então não foi substituído"
+msgstr "существующий объект не удалось переместить в корзину ({}), поэтому он не заменён"
+
+#: src/file_ops.rs
+msgid "“{}”: a pasta recebeu itens novos durante a operação; eles continuam na origem"
+msgstr "«{}»: во время операции в папке появились новые объекты; они остались в источнике"
+
+#: src/file_ops.rs
+msgid "“{}” foi modificado durante a cópia; o original foi mantido na origem e a cópia no destino pode estar desatualizada"
+msgstr "«{}» был изменён во время копирования; оригинал остался в источнике, а копия в месте назначения может быть устаревшей"
+
+#: src/file_ops.rs
+msgid "Destino inválido"
+msgstr "Недопустимое место назначения"
+
+#: src/file_ops.rs
+msgid "Já existe um item com esse nome"
+msgstr "Объект с таким именем уже существует"
+
+#: src/file_ops.rs
+msgid "Não há espaço suficiente no destino"
+msgstr "В месте назначения недостаточно места"
+
+#: src/file_ops.rs
+msgid "Permissão negada"
+msgstr "Доступ запрещён"
+
+#: src/file_ops.rs
+msgid "O destino é somente leitura"
+msgstr "Место назначения доступно только для чтения"
+
+#: src/file_ops.rs
+msgid "Arquivo não encontrado"
+msgstr "Файл не найден"
+
+#: src/file_ops.rs
+msgid "Já existe uma pasta com esse nome"
+msgstr "Папка с таким именем уже существует"
+
+#: src/file_ops.rs
+msgid "O destino não é uma pasta"
+msgstr "Место назначения не является папкой"
+
+#: src/file_ops.rs
+msgid "O nome é longo demais para o destino"
+msgstr "Имя слишком длинное для места назначения"
+
+#: src/file_ops.rs
+msgid "Erro de leitura ou gravação no disco"
+msgstr "Ошибка чтения или записи на диск"
+
+#: src/file_ops.rs
+msgid "Já existe um item chamado “{}” nesta pasta."
+msgstr "В этой папке уже есть объект с именем «{}»."
+
+#: src/file_ops.rs
+msgid "Não foi possível renomear “{}”"
+msgstr "Не удалось переименовать «{}»"
+
+#: src/file_ops.rs
+msgid "pasta sem título"
+msgstr "безымянная папка"
+
+#: src/file_ops.rs
+msgid "pasta sem título {}"
+msgstr "безымянная папка {}"
+
+#: src/file_ops.rs
+msgid "Arquivo.zip"
+msgstr "Архив.zip"
+
+#: src/file_ops.rs
+msgid "Arquivo {}.zip"
+msgstr "Архив {}.zip"
+
+#: src/file_ops.rs
+msgid "Comprimindo {}"
+msgstr "Сжатие: {}"
+
+#: src/file_ops.rs
+msgid "Comprimir"
+msgstr "Сжать"
+
+#: src/file_ops.rs
+msgid "Extraindo “{}”"
+msgstr "Распаковка «{}»"
+
+#: src/file_ops.rs
+msgid "Extraindo {}"
+msgstr "Распаковка: {}"
+
+#: src/file_ops.rs
+msgid "Extrair"
+msgstr "Распаковать"
+
+#: src/file_ops.rs
+msgid "Formato não suportado"
+msgstr "Формат не поддерживается"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação:\n"
+"{}"
+msgstr ""
+"Colunas распаковывает zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 и .xz.\n"
+"Для других форматов (7z, rar...) установите Менеджер архивов:\n"
+"{}"
+
+#: src/file_ops.rs
+msgid ""
+"O Colunas extrai zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 e .xz.\n"
+"Para outros formatos (7z, rar...), instale o Gerenciador de compactação (file-roller) e o 7-Zip pelo gerenciador de pacotes do sistema."
+msgstr ""
+"Colunas распаковывает zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2 и .xz.\n"
+"Для других форматов (7z, rar...) установите Менеджер архивов (file-roller) и 7-Zip через менеджер пакетов системы."
+
+#: src/file_ops.rs
+msgid "Não foi possível abrir com {}"
+msgstr "Не удалось открыть в {}"
+
+#: src/folder_view.rs
+msgid "Buscando…"
+msgstr "Поиск…"
+
+#: src/folder_view.rs
+msgid "Nome"
+msgstr "Имя"
+
+#: src/folder_view.rs src/photo_info.rs src/properties.rs
+msgid "Local"
+msgstr "Расположение"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Modificado em"
+msgstr "Изменён"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tamanho"
+msgstr "Размер"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs src/search_filters.rs
+msgid "Tipo"
+msgstr "Тип"
+
+#: src/folder_view.rs src/preview.rs
+msgid "Origem"
+msgstr "Источник"
+
+#: src/folder_view.rs src/preview.rs src/properties.rs
+msgid "Calculando…"
+msgstr "Вычисление…"
+
+#: src/folder_view.rs
+msgid "Carregando…"
+msgstr "Загрузка…"
+
+#: src/item_view.rs src/tab.rs
+msgid "Colocar de volta"
+msgstr "Восстановить"
+
+#: src/item_view.rs src/palette.rs
+msgid "Excluir permanentemente…"
+msgstr "Удалить навсегда…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Propriedades"
+msgstr "Свойства"
+
+#: src/item_view.rs src/palette.rs
+msgid "Colar"
+msgstr "Вставить"
+
+#: src/item_view.rs src/palette.rs
+msgid "Abrir no terminal"
+msgstr "Открыть в терминале"
+
+#: src/item_view.rs
+msgid "Comparar esta pasta com…"
+msgstr "Сравнить эту папку с…"
+
+#: src/item_view.rs
+msgid "Achar duplicados nesta pasta…"
+msgstr "Найти дубликаты в этой папке…"
+
+#: src/item_view.rs src/shelf.rs
+msgid "Abrir"
+msgstr "Открыть"
+
+#: src/item_view.rs
+msgid "Abrir em nova aba"
+msgstr "Открыть в новой вкладке"
+
+#: src/item_view.rs
+msgid "Outro aplicativo…"
+msgstr "Другое приложение…"
+
+#: src/item_view.rs
+msgid "Abrir com"
+msgstr "Открыть с помощью"
+
+#: src/item_view.rs
+msgid "Renomear {} itens…"
+msgstr "Переименовать объекты ({})…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Renomear…"
+msgstr "Переименовать…"
+
+#: src/item_view.rs src/palette.rs
+msgid "Duplicar"
+msgstr "Дублировать"
+
+#: src/item_view.rs src/palette.rs
+msgid "Extrair aqui"
+msgstr "Распаковать сюда"
+
+#: src/item_view.rs src/palette.rs
+msgid "Comprimir em .zip"
+msgstr "Сжать в .zip"
+
+#: src/item_view.rs
+msgid "Comparar com…"
+msgstr "Сравнить с…"
+
+#: src/item_view.rs
+msgid "Achar duplicados…"
+msgstr "Найти дубликаты…"
+
+#: src/item_view.rs
+msgid "Comparar arquivos"
+msgstr "Сравнить файлы"
+
+#: src/item_view.rs src/palette.rs
+msgid "Recortar"
+msgstr "Вырезать"
+
+#: src/item_view.rs src/palette.rs
+msgid "Adicionar à Prateleira"
+msgstr "Добавить на полку"
+
+#: src/item_view.rs src/palette.rs
+msgid "Mover para a lixeira"
+msgstr "Переместить в корзину"
+
+#: src/item_view.rs src/sidebar.rs
+msgid "Ocultar"
+msgstr "Скрыть"
+
+#: src/item_view.rs
+msgid "Deixar de ocultar"
+msgstr "Больше не скрывать"
+
+#: src/item_view.rs
+msgid "Nova pasta com seleção ({} item)"
+msgid_plural "Nova pasta com seleção ({} itens)"
+msgstr[0] "Новая папка с выделенным ({} объект)"
+msgstr[1] "Новая папка с выделенным ({} объекта)"
+msgstr[2] "Новая папка с выделенным ({} объектов)"
+
+#: src/tab.rs
+msgid "A busca só funciona em pastas deste computador."
+msgstr "Поиск работает только в папках на этом компьютере."
+
+#: src/tab.rs
+msgid "Nenhum resultado"
+msgstr "Ничего не найдено"
+
+#: src/tab.rs
+msgid "Digite um caminho, ex.: ~/Documentos"
+msgstr "Введите путь, например ~/Документы"
+
+#: src/tab.rs
+msgid "“{}” ({})"
+msgstr "«{}» ({})"
+
+#: src/tab.rs
+msgid "Buscando {} em “{}”…"
+msgstr "Поиск {} в «{}»…"
+
+#: src/tab.rs
+msgid "{} para {} em “{}” e subpastas"
+msgstr "{} для {} в «{}» и вложенных папках"
+
+#: src/tab.rs
+msgid "Buscando… {}"
+msgstr "Поиск… {}"
+
+#: src/tab.rs
+msgid "Nenhum item"
+msgstr "Нет объектов"
+
+#: src/tab.rs
+msgid "{}, {} livres"
+msgstr "{}, свободно {}"
+
+#: src/tab.rs
+msgid "{} resultado"
+msgid_plural "{} resultados"
+msgstr[0] "{} результат"
+msgstr[1] "{} результата"
+msgstr[2] "{} результатов"
+
+#: src/palette.rs
+msgid "Pasta ou comando…"
+msgstr "Папка или команда…"
+
+#: src/palette.rs
+msgid "Pastas"
+msgstr "Папки"
+
+#: src/palette.rs
+msgid "Comandos"
+msgstr "Команды"
+
+#: src/palette.rs
+msgid "Ir para {}"
+msgstr "Перейти к {}"
+
+#: src/palette.rs
+msgid "Caminho digitado"
+msgstr "Введённый путь"
+
+#: src/palette.rs
+msgid "Ligado"
+msgstr "Вкл."
+
+#: src/palette.rs
+msgid "Desligado"
+msgstr "Выкл."
+
+#: src/palette.rs
+msgid "Fechar aba"
+msgstr "Закрыть вкладку"
+
+#: src/palette.rs
+msgid "Ver como ícones"
+msgstr "Показать значками"
+
+#: src/palette.rs
+msgid "Ver como lista"
+msgstr "Показать списком"
+
+#: src/palette.rs
+msgid "Ver como colunas"
+msgstr "Показать колонками"
+
+#: src/palette.rs
+msgid "Ver como galeria"
+msgstr "Показать галереей"
+
+#: src/palette.rs
+msgid "Buscar nesta pasta"
+msgstr "Искать в этой папке"
+
+#: src/palette.rs
+msgid "Comparar pastas…"
+msgstr "Сравнить папки…"
+
+#: src/palette.rs
+msgid "Comparar arquivos…"
+msgstr "Сравнить файлы…"
+
+#: src/palette.rs
+msgid "Achar arquivos duplicados…"
+msgstr "Найти повторяющиеся файлы…"
+
+#: src/palette.rs src/sidebar.rs
+msgid "Recentes"
+msgstr "Недавние"
+
+#: src/palette.rs
+msgid "criar diretorio"
+msgstr "создать каталог директорию"
+
+#: src/palette.rs
+msgid "agrupar juntar"
+msgstr "группировать собрать"
+
+#: src/palette.rs
+msgid "bandeja guardar juntar shelf"
+msgstr "лоток хранить собрать полка shelf"
+
+#: src/palette.rs
+msgid "mostrar ocultar painel bandeja shelf"
+msgstr "показать скрыть панель полка shelf"
+
+#: src/palette.rs
+msgid "reproducao automatica mp3 audio som player"
+msgstr "автоматическое воспроизведение mp3 аудио звук плеер"
+
+#: src/palette.rs
+msgid "mostrar ocultar escondidos ponto"
+msgstr "показать скрыть скрытые точка"
+
+#: src/palette.rs
+msgid "mostrar ocultar previa detalhes"
+msgstr "показать скрыть предпросмотр просмотр подробности"
+
+#: src/palette.rs
+msgid "mostrar ocultar"
+msgstr "показать скрыть"
+
+#: src/palette.rs
+msgid "icones menu contexto botao direito"
+msgstr "значки меню контекст правая кнопка"
+
+#: src/palette.rs
+msgid "espaco"
+msgstr "место пространство"
+
+#: src/palette.rs
+msgid "visualizacao exibir"
+msgstr "вид отображение режим просмотр"
+
+#: src/palette.rs
+msgid "visualizacao exibir fotos"
+msgstr "вид отображение режим просмотр фото"
+
+#: src/palette.rs
+msgid "procurar pesquisar"
+msgstr "искать найти поиск"
+
+#: src/palette.rs
+msgid "caminho digitar"
+msgstr "путь ввести расположение"
+
+#: src/palette.rs
+msgid "rede smb sftp ftp webdav ssh windows"
+msgstr "сеть smb sftp ftp webdav ssh windows"
+
+#: src/palette.rs
+msgid "console shell"
+msgstr "консоль shell командная строка"
+
+#: src/palette.rs
+msgid "nome lote varios"
+msgstr "имя пакетно несколько"
+
+#: src/palette.rs
+msgid "copia"
+msgstr "копия копировать клонировать"
+
+#: src/palette.rs
+msgid "diferenca diferencas sincronizar backup pendrive copia igual"
+msgstr "различие различия синхронизация резервная копия backup флешка одинаковые"
+
+#: src/palette.rs
+msgid "diff diferenca diferencas linhas texto codigo meld"
+msgstr "diff различие различия строки текст код meld"
+
+#: src/palette.rs
+msgid "duplicados repetidos copias iguais liberar espaco limpar"
+msgstr "дубликаты повторы копии одинаковые освободить место очистить"
+
+#: src/palette.rs
+msgid "zip compactar"
+msgstr "zip архивировать упаковать"
+
+#: src/palette.rs
+msgid "descompactar descomprimir unzip zip tar gz rar 7z"
+msgstr "извлечь разархивировать unzip zip tar gz rar 7z"
+
+#: src/palette.rs
+msgid "mover"
+msgstr "перенести"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover"
+msgstr "стереть удалить убрать"
+
+#: src/palette.rs
+msgid "apagar excluir deletar remover definitivo shift"
+msgstr "стереть удалить убрать окончательно shift"
+
+#: src/palette.rs
+msgid "apagar limpar"
+msgstr "стереть очистить"
+
+#: src/palette.rs
+msgid "fila progresso copias pausar velocidade transferencias"
+msgstr "очередь прогресс копии пауза скорость передачи"
+
+#: src/palette.rs
+msgid "log registro historico operacoes copias feito"
+msgstr "лог журнал история операции копии сделано"
+
+#: src/palette.rs
+msgid "informacoes detalhes permissoes"
+msgstr "информация подробности права разрешения"
+
+#: src/palette.rs
+msgid "voltar"
+msgstr "вернуть назад"
+
+#: src/palette.rs
+msgid "inicio home casa"
+msgstr "начало home дом"
+
+#: src/palette.rs
+msgid "abrir"
+msgstr "открыть"
+
+#: src/palette.rs
+msgid "abrir ultimos usados"
+msgstr "открыть последние использованные"
+
+#: src/oplog.rs
+msgid "Lixeira esvaziada"
+msgstr "Корзина очищена"
+
+#: src/oplog.rs
+msgid "“{}” copiado para “{}”"
+msgstr "«{}» скопирован в «{}»"
+
+#: src/oplog.rs
+msgid "{} itens copiados para “{}”"
+msgstr "Скопировано в «{1}», объектов: {0}"
+
+#: src/oplog.rs
+msgid "“{}” movido para “{}”"
+msgstr "«{}» перемещён в «{}»"
+
+#: src/oplog.rs
+msgid "{} itens movidos para “{}”"
+msgstr "Перемещено в «{1}», объектов: {0}"
+
+#: src/oplog.rs
+msgid "“{}” ganhou um atalho em “{}”"
+msgstr "Ссылка на «{}» создана в «{}»"
+
+#: src/oplog.rs
+msgid "{} itens ganharam atalhos em “{}”"
+msgstr "Создано ссылок в «{1}»: {0}"
+
+#: src/oplog.rs
+msgid "“{}” movido para a Lixeira"
+msgstr "«{}» перемещён в корзину"
+
+#: src/oplog.rs
+msgid "{} itens movidos para a Lixeira"
+msgstr "Перемещено в корзину объектов: {}"
+
+#: src/oplog.rs
+msgid "“{}” colocado de volta"
+msgstr "«{}» восстановлен"
+
+#: src/oplog.rs
+msgid "{} itens colocados de volta"
+msgstr "Восстановлено объектов: {}"
+
+#: src/oplog.rs
+msgid "“{}” excluído permanentemente"
+msgstr "«{}» удалён навсегда"
+
+#: src/oplog.rs
+msgid "{} itens excluídos permanentemente"
+msgstr "Удалено навсегда объектов: {}"
+
+#: src/oplog.rs
+msgid "Comprimido em “{}”"
+msgstr "Сжато в «{}»"
+
+#: src/oplog.rs
+msgid "“{}” extraído em “{}”"
+msgstr "«{}» распакован в «{}»"
+
+#: src/oplog.rs
+msgid "{} arquivos extraídos em “{}”"
+msgstr "Распаковано архивов в «{1}»: {0}"
+
+#: src/oplog.rs
+msgid "Renomeado para “{}”"
+msgstr "Переименовано в «{}»"
+
+#: src/oplog.rs
+msgid "{} itens renomeados em “{}”"
+msgstr "Переименовано объектов в «{1}»: {0}"
+
+#: src/oplog.rs
+msgid "Pasta “{}” criada em “{}”"
+msgstr "Папка «{}» создана в «{}»"
+
+#: src/history.rs
+msgid "Limpar histórico"
+msgstr "Очистить журнал"
+
+#: src/history.rs
+msgid "Apaga só o histórico; nenhum arquivo é mexido"
+msgstr "Очищается только журнал; файлы не затрагиваются"
+
+#: src/history.rs
+msgid "Ver os erros"
+msgstr "Показать ошибки"
+
+#: src/history.rs src/shelf.rs
+msgid "Mostrar na pasta"
+msgstr "Показать в папке"
+
+#: src/history.rs
+msgid "Os itens não estão mais lá"
+msgstr "Объектов там больше нет"
+
+#: src/history.rs
+msgid "Eles foram movidos, renomeados ou apagados depois desta operação."
+msgstr "Они были перемещены, переименованы или удалены после этой операции."
+
+#: src/history.rs
+msgid "<b>Cancelada</b>"
+msgstr "<b>Отменена</b>"
+
+#: src/history.rs
+msgid "\n… e mais {}."
+msgstr "\n… и ещё {}."
+
+#: src/history.rs
+msgid ""
+"Nenhuma operação registrada ainda.\n"
+"\n"
+"Cópias, movimentos, renomeações, idas para a Lixeira e outras operações aparecem aqui."
+msgstr ""
+"Пока нет записанных операций.\n"
+"\n"
+"Здесь отображаются копирование, перемещение, переименование, удаление в корзину и другие операции."
+
+#: src/history.rs
+msgid "<b>{} erro</b>"
+msgid_plural "<b>{} erros</b>"
+msgstr[0] "<b>{} ошибка</b>"
+msgstr[1] "<b>{} ошибки</b>"
+msgstr[2] "<b>{} ошибок</b>"
+
+#: src/photo_info.rs
+msgid "Dimensões"
+msgstr "Размеры"
+
+#: src/photo_info.rs
+msgid "Tirada em"
+msgstr "Снято"
+
+#: src/photo_info.rs
+msgid "Câmera"
+msgstr "Камера"
+
+#: src/photo_info.rs
+msgid "Lente"
+msgstr "Объектив"
+
+#: src/photo_info.rs
+msgid " (equivale a {} mm)"
+msgstr " (эквивалент {} мм)"
+
+#: src/photo_info.rs
+msgid "Distância focal"
+msgstr "Фокусное расстояние"
+
+#: src/photo_info.rs
+msgid "Abertura"
+msgstr "Диафрагма"
+
+#: src/photo_info.rs
+msgid "Exposição"
+msgstr "Выдержка"
+
+#: src/photo_info.rs
+msgid "Disparado"
+msgstr "Сработала"
+
+#: src/photo_info.rs
+msgid "Não disparado"
+msgstr "Не сработала"
+
+#: src/preview.rs
+msgid "<b>Informações</b>"
+msgstr "<b>Информация</b>"
+
+#: src/preview.rs src/properties.rs
+msgid "Criado em"
+msgstr "Создан"
+
+#: src/preview.rs src/properties.rs
+msgid "{} ({} bytes)"
+msgstr "{} ({} байт)"
+
+#: src/preview.rs
+msgid "Detalhes da foto"
+msgstr "Сведения о фотографии"
+
+#: src/preview.rs
+msgid "Copiar informações"
+msgstr "Копировать информацию"
+
+#: src/preview.rs src/properties.rs
+msgid "{} em {}"
+msgstr "{}, {}"
+
+#: src/preview.rs
+msgid "<b>{} itens</b>"
+msgstr "<b>Объектов: {}</b>"
+
+#: src/preview.rs
+msgid "{} arquivo — {}"
+msgid_plural "{} arquivos — {}"
+msgstr[0] "{} файл — {}"
+msgstr[1] "{} файла — {}"
+msgstr[2] "{} файлов — {}"
+
+#: src/preview.rs
+msgid "{} pasta"
+msgid_plural "{} pastas"
+msgstr[0] "{} папка"
+msgstr[1] "{} папки"
+msgstr[2] "{} папок"
+
+#: src/properties.rs
+msgid "Somas de verificação"
+msgstr "Контрольные суммы"
+
+#: src/properties.rs
+msgid "Cole aqui o hash publicado para conferir"
+msgstr "Вставьте сюда опубликованный хеш для проверки"
+
+#: src/properties.rs
+msgid "Informações de “{}”"
+msgstr "Свойства «{}»"
+
+#: src/properties.rs
+msgid "Acessado em"
+msgstr "Последний доступ"
+
+#: src/properties.rs
+msgid "Dono"
+msgstr "Владелец"
+
+#: src/properties.rs
+msgid "Você pode"
+msgstr "Ваши права"
+
+#: src/properties.rs
+msgid "Abre com"
+msgstr "Открывается в"
+
+#: src/properties.rs
+msgid "Ler e alterar"
+msgstr "Чтение и запись"
+
+#: src/properties.rs
+msgid "Somente ler"
+msgstr "Только чтение"
+
+#: src/properties.rs
+msgid "Somente alterar"
+msgstr "Только запись"
+
+#: src/properties.rs
+msgid "Nada (sem acesso)"
+msgstr "Ничего (нет доступа)"
+
+#: src/properties.rs
+msgid "Copiar o {}"
+msgstr "Копировать {}"
+
+#: src/properties.rs
+msgid "Aguardando o cálculo…"
+msgstr "Ожидание вычисления…"
+
+#: src/properties.rs
+msgid "<span foreground=\"#26a269\"><b>✓ Confere com o {}</b></span>"
+msgstr "<span foreground=\"#26a269\"><b>✓ Совпадает с {}</b></span>"
+
+#: src/properties.rs
+msgid "<span foreground=\"#e01b24\"><b>✗ Não confere com nenhuma soma deste arquivo</b></span>"
+msgstr "<span foreground=\"#e01b24\"><b>✗ Не совпадает ни с одной суммой этого файла</b></span>"
+
+#: src/properties.rs
+msgid "Calculando… {}%"
+msgstr "Вычисление… {} %"
+
+#: src/properties.rs
+msgid "Não foi possível ler: {}"
+msgstr "Не удалось прочитать: {}"
+
+#: src/search.rs
+msgid "Qualquer tipo"
+msgstr "Любой тип"
+
+#: src/search.rs
+msgid "Imagem"
+msgstr "Изображение"
+
+#: src/search.rs
+msgid "Vídeo"
+msgstr "Видео"
+
+#: src/search.rs
+msgid "Música e áudio"
+msgstr "Музыка и аудио"
+
+#: src/search.rs
+msgid "Documento (PDF, Office…)"
+msgstr "Документ (PDF, Office…)"
+
+#: src/search.rs
+msgid "Texto e código"
+msgstr "Текст и код"
+
+#: src/search.rs
+msgid "Compactado"
+msgstr "Архив"
+
+#: src/search.rs
+msgid "maior que {} {}"
+msgstr "больше {} {}"
+
+#: src/search.rs
+msgid "menor que {} {}"
+msgstr "меньше {} {}"
+
+#: src/search.rs
+msgid "Qualquer data"
+msgstr "Любая дата"
+
+#: src/search.rs
+msgid "Hoje"
+msgstr "Сегодня"
+
+#: src/search.rs
+msgid "Últimos 7 dias"
+msgstr "Последние 7 дней"
+
+#: src/search.rs
+msgid "Últimos 30 dias"
+msgstr "Последние 30 дней"
+
+#: src/search.rs
+msgid "Este ano"
+msgstr "Этот год"
+
+#: src/search.rs
+msgid "Há mais de 1 ano"
+msgstr "Более 1 года назад"
+
+#: src/search.rs
+msgid "modificado entre {} e {}"
+msgstr "изменён между {} и {}"
+
+#: src/search.rs
+msgid "modificado: {}"
+msgstr "изменён: {}"
+
+#: src/search.rs
+msgid "Expressão regular inválida: {}"
+msgstr "Недопустимое регулярное выражение: {}"
+
+#: src/search.rs
+msgid "Expressão regular grande demais"
+msgstr "Регулярное выражение слишком большое"
+
+#: src/search.rs
+msgid "Expressão regular inválida"
+msgstr "Недопустимое регулярное выражение"
+
+#: src/search_filters.rs
+msgid "Limpar"
+msgstr "Сбросить"
+
+#: src/search_filters.rs
+msgid "Volta todos os filtros ao padrão"
+msgstr "Сбрасывает все фильтры к исходным значениям"
+
+#: src/search_filters.rs
+msgid "Fechar a busca (Esc)"
+msgstr "Закрыть поиск (Esc)"
+
+#: src/search_filters.rs
+msgid "Tamanho do arquivo"
+msgstr "Размер файла"
+
+#: src/search_filters.rs
+msgid "Qualquer tamanho"
+msgstr "Любой размер"
+
+#: src/search_filters.rs
+msgid "Maior que"
+msgstr "Больше"
+
+#: src/search_filters.rs
+msgid "Menor que"
+msgstr "Меньше"
+
+#: src/search_filters.rs
+msgid "Vale só para arquivos: as pastas ficam de fora."
+msgstr "Только для файлов: папки не учитываются."
+
+#: src/search_filters.rs
+msgid "Data de modificação"
+msgstr "Дата изменения"
+
+#: src/search_filters.rs
+msgid "Entre datas"
+msgstr "Между датами"
+
+#: src/search_filters.rs
+msgid "De"
+msgstr "С"
+
+#: src/search_filters.rs
+msgid "Até (inclusive)"
+msgstr "По (включительно)"
+
+#: src/search_filters.rs
+msgid "{} a {}"
+msgstr "{} – {}"
+
+#: src/search_filters.rs
+msgid "Em “{}” e subpastas"
+msgstr "В «{}» и вложенных папках"
+
+#: src/search_filters.rs
+msgid ""
+"Nome como expressão regular (regex)\n"
+"\n"
+"Ex.: ^IMG_\\d+\\.jpe?g$ acha IMG_4821.jpg e IMG_7.jpeg\n"
+"relat(ó|o)rio acha “relatório” e “relatorio”\n"
+"Maiúsculas e minúsculas não fazem diferença."
+msgstr ""
+"Имя как регулярное выражение (regex)\n"
+"\n"
+"Например: ^IMG_\\d+\\.jpe?g$ находит IMG_4821.jpg и IMG_7.jpeg\n"
+"отч(ё|е)т находит «отчёт» и «отчет»\n"
+"Регистр букв не учитывается."
+
+#: src/duplicates.rs
+msgid ""
+"Só os arquivos dentro destas pastas (e das subpastas) são comparados entre si.\n"
+"Para achar a cópia de uma pasta que está em outro lugar, adicione esse lugar também."
+msgstr ""
+"Между собой сравниваются только файлы из этих папок (и вложенных в них).\n"
+"Чтобы найти копию папки, которая находится в другом месте, добавьте и его."
+
+#: src/palette.rs
+msgid ""
+"Digite parte do nome de uma pasta ou de um comando.\n"
+"Enter abre aqui; Ctrl+Enter abre numa aba nova."
+msgstr ""
+"Введите часть имени папки или команды.\n"
+"Enter открывает здесь; Ctrl+Enter — в новой вкладке."
+
+#: src/connect_server.rs
+msgid "Endereço do servidor:"
+msgstr "Адрес сервера:"
+
+#: src/connect_server.rs
+msgid "Como entrar com chave SSH (sem senha)"
+msgstr "Как войти с ключом SSH (без пароля)"
+
+#: src/sidebar.rs
+msgid "Não foi possível montar “{}”"
+msgstr "Не удалось подключить «{}»"
+
+#: src/sidebar.rs
+msgid "Não foi possível ejetar “{}”"
+msgstr "Не удалось извлечь «{}»"
+
+#: src/sidebar.rs
+msgid "Locais"
+msgstr "Места"
+
+#: src/sidebar.rs
+msgid "Marcadores"
+msgstr "Закладки"
+
+#: src/sidebar.rs
+msgid "Remover dos marcadores"
+msgstr "Удалить из закладок"
+
+#: src/sidebar.rs
+msgid "Não foi possível adicionar o marcador"
+msgstr "Не удалось добавить закладку"
+
+#: src/palette.rs
+msgid "Adicionar pasta aos marcadores"
+msgstr "Добавить папку в закладки"
+
+#: src/palette.rs
+msgid "Remover pasta dos marcadores"
+msgstr "Удалить папку из закладок"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral fixar atalho bookmark"
+msgstr "закладка избранное боковая панель закрепить ярлык bookmark"
+
+#: src/palette.rs
+msgid "marcador favorito favoritos barra lateral tirar desfixar bookmark"
+msgstr "закладка избранное боковая панель удалить открепить bookmark"
+
+#: src/sidebar.rs
+msgid "Não foi possível remover o marcador"
+msgstr "Не удалось удалить закладку"
+
+#: src/sidebar.rs
+msgid "Não foi possível renomear o marcador"
+msgstr "Не удалось переименовать закладку"
+
+#: src/sidebar.rs
+msgid "Dispositivos"
+msgstr "Устройства"
+
+#: src/sidebar.rs
+msgid "Imagens"
+msgstr "Изображения"
+
+#: src/sidebar.rs
+msgid "Músicas"
+msgstr "Музыка"
+
+#: src/sidebar.rs
+msgid "Vídeos"
+msgstr "Видео"
+
+#: src/sidebar.rs
+msgid "Mostrar"
+msgstr "Показать"
+
+#: src/sidebar.rs
+msgid "Ejetar"
+msgstr "Извлечь"
+
+#: src/shelf.rs
+msgid "Esconder a Prateleira"
+msgstr "Скрыть полку"
+
+#: src/shelf.rs
+msgid "Copiar aqui"
+msgstr "Копировать сюда"
+
+#: src/shelf.rs
+msgid "Mover aqui"
+msgstr "Переместить сюда"
+
+#: src/shelf.rs
+msgid "Limpar a Prateleira (os arquivos não são apagados)"
+msgstr "Очистить полку (файлы не удаляются)"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira"
+msgstr "Убрать с полки"
+
+#: src/shelf.rs
+msgid "Tirar da Prateleira (o arquivo não é apagado)"
+msgstr "Убрать с полки (файл не удаляется)"
+
+#: src/shelf.rs
+msgid "<b>Prateleira</b>"
+msgstr "<b>Полка</b>"
+
+#: src/shelf.rs
+msgid ""
+"Arraste arquivos para cá para juntá-los enquanto navega.\n"
+"\n"
+"Depois, arraste tudo para o destino ou use os botões abaixo."
+msgstr ""
+"Перетаскивайте сюда файлы, чтобы собирать их во время навигации.\n"
+"\n"
+"Затем перетащите всё в место назначения или используйте кнопки ниже."
+
+#: src/shelf.rs
+msgid "Copia os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "Копирует объекты с полки (или только выделенные) в открытую папку"
+
+#: src/shelf.rs
+msgid "Move os itens da Prateleira (ou só os selecionados) para a pasta aberta"
+msgstr "Перемещает объекты с полки (или только выделенные) в открытую папку"
+
+#: src/duplicates.rs
+msgid "Marcar:"
+msgstr "Отметить:"
+
+#: src/tab.rs
+msgid "<b>Lixeira</b>"
+msgstr "<b>Корзина</b>"
+
+#: src/window.rs src/about.rs src/palette.rs
+msgid "Sobre o Colunas"
+msgstr "О приложении Colunas"
+
+#: src/palette.rs
+msgid "versao creditos licenca autor"
+msgstr "версия авторы лицензия автор"
+
+#: src/about.rs
+msgid "Seus arquivos, uma coluna de cada vez."
+msgstr "Ваши файлы, колонка за колонкой."
+
+#: src/about.rs
+msgid "Gerenciador de arquivos para Linux, feito para se sentir em casa no seu sistema: respeita o tema, os ícones e as cores que você escolheu."
+msgstr "Файловый менеджер для Linux, который чувствует себя в вашей системе как дома: он учитывает выбранные вами тему, значки и цвета."
+
+#: src/about.rs
+msgid "Feito no Brasil, em Rust + GTK."
+msgstr "Сделано в Бразилии на Rust + GTK."
+
+#: src/about.rs
+msgid "Ideia, arquitetura e direção"
+msgstr "Идея, архитектура и руководство"
+
+#: src/about.rs
+msgid "Desenvolvimento com IA"
+msgstr "Разработка с помощью ИИ"
+
+#: src/about.rs
+msgid "Claude, da Anthropic https://www.anthropic.com/claude"
+msgstr "Claude от Anthropic https://www.anthropic.com/claude"
+
+#: src/about.rs
+msgid "Testes e compilação"
+msgstr "Тестирование и сборка"
+
+#: src/about.rs
+msgid "Construído sobre"
+msgstr "Создано на основе"
+
+#: src/about.rs
+msgid "GtkSourceView 4 (cores de sintaxe)"
+msgstr "GtkSourceView 4 (подсветка синтаксиса)"
+
+#: src/about.rs
+msgid "GStreamer (músicas)"
+msgstr "GStreamer (музыка)"
+
+#: src/about.rs
+msgid "gdk-pixbuf · kamadak-exif (fotos e dados EXIF)"
+msgstr "gdk-pixbuf · kamadak-exif (фотографии и данные EXIF)"
+
+#: src/about.rs
+msgid "zip · tar · flate2 · bzip2 · xz2 (comprimir/extrair)"
+msgstr "zip · tar · flate2 · bzip2 · xz2 (сжатие/распаковка)"
+
+#: src/about.rs
+msgid "similar (comparar arquivos)"
+msgstr "similar (сравнение файлов)"
+
+#: src/about.rs
+msgid "regex (busca e renomear em lote)"
+msgstr "regex (поиск и пакетное переименование)"
+
+#: src/about.rs
+msgid "Tradução"
+msgstr "Перевод"
+
+#: src/item_view.rs
+msgid "Novo arquivo"
+msgstr "Новый файл"
+
+#: src/file_ops.rs
+msgid "arquivo sem título"
+msgstr "безымянный файл"
+
+#: src/file_ops.rs
+msgid "arquivo sem título {}"
+msgstr "безымянный файл {}"
+
+#: src/file_ops.rs
+msgid "Não foi possível criar o arquivo"
+msgstr "Не удалось создать файл"
+
+#: src/oplog.rs
+msgid "Arquivo “{}” criado em “{}”"
+msgstr "Файл «{}» создан в «{}»"
+
+#: src/item_view.rs
+msgid "Copiar caminho"
+msgstr "Копировать путь"
+
+#: src/item_view.rs
+msgid "Copiar caminhos"
+msgstr "Копировать пути"
+
+#: src/palette.rs
+msgid "criar documento vazio texto"
+msgstr "создать документ пустой текст"
+
+#: src/palette.rs
+msgid "endereco absoluto completo"
+msgstr "адрес абсолютный полный"
+
+#: src/item_view.rs
+msgid "Nova pasta em “{}”"
+msgstr "Новая папка в «{}»"
+
+#: src/item_view.rs
+msgid "Novo arquivo em “{}”"
+msgstr "Новый файл в «{}»"
+
+#: src/conflict.rs
+msgid "O item existente é o próprio item que está sendo copiado ou movido, ou uma pasta que o contém. Substituir ou mesclar apagaria o que você quer guardar, por isso essas opções estão desativadas. Use “Manter ambos” ou “Pular”."
+msgstr "Существующий объект — это тот самый объект, который копируется или перемещается, либо папка, которая его содержит. Замена или объединение удалили бы то, что вы хотите сохранить, поэтому эти варианты отключены. Используйте «Оставить оба» или «Пропустить»."
+
+#: src/file_ops.rs
+msgid "o item existente contém o que está sendo copiado ou movido; por segurança, nada foi substituído"
+msgstr "существующий объект содержит то, что копируется или перемещается; в целях безопасности ничего не заменено"
+
+#: src/admin.rs
+msgid "Sem permissão para criar um arquivo em “{}”."
+msgstr "Нет прав, чтобы создать файл в «{}»."
+
+#: src/tags.rs
+msgid "Vermelho"
+msgstr "Красный"
+
+#: src/tags.rs
+msgid "Laranja"
+msgstr "Оранжевый"
+
+#: src/tags.rs
+msgid "Amarelo"
+msgstr "Жёлтый"
+
+#: src/tags.rs
+msgid "Verde"
+msgstr "Зелёный"
+
+#: src/tags.rs
+msgid "Azul"
+msgstr "Синий"
+
+#: src/tags.rs
+msgid "Roxo"
+msgstr "Фиолетовый"
+
+#: src/tags.rs
+msgid "Cinza"
+msgstr "Серый"
+
+#: src/tags.rs src/undo.rs
+msgid "Etiquetas"
+msgstr "Метки"
+
+#: src/tags.rs
+msgid "Este local não aceita etiquetas"
+msgstr "Это расположение не поддерживает метки"
+
+#: src/tags.rs
+msgid "Atalhos não aceitam etiquetas"
+msgstr "У ссылок не может быть меток"
+
+#: src/tags.rs
+msgid "Não foi possível mudar as etiquetas"
+msgstr "Не удалось изменить метки"
+
+#: src/tags.rs
+msgid "Você não tem permissão para mudar este item."
+msgstr "У вас нет прав на изменение этого объекта."
+
+#: src/tags.rs
+msgid "O item não existe mais."
+msgstr "Объект больше не существует."
+
+#: src/palette.rs
+msgid "Etiqueta: {}"
+msgstr "Метка: {}"
+
+#: src/palette.rs
+msgid "Pôr ou tirar nos itens selecionados"
+msgstr "Поставить или снять у выделенных объектов"
+
+#: src/palette.rs
+msgid "Tirar todas as etiquetas"
+msgstr "Снять все метки"
+
+#: src/palette.rs
+msgid "etiqueta etiquetas tag marcar cor"
+msgstr "метка метки тег отметить цвет"
+
+#: src/palette.rs
+msgid "etiquetas tags cores remover limpar marcacao"
+msgstr "метки теги цвета снять убрать очистить"
+
+#: src/item_view.rs src/palette.rs
+msgid "Etiquetas…"
+msgstr "Метки…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores marcar criar nova"
+msgstr "метки теги цвета отметить создать новая"
+
+#: src/tags_dialog.rs
+msgid "Buscar ou criar etiqueta…"
+msgstr "Найти или создать метку…"
+
+#: src/tags_dialog.rs
+msgid "Criar etiqueta “{}”"
+msgstr "Создать метку «{}»"
+
+#: src/tags_dialog.rs
+msgid "Digite o nome de uma etiqueta nova e aperte Enter."
+msgstr "Введите название новой метки и нажмите Enter."
+
+#: src/tags_dialog.rs
+msgid "Enter cria a etiqueta digitada, ou marca a única que aparecer."
+msgstr "Enter создаёт введённую метку или отмечает единственную показанную."
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de {} item"
+msgid_plural "Etiquetas de {} itens"
+msgstr[0] "Метки {} объекта"
+msgstr[1] "Метки {} объектов"
+msgstr[2] "Метки {} объектов"
+
+#: src/tags_dialog.rs
+msgid "Etiquetas de “{}”"
+msgstr "Метки «{}»"
+
+#: src/tags_dialog.rs
+msgid "Adicionar…"
+msgstr "Добавить…"
+
+#: src/tags_dialog.rs
+msgid "Editar…"
+msgstr "Изменить…"
+
+#: src/palette.rs src/tags_manage.rs
+msgid "Gerenciar etiquetas…"
+msgstr "Управление метками…"
+
+#: src/palette.rs
+msgid "etiquetas tags cores renomear excluir ordem atalhos criar"
+msgstr "метки теги цвета переименовать удалить порядок клавиши создать"
+
+#: src/tags.rs
+msgid "Rosa"
+msgstr "Розовый"
+
+#: src/tags.rs
+msgid "Turquesa"
+msgstr "Бирюзовый"
+
+#: src/tags.rs
+msgid "Sem cor"
+msgstr "Без цвета"
+
+#: src/tags_dialog.rs
+msgid "Gerenciar…"
+msgstr "Управление…"
+
+#: src/tags_dialog.rs
+msgid "Renomear, trocar a cor, mudar a ordem ou excluir etiquetas"
+msgstr "Переименовать, сменить цвет, изменить порядок или удалить метки"
+
+#: src/tags_dialog.rs
+msgid "Aplique ou cancele as mudanças antes de gerenciar as etiquetas"
+msgstr "Примените или отмените изменения, прежде чем управлять метками"
+
+#: src/tags_manage.rs
+msgid "Gerenciar etiquetas"
+msgstr "Управление метками"
+
+#: src/tags_manage.rs
+msgid "A ordem define os atalhos: as 7 primeiras usam Ctrl+Alt+1 a 7. Renomear ou excluir uma etiqueta muda também os itens que a têm."
+msgstr "Порядок определяет комбинации клавиш: первые 7 меток используют Ctrl+Alt+1–7. Переименование или удаление метки меняет и объекты, у которых она есть."
+
+#: src/tags_manage.rs
+msgid "Achadas em arquivos, fora da lista"
+msgstr "Найдены у файлов, нет в списке"
+
+#: src/tags_manage.rs
+msgid "Nova etiqueta"
+msgstr "Новая метка"
+
+#: src/tags_manage.rs
+msgid "Excluir etiqueta… (Delete)"
+msgstr "Удалить метку… (Delete)"
+
+#: src/tags_manage.rs
+msgid "Renomear (F2)"
+msgstr "Переименовать (F2)"
+
+#: src/tags_manage.rs
+msgid "Subir (Alt+↑)"
+msgstr "Вверх (Alt+↑)"
+
+#: src/tags_manage.rs
+msgid "Descer (Alt+↓)"
+msgstr "Вниз (Alt+↓)"
+
+#: src/tags_manage.rs
+msgid "Mudar a cor"
+msgstr "Изменить цвет"
+
+#: src/tags_manage.rs
+msgid "Pôr na lista"
+msgstr "Добавить в список"
+
+#: src/tags_manage.rs
+msgid "Juntar “{}” com “{}”?"
+msgstr "Объединить «{}» с «{}»?"
+
+#: src/tags_manage.rs
+msgid "Juntar"
+msgstr "Объединить"
+
+#: src/tags_manage.rs
+msgid "Já existe uma etiqueta “{}”. A etiqueta “{}” sai da lista, e os itens que a têm ficam com “{}”."
+msgstr "Метка «{}» уже существует. Метка «{}» исчезнет из списка, а объекты с ней получат «{}»."
+
+#: src/tags_manage.rs
+msgid "Excluir a etiqueta “{}”?"
+msgstr "Удалить метку «{}»?"
+
+#: src/tags_manage.rs
+msgid "Ela será tirada de {} item conhecido. Não dá para desfazer."
+msgid_plural "Ela será tirada de {} itens conhecidos. Não dá para desfazer."
+msgstr[0] "Она будет снята с {} известного объекта. Это нельзя отменить."
+msgstr[1] "Она будет снята с {} известных объектов. Это нельзя отменить."
+msgstr[2] "Она будет снята с {} известных объектов. Это нельзя отменить."
+
+#: src/tags_manage.rs
+msgid "Nenhum item conhecido tem esta etiqueta."
+msgstr "Ни у одного известного объекта нет этой метки."
+
+#: src/sidebar.rs
+msgid "Todas as etiquetas…"
+msgstr "Все метки…"
+
+#: src/tab.rs
+msgid ""
+"Nenhum item com esta etiqueta.\n"
+"O Colunas encontra as etiquetas nas pastas que você abre e nas buscas."
+msgstr ""
+"Нет объектов с этой меткой.\n"
+"Colunas находит метки в папках, которые вы открываете, и при поиске."
+
+#: src/tab.rs
+msgid "Procurando itens com a etiqueta “{}”…"
+msgstr "Поиск объектов с меткой «{}»…"
+
+#: src/tab.rs
+msgid "{} item com a etiqueta “{}”"
+msgid_plural "{} itens com a etiqueta “{}”"
+msgstr[0] "{} объект с меткой «{}»"
+msgstr[1] "{} объекта с меткой «{}»"
+msgstr[2] "{} объектов с меткой «{}»"
+
+#: src/properties.rs
+msgid "Permissões"
+msgstr "Права доступа"
+
+#: src/permissions.rs
+msgid "Você (dono)"
+msgstr "Вы (владелец)"
+
+#: src/permissions.rs
+msgid "Dono ({})"
+msgstr "Владелец ({})"
+
+#: src/permissions.rs
+msgid "Grupo"
+msgstr "Группа"
+
+#: src/permissions.rs
+msgid "Grupo ({})"
+msgstr "Группа ({})"
+
+#: src/permissions.rs
+msgid "Todos os outros"
+msgstr "Все остальные"
+
+#: src/permissions.rs
+msgid "Ver e alterar o conteúdo"
+msgstr "Просмотр и изменение содержимого"
+
+#: src/permissions.rs
+msgid "Somente ver o conteúdo"
+msgstr "Только просмотр содержимого"
+
+#: src/permissions.rs
+msgid "Nenhum acesso"
+msgstr "Нет доступа"
+
+#: src/permissions.rs
+msgid "Combinação especial"
+msgstr "Особое сочетание"
+
+#: src/permissions.rs
+msgid "Permitir executar como programa"
+msgstr "Разрешить запуск в качестве программы"
+
+#: src/permissions.rs
+msgid "Necessário para rodar scripts e programas baixados"
+msgstr "Нужно для запуска загруженных сценариев и программ"
+
+#: src/permissions.rs
+msgid "Comando equivalente no terminal"
+msgstr "Соответствующая команда в терминале"
+
+#: src/permissions.rs
+msgid "Não foi possível mudar: {}"
+msgstr "Не удалось изменить: {}"
+
+#: src/permissions.rs
+msgid "Este local não permite mudar as permissões."
+msgstr "В этом расположении нельзя менять права доступа."
+
+#: src/permissions.rs
+msgid "O disco está protegido contra alterações (somente leitura)."
+msgstr "Диск защищён от изменений (только чтение)."
+
+#: src/permissions.rs
+msgid "Só o dono ou um administrador pode mudar as permissões."
+msgstr "Изменить права доступа может только владелец или администратор."
+
+#: src/permissions.rs
+msgid "Só {} (o dono) ou um administrador pode mudar as permissões."
+msgstr "Изменить права доступа может только {} (владелец) или администратор."
+
+#: src/jobs.rs
+msgid "Há {} operação em andamento"
+msgid_plural "Há {} operações em andamento"
+msgstr[0] "Выполняется {} операция"
+msgstr[1] "Выполняются {} операции"
+msgstr[2] "Выполняется {} операций"
+
+#: src/jobs.rs
+msgid "… e mais {}"
+msgstr "… и ещё {}"
+
+#: src/jobs.rs
+msgid "Se o Colunas fechar agora, o que ainda não terminou seria interrompido. “Continuar em segundo plano” fecha a janela e deixa a janela “Operações de arquivo” aberta; o Colunas sai sozinho quando tudo terminar."
+msgstr "Если закрыть Colunas сейчас, всё незавершённое будет прервано. «Продолжить в фоне» закрывает окно и оставляет открытым окно «Операции с файлами»; Colunas завершит работу сам, когда всё закончится."
+
+#: src/jobs.rs
+msgid "Cancelar operações e fechar"
+msgstr "Отменить операции и закрыть"
+
+#: src/jobs.rs
+msgid "Continuar em segundo plano"
+msgstr "Продолжить в фоне"
+
+#: src/jobs.rs
+msgid "Não fechar"
+msgstr "Не закрывать"
+
+#: src/archive.rs
+msgid "não foi possível criar o arquivo provisório"
+msgstr "не удалось создать временный файл"
+
+#: src/archive.rs
+msgid "não há um nome livre para o resultado"
+msgstr "нет свободного имени для результата"
+
+#: src/file_ops.rs
+msgid "não foi possível confirmar a gravação no destino ({}); os originais foram mantidos"
+msgstr "не удалось подтвердить запись в месте назначения ({}); оригиналы сохранены"
+
+#: src/jobs.rs
+msgid "A operação parou por um erro interno inesperado."
+msgstr "Операция остановлена из-за непредвиденной внутренней ошибки."
+
+#: src/admin.rs
+msgid "Não foi possível pôr o item no lugar; ele ficou guardado em “{}”."
+msgstr "Не удалось поместить объект на место; он сохранён в «{}»."
+
+#: src/audio.rs
+msgid "Volume"
+msgstr "Громкость"
+
+#: src/audio.rs
+msgid "Silenciar"
+msgstr "Выключить звук"
+
+#: src/audio.rs
+msgid "Ativar o som"
+msgstr "Включить звук"
+
+#: src/audio.rs
+msgid "O volume começa baixo para proteger seus ouvidos. Ajuste no botão de volume, ao lado de Parar."
+msgstr "Изначально громкость низкая, чтобы беречь ваш слух. Настройте её кнопкой громкости рядом с «Остановить»."
+
+#: src/editor.rs
+msgid "Não é um arquivo comum"
+msgstr "Это не обычный файл"
+
+#: src/editor.rs
+msgid "É um link simbólico; edite o arquivo original"
+msgstr "Это символическая ссылка; редактируйте исходный файл"
+
+#: src/editor.rs
+msgid "O arquivo tem outros nomes (hardlinks); salvar separaria as cópias"
+msgstr "У файла есть другие имена (жёсткие ссылки); сохранение разделило бы копии"
+
+#: src/editor.rs
+msgid "Arquivo grande demais para editar (limite: {})"
+msgstr "Файл слишком большой для редактирования (предел: {})"
+
+#: src/editor.rs
+msgid "Este tipo de arquivo não pode ser editado aqui"
+msgstr "Файлы этого типа нельзя редактировать здесь"
+
+#: src/editor.rs
+msgid "O arquivo pertence a outro usuário"
+msgstr "Файл принадлежит другому пользователю"
+
+#: src/editor.rs
+msgid "Sem permissão para alterar o arquivo"
+msgstr "Нет прав на изменение файла"
+
+#: src/editor.rs
+msgid "Sem permissão para gravar na pasta do arquivo"
+msgstr "Нет прав на запись в папку файла"
+
+#: src/editor.rs
+msgid "O arquivo tem conteúdo binário"
+msgstr "Файл содержит двоичные данные"
+
+#: src/editor.rs
+msgid "A codificação não é UTF-8"
+msgstr "Кодировка не UTF-8"
+
+#: src/editor.rs
+msgid "Quebras de linha no formato antigo (CR)"
+msgstr "Переводы строк в старом формате (CR)"
+
+#: src/editor.rs
+msgid "Quebras de linha misturadas (LF e CRLF)"
+msgstr "Смешанные переводы строк (LF и CRLF)"
+
+#: src/editor.rs
+msgid "JSON com comentários ou fora do padrão"
+msgstr "JSON с комментариями или не по стандарту"
+
+#: src/editor.rs
+msgid "O arquivo mudou enquanto era lido; tente de novo"
+msgstr "Файл изменился во время чтения; попробуйте ещё раз"
+
+#: src/editor.rs
+msgid "Não foi possível ler o arquivo: {}"
+msgstr "Не удалось прочитать файл: {}"
+
+#: src/editor.rs
+msgid "O arquivo mudou no disco depois de aberto"
+msgstr "Файл изменился на диске после открытия"
+
+#: src/editor.rs
+msgid "O arquivo não existe mais no disco"
+msgstr "Файла больше нет на диске"
+
+#: src/editor.rs
+msgid "O texto tem caracteres nulos"
+msgstr "Текст содержит нулевые символы"
+
+#: src/editor.rs
+msgid "O texto passou do limite de {}"
+msgstr "Текст превышает предел {}"
+
+#: src/editor.rs
+msgid "JSON inválido na linha {}, coluna {}"
+msgstr "Недопустимый JSON в строке {}, столбце {}"
+
+#: src/editor.rs
+msgid "Não foi possível salvar: {}"
+msgstr "Не удалось сохранить: {}"
+
+#: src/preview.rs
+msgid "Editar arquivo"
+msgstr "Редактировать файл"
+
+#: src/preview.rs src/editor_window.rs
+msgid "Não é possível editar: {}"
+msgstr "Невозможно редактировать: {}"
+
+#: src/editor_window.rs
+msgid "Salvar"
+msgstr "Сохранить"
+
+#: src/editor_window.rs
+msgid "Salvar (Ctrl+S)"
+msgstr "Сохранить (Ctrl+S)"
+
+#: src/editor_window.rs
+msgid "Cancelar alteração"
+msgstr "Отменить изменения"
+
+#: src/editor_window.rs
+msgid "Volta ao conteúdo original (Ctrl+Z desfaz)"
+msgstr "Возвращает исходное содержимое (Ctrl+Z отменяет это)"
+
+#: src/editor_window.rs
+msgid "Alterado, aguardando salvamento"
+msgstr "Изменено, ещё не сохранено"
+
+#: src/editor_window.rs
+msgid "Copiar meu texto"
+msgstr "Копировать мой текст"
+
+#: src/editor_window.rs
+msgid "Recarregar do disco"
+msgstr "Загрузить с диска заново"
+
+#: src/editor_window.rs
+msgid "Troca o texto pelo que está no disco (Ctrl+Z desfaz)"
+msgstr "Заменяет текст тем, что на диске (Ctrl+Z отменяет это)"
+
+#: src/editor_window.rs
+msgid "UTF-8 com BOM"
+msgstr "UTF-8 с BOM"
+
+#: src/editor_window.rs
+msgid "Linha {}, coluna {}"
+msgstr "Строка {}, столбец {}"
+
+#: src/editor_window.rs
+msgid "Não foi salvo: {}"
+msgstr "Не сохранено: {}"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao abrir"
+msgstr "Непредвиденная ошибка при открытии"
+
+#: src/editor_window.rs
+msgid "Erro inesperado ao salvar"
+msgstr "Непредвиденная ошибка при сохранении"
+
+#: src/editor_window.rs
+msgid "Você tem alterações não salvas"
+msgstr "Есть несохранённые изменения"
+
+#: src/editor_window.rs
+msgid "As alterações em “{}” ainda não foram gravadas."
+msgstr "Изменения в «{}» ещё не сохранены."
+
+#: src/editor_window.rs
+msgid "Descartar"
+msgstr "Не сохранять"
+
+#: src/editor_window.rs
+msgid "Há alterações não salvas em “{}”"
+msgstr "В «{}» есть несохранённые изменения"
+
+#: src/editor_window.rs
+msgid "Buscar no arquivo (Ctrl+F)"
+msgstr "Поиск в файле (Ctrl+F)"
+
+#: src/editor_window.rs
+msgid "Anterior (Shift+Enter)"
+msgstr "Предыдущее (Shift+Enter)"
+
+#: src/editor_window.rs
+msgid "Próximo (Enter)"
+msgstr "Следующее (Enter)"
+
+#: src/editor_window.rs
+msgid "Salvar e manter cópia"
+msgstr "Сохранить и оставить копию"
+
+#: src/editor_window.rs
+msgid "Salva e guarda o arquivo anterior como “{}”"
+msgstr "Сохраняет и оставляет предыдущий файл как «{}»"
+
+#: src/editor_window.rs
+msgid "Cópia do original guardada como “{}”"
+msgstr "Копия оригинала сохранена как «{}»"
+
+#: src/editor.rs
+msgid "O arquivo é de um grupo do qual você não faz parte"
+msgstr "Файл принадлежит группе, в которую вы не входите"
+
+#: src/editor.rs
+msgid "O arquivo está numa pasta de rede ou montada por FUSE"
+msgstr "Файл находится в сетевой папке или папке, подключённой через FUSE"
+
+#: src/editor.rs
+msgid "O nome do arquivo é longo demais para salvar com segurança"
+msgstr "Имя файла слишком длинное для безопасного сохранения"
+
+#: src/editor.rs
+msgid "O arquivo ganhou outro nome (hardlink) depois de aberto"
+msgstr "После открытия файл получил ещё одно имя (жёсткую ссылку)"
+
+#: src/file_ops.rs
+msgid "O arquivo passou do tamanho máximo permitido pelo sistema"
+msgstr "Файл превышает максимальный размер, допускаемый системой"
+
+#: src/editor_window.rs
+msgctxt "alteracoes-nao-salvas"
+msgid "Voltar"
+msgstr "Продолжить правку"
+
+#: src/properties.rs
+msgid "Informações de {} item"
+msgid_plural "Informações de {} itens"
+msgstr[0] "Свойства {} объекта"
+msgstr[1] "Свойства {} объектов"
+msgstr[2] "Свойства {} объектов"
+
+#: src/properties.rs
+msgid "{} arquivo"
+msgid_plural "{} arquivos"
+msgstr[0] "{} файл"
+msgstr[1] "{} файла"
+msgstr[2] "{} файлов"
+
+#: src/properties.rs
+msgid "Conteúdo"
+msgstr "Содержимое"
+
+#: src/properties.rs
+msgid "Vários locais"
+msgstr "Несколько расположений"
+
+#: src/properties.rs
+msgid "Vários tipos"
+msgstr "Несколько типов"
+
+#: src/location.rs
+msgid "Em Recentes, cada item é só uma referência ao arquivo verdadeiro. Para mudar o arquivo, abra a pasta onde ele está."
+msgstr "В «Недавних» каждый объект — лишь ссылка на настоящий файл. Чтобы изменить файл, откройте папку, где он находится."
+
+#: src/location.rs
+msgid "Os resultados da busca e os itens de uma etiqueta não estão numa pasta só. Abra uma pasta para criar, colar ou ver as informações dela."
+msgstr "Результаты поиска и объекты с меткой не находятся в одной папке. Откройте папку, чтобы создавать в ней, вставлять или смотреть её свойства."
+
+#: src/location.rs
+msgid "Na Lixeira só é possível colocar os itens de volta ou excluí-los permanentemente."
+msgstr "В корзине объекты можно только восстановить или удалить навсегда."
+
+#: src/location.rs
+msgid "Este item representa um disco ou um local da rede, não um arquivo."
+msgstr "Этот объект представляет диск или сетевое расположение, а не файл."
+
+#: src/location.rs
+msgid "Por segurança, o Colunas não move, não renomeia e não exclui a raiz do sistema, as pastas principais do sistema, a sua pasta pessoal nem discos montados."
+msgstr "В целях безопасности Colunas не перемещает, не переименовывает и не удаляет корень системы, основные системные папки, вашу домашнюю папку и подключённые диски."
+
+#: src/location.rs
+msgid "Em admin:// o Colunas só permite abrir e copiar. Para mudar arquivos do sistema, use a pasta normal: o Colunas pede a senha quando precisa."
+msgstr "В admin:// Colunas позволяет только открывать и копировать. Чтобы изменить системные файлы, используйте обычную папку: при необходимости Colunas запросит пароль."
+
+#: src/location.rs
+msgid "Este local não aceita esta operação."
+msgstr "Это расположение не поддерживает данную операцию."
+
+#: src/location.rs
+msgid "Este local não tem Lixeira. Para apagar, use Excluir permanentemente{}."
+msgstr "В этом расположении нет корзины. Для удаления используйте «Удалить навсегда»{}."
+
+#: src/location.rs
+msgid "O Colunas não conhece este tipo de local e, por segurança, não altera nada nele."
+msgstr "Colunas не знает этот тип расположения и в целях безопасности ничего в нём не меняет."
+
+#: src/location.rs
+msgid "Não é possível criar nem colar itens neste local."
+msgstr "В этом расположении нельзя создавать и вставлять объекты."
+
+#: src/window.rs
+msgid "Esta operação não está disponível aqui"
+msgstr "Эта операция здесь недоступна"
+
+#: src/file_ops.rs
+msgid "“{}”: por segurança, a raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, substituídos nem excluídos."
+msgstr "«{}»: в целях безопасности корень системы, основные системные папки, домашняя папка и подключённые диски не перемещаются, не заменяются и не удаляются."
+
+#: src/admin.rs
+msgid "Operação recusada por segurança"
+msgstr "Операция отклонена в целях безопасности"
+
+#: src/admin.rs
+msgid ""
+"A raiz do sistema, as pastas principais do sistema, a pasta pessoal e discos montados não são movidos, renomeados, substituídos nem excluídos, nem como administrador:\n"
+"{}"
+msgstr ""
+"Корень системы, основные системные папки, домашняя папка и подключённые диски не перемещаются, не переименовываются, не заменяются и не удаляются даже от имени администратора:\n"
+"{}"
+
+#: src/dnd.rs src/sidebar.rs
+msgid "Não é possível soltar aqui"
+msgstr "Сюда нельзя перетащить"
+
+#: src/location.rs
+msgid "Este item está dentro de uma pasta que foi para a Lixeira. Coloque de volta ou exclua a pasta inteira."
+msgstr "Этот объект находится в папке, перемещённой в корзину. Восстановите или удалите папку целиком."
+
+#: src/mountable.rs
+msgid "Este item não tem um local que o Colunas possa abrir."
+msgstr "У этого объекта нет расположения, которое Colunas может открыть."
+
+#: src/item_view.rs
+msgid "Montar"
+msgstr "Подключить"
+
+#: src/item_view.rs
+msgid "Desmontar"
+msgstr "Отключить"
+
+#: src/mountable.rs
+msgid "Este disco não pode ser ejetado."
+msgstr "Этот диск нельзя извлечь."
+
+#: src/mountable.rs
+msgid "Não foi possível desmontar “{}”"
+msgstr "Не удалось отключить «{}»"
+
+#: src/mountable.rs
+msgid "O disco já está montado ou não pode ser montado por aqui."
+msgstr "Диск уже подключён или его нельзя подключить отсюда."
+
+#: src/mountable.rs
+msgid "O disco não está montado ou não pode ser desmontado por aqui."
+msgstr "Диск не подключён или его нельзя отключить отсюда."
+
+#: src/properties.rs
+msgid "Capacidade"
+msgstr "Ёмкость"
+
+#: src/properties.rs
+msgid "Disco"
+msgstr "Диск"
+
+#: src/properties.rs
+msgid "Dispositivo"
+msgstr "Устройство"
+
+#: src/properties.rs
+msgid "Livre"
+msgstr "Свободно"
+
+#: src/properties.rs
+msgid "Montado em"
+msgstr "Точка подключения"
+
+#: src/properties.rs
+msgid "Não montado"
+msgstr "Не подключён"
+
+#: src/properties.rs
+msgid "Não"
+msgstr "Нет"
+
+#: src/properties.rs
+msgid "Sim"
+msgstr "Да"
+
+#: src/properties.rs
+msgid "Somente leitura"
+msgstr "Только чтение"
+
+#: src/properties.rs
+msgid "Usado"
+msgstr "Занято"
+
+#: src/listing.rs
+msgid "A lista de recentes não está disponível."
+msgstr "Список недавних файлов недоступен."
+
+#: src/window.rs
+msgid "Não foi possível remover da lista de recentes"
+msgstr "Не удалось удалить из списка недавних"
+
+#: src/item_view.rs
+msgid "Abrir local do item"
+msgstr "Открыть расположение объекта"
+
+#: src/item_view.rs
+msgid "Remover da lista de recentes"
+msgstr "Удалить из списка недавних"
+
+#: src/util.rs
+msgid "Computador"
+msgstr "Компьютер"
+
+#: src/util.rs
+msgid "Rede"
+msgstr "Сеть"
+
+#: src/util.rs
+msgid "Sistema de arquivos (administrador)"
+msgstr "Файловая система (администратор)"
+
+#: src/window.rs
+msgid "Verificar por atualizações…"
+msgstr "Проверить обновления…"
+
+#: src/update_check.rs
+msgid "Verificar por atualizações"
+msgstr "Проверить обновления"
+
+#: src/update_check.rs
+msgid "Verificando atualizações…"
+msgstr "Проверка обновлений…"
+
+#: src/update_check.rs
+msgid "Consultando o GitHub…"
+msgstr "Запрос к GitHub…"
+
+#: src/update_check.rs
+msgid "Há uma atualização disponível"
+msgstr "Доступно обновление"
+
+#: src/update_check.rs
+msgid "Você usa uma versão mais nova que a última publicada"
+msgstr "Вы используете версию новее последней опубликованной"
+
+#: src/update_check.rs
+msgid "O Colunas está atualizado"
+msgstr "Установлена последняя версия Colunas"
+
+#: src/update_check.rs
+msgid "Abrir página do Release"
+msgstr "Открыть страницу выпуска"
+
+#: src/update_check.rs
+msgid "Não foi possível verificar atualizações"
+msgstr "Не удалось проверить обновления"
+
+#: src/update_check.rs
+msgid "Abrir página de Releases"
+msgstr "Открыть страницу выпусков"
+
+#: src/update_check.rs
+msgid "Sem resposta do GitHub. Confira a conexão com a internet."
+msgstr "GitHub не отвечает. Проверьте подключение к интернету."
+
+#: src/update_check.rs
+msgid "O GitHub respondeu em um formato inesperado."
+msgstr "GitHub ответил в неожиданном формате."
+
+#: src/update_check.rs
+msgid "Para verificar atualizações é preciso ter o curl ou o wget instalado."
+msgstr "Для проверки обновлений нужна программа curl или wget."
+
+#: src/update_check.rs
+msgid "Instalada"
+msgstr "Установлена"
+
+#: src/update_check.rs
+msgid "Mais recente"
+msgstr "Последняя"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. Veja as novidades e baixe pela página do Release."
+msgstr "Опубликована новая версия Colunas. Узнайте, что нового, и загрузите её со страницы выпуска."
+
+#: src/update_check.rs
+msgid "Esta versão ainda não foi publicada como Release no GitHub."
+msgstr "Эта версия ещё не опубликована на GitHub."
+
+#: src/update_check.rs
+msgid "Você já usa a versão mais recente publicada."
+msgstr "Вы уже используете последнюю опубликованную версию."
+
+#: src/terminal.rs src/window.rs src/shortcuts.rs
+msgid "Terminal"
+msgstr "Терминал"
+
+#: src/terminal.rs
+msgid "Abrir em janela separada"
+msgstr "Открыть в отдельном окне"
+
+#: src/terminal.rs
+msgid "Ocultar terminal"
+msgstr "Скрыть терминал"
+
+#: src/terminal.rs
+msgid "Mover para a direita"
+msgstr "Переместить вправо"
+
+#: src/terminal.rs
+msgid "Mover para baixo"
+msgstr "Переместить вниз"
+
+#: src/terminal.rs
+msgid "Selecionar tudo"
+msgstr "Выделить всё"
+
+#: src/terminal.rs
+msgid "Um programa ainda está rodando no terminal"
+msgstr "В терминале ещё выполняется программа"
+
+#: src/terminal.rs
+msgid "O terminal ainda está rodando “{}”"
+msgstr "В терминале ещё выполняется «{}»"
+
+#: src/terminal.rs
+msgid "Fechar a janela encerra esse programa."
+msgstr "Закрытие окна завершит эту программу."
+
+#: src/terminal.rs
+msgid "Fechar mesmo assim"
+msgstr "Всё равно закрыть"
+
+#: src/shortcuts.rs
+msgid "Mostrar ou ocultar o terminal"
+msgstr "Показать или скрыть терминал"
+
+#: src/shortcuts.rs
+msgid "Copiar no terminal"
+msgstr "Копировать в терминале"
+
+#: src/shortcuts.rs
+msgid "Colar no terminal"
+msgstr "Вставить в терминал"
+
+#: src/terminal.rs
+msgid "{} item não foi inserido (nome com caracteres que o terminal não aceita com segurança ou local sem caminho)."
+msgid_plural "{} itens não foram inseridos (nomes com caracteres que o terminal não aceita com segurança ou locais sem caminho)."
+msgstr[0] "{} объект не вставлен (в имени есть символы, которые терминал не может безопасно принять, или у расположения нет пути)."
+msgstr[1] "{} объекта не вставлены (в именах есть символы, которые терминал не может безопасно принять, или у расположений нет пути)."
+msgstr[2] "{} объектов не вставлено (в именах есть символы, которые терминал не может безопасно принять, или у расположений нет пути)."
+
+#: src/terminal.rs
+msgid "Texto em {}%"
+msgstr "Текст {} %"
+
+#: src/shortcuts.rs
+msgid "Aumentar o texto do terminal"
+msgstr "Увеличить текст терминала"
+
+#: src/shortcuts.rs
+msgid "Diminuir o texto do terminal"
+msgstr "Уменьшить текст терминала"
+
+#: src/shortcuts.rs
+msgid "Texto do terminal no tamanho normal"
+msgstr "Обычный размер текста терминала"
+
+#: src/terminal.rs
+msgid "Nova aba de terminal (Ctrl+Shift+T)"
+msgstr "Новая вкладка терминала (Ctrl+Shift+T)"
+
+#: src/terminal.rs
+msgid "Fechar aba (Ctrl+Shift+W)"
+msgstr "Закрыть вкладку (Ctrl+Shift+W)"
+
+#: src/terminal.rs
+msgid "Fechar a aba encerra esse programa."
+msgstr "Закрытие вкладки завершит эту программу."
+
+#: src/terminal.rs
+msgid "Fechar a aba"
+msgstr "Закрыть вкладку"
+
+#: src/terminal.rs
+msgid "{} programa ainda está rodando nas abas do terminal"
+msgid_plural "{} programas ainda estão rodando nas abas do terminal"
+msgstr[0] "Во вкладках терминала ещё выполняется {} программа"
+msgstr[1] "Во вкладках терминала ещё выполняются {} программы"
+msgstr[2] "Во вкладках терминала ещё выполняется {} программ"
+
+#: src/shortcuts.rs
+msgid "Nova aba de terminal"
+msgstr "Новая вкладка терминала"
+
+#: src/shortcuts.rs
+msgid "Fechar aba de terminal"
+msgstr "Закрыть вкладку терминала"
+
+#: src/shortcuts.rs
+msgid "Próxima aba de terminal"
+msgstr "Следующая вкладка терминала"
+
+#: src/shortcuts.rs
+msgid "Aba de terminal anterior"
+msgstr "Предыдущая вкладка терминала"
+
+#: src/terminal.rs
+msgid "Soltar arquivos no terminal só funciona com bash ou sh."
+msgstr "Перетаскивание файлов в терминал работает только с bash или sh."
+
+#: src/sysinfo.rs
+msgid "Sistema"
+msgstr "Система"
+
+#: src/sysinfo.rs
+msgid "Kernel"
+msgstr "Ядро"
+
+#: src/sysinfo.rs
+msgid "Tempo ligado"
+msgstr "Время работы"
+
+#: src/sysinfo.rs
+msgid "Ambiente"
+msgstr "Окружение"
+
+#: src/sysinfo.rs
+msgid "Tema"
+msgstr "Тема"
+
+#: src/sysinfo.rs
+msgid "Ícones"
+msgstr "Значки"
+
+#: src/sysinfo.rs
+msgid "Resolução"
+msgstr "Разрешение"
+
+#: src/sysinfo.rs
+msgid "Shell"
+msgstr "Оболочка"
+
+#: src/sysinfo.rs
+msgid "Processador"
+msgstr "Процессор"
+
+#: src/sysinfo.rs
+msgid "Placa de vídeo"
+msgstr "Видеокарта"
+
+#: src/sysinfo.rs
+msgid "Memória"
+msgstr "Память"
+
+#: src/sysinfo.rs
+msgid "Swap"
+msgstr "Подкачка"
+
+#: src/sysinfo.rs
+msgid "Disco (/)"
+msgstr "Диск (/)"
+
+#: src/sysinfo.rs
+msgid "{} dia"
+msgid_plural "{} dias"
+msgstr[0] "{} день"
+msgstr[1] "{} дня"
+msgstr[2] "{} дней"
+
+#: src/preview.rs
+msgid "Uso do disco"
+msgstr "Использование диска"
+
+#: src/preview.rs
+msgid "Este computador"
+msgstr "Этот компьютер"
+
+#: src/item_view.rs
+msgid "Ordenar por"
+msgstr "Сортировать по"
+
+#: src/item_view.rs
+msgid "Tamanho (maiores primeiro)"
+msgstr "Размер (сначала большие)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais recentes primeiro)"
+msgstr "Дата изменения (сначала новые)"
+
+#: src/item_view.rs
+msgid "Data de modificação (mais antigos primeiro)"
+msgstr "Дата изменения (сначала старые)"
+
+#: src/item_view.rs
+msgid "Pastas primeiro"
+msgstr "Сначала папки"
+
+#: src/util.rs
+msgid "Não foi possível executar “{}”"
+msgstr "Не удалось запустить «{}»"
+
+#: src/util.rs
+msgid "O arquivo não tem permissão de execução. Para executá-lo, marque “Permitir executar como programa” em Propriedades › Permissões."
+msgstr "У файла нет права на выполнение. Чтобы запустить его, отметьте «Разрешить запуск в качестве программы» в разделе Свойства › Права доступа."
+
+#: src/util.rs
+msgid "O programa fechou logo ao abrir (código {})."
+msgstr "Программа закрылась сразу после запуска (код {})."
+
+#: src/util.rs
+msgid "O programa foi interrompido logo ao abrir."
+msgstr "Программа была прервана сразу после запуска."
+
+#: src/util.rs
+msgid "O arquivo não é um programa compatível com este computador."
+msgstr "Этот файл не является программой, совместимой с этим компьютером."
+
+#: src/util.rs
+msgid "O sistema não permitiu executar o programa. O disco ou a pasta onde ele está pode estar montado sem permissão de execução."
+msgstr "Система не разрешила запустить программу. Возможно, диск или папка, где она находится, подключены без права на выполнение."
+
+#: src/util.rs
+msgid "O arquivo não foi encontrado, ou falta algum componente de que o programa precisa para rodar."
+msgstr "Файл не найден, или отсутствует компонент, необходимый программе для работы."
+
+#: src/folder_view.rs
+msgid "Exibindo {} item…"
+msgid_plural "Exibindo {} itens…"
+msgstr[0] "Отображение {} объекта…"
+msgstr[1] "Отображение {} объектов…"
+msgstr[2] "Отображение {} объектов…"
+
+#: src/folder_view.rs
+msgid "Ajustando {} item ao novo tamanho…"
+msgid_plural "Ajustando {} itens ao novo tamanho…"
+msgstr[0] "Подгонка {} объекта под новый размер…"
+msgstr[1] "Подгонка {} объектов под новый размер…"
+msgstr[2] "Подгонка {} объектов под новый размер…"
+
+#: src/window.rs
+msgid "Aumentar zoom"
+msgstr "Увеличить"
+
+#: src/window.rs
+msgid "Reduzir zoom"
+msgstr "Уменьшить"
+
+#: src/window.rs
+msgid "Tamanho normal"
+msgstr "Обычный размер"
+
+#: src/preview.rs
+msgid "Código"
+msgstr "Код"
+
+#: src/preview.rs
+msgid "Detalhes da imagem"
+msgstr "Сведения об изображении"
+
+#: src/preview.rs
+msgid "Partes ativas ou externas do SVG foram ignoradas."
+msgstr "Активные или внешние части SVG проигнорированы."
+
+#: src/preview.rs
+msgid "Abrir no visualizador de imagens"
+msgstr "Открыть в программе просмотра изображений"
+
+#: src/preview.rs
+msgid "GIF animado: aqui aparece só um quadro."
+msgstr "Анимированный GIF: здесь показан только один кадр."
+
+#: src/svg_preview.rs
+msgid "Não foi possível desenhar o SVG."
+msgstr "Не удалось отрисовать SVG."
+
+#: src/svg_preview.rs
+msgid "O SVG demorou demais para ser desenhado."
+msgstr "Отрисовка SVG заняла слишком много времени."
+
+#: src/svg_preview.rs
+msgid "O SVG tem erros e não pôde ser mostrado como imagem."
+msgstr "SVG содержит ошибки и не может быть показан как изображение."
+
+#: src/svg_preview.rs
+msgid "O SVG usa entidades XML não permitidas."
+msgstr "SVG использует недопустимые сущности XML."
+
+#: src/svg_preview.rs
+msgid "O SVG é complexo demais (referências demais ou em ciclo)."
+msgstr "SVG слишком сложен (слишком много ссылок или циклические ссылки)."
+
+#: src/svg_preview.rs
+msgid "O suporte a SVG (librsvg) não está instalado."
+msgstr "Поддержка SVG (librsvg) не установлена."
+
+#: src/svg_preview.rs
+msgid "SVG grande demais para mostrar como imagem."
+msgstr "SVG слишком большой для показа в виде изображения."
+
+#: src/window.rs
+msgid "Ao iniciar, abrir"
+msgstr "При запуске открывать"
+
+#: src/window.rs
+msgid "Última sessão"
+msgstr "Последний сеанс"
+
+#: src/window.rs
+msgid "Outra pasta…"
+msgstr "Другая папка…"
+
+#: src/window.rs
+msgid "Pasta ao iniciar"
+msgstr "Папка при запуске"
+
+#: src/permissions.rs
+msgid "{} (número no servidor)"
+msgstr "{} (номер на сервере)"
+
+#: src/keymap.rs
+msgid "As combinações com a tecla Super são do ambiente gráfico."
+msgstr "Комбинации с клавишей Super принадлежат графической среде."
+
+#: src/keymap.rs
+msgid "Backspace sozinho deixa a ação sem atalho nesta janela."
+msgstr "Одна клавиша Backspace убирает комбинацию действия в этом окне."
+
+#: src/keymap.rs
+msgid "Esc cancela e fecha; não pode ser atalho."
+msgstr "Esc отменяет и закрывает; её нельзя назначить."
+
+#: src/keymap.rs
+msgid "Letras, números e símbolos sem Ctrl ou Alt servem para achar itens pelo nome nas listas."
+msgstr "Буквы, цифры и символы без Ctrl или Alt служат для поиска объектов по имени в списках."
+
+#: src/keymap.rs
+msgid "O atalho padrão {} está agora em “{}”. Mude aquele atalho antes."
+msgstr "Стандартная комбинация {} теперь назначена действию «{}». Сначала измените ту комбинацию."
+
+#: src/keymap.rs
+msgid "Sem Ctrl ou Alt, só as teclas F1 a F12 podem ser atalho da janela: as outras servem para digitar."
+msgstr "Без Ctrl или Alt для окна можно назначить только клавиши F1–F12: остальные служат для ввода текста."
+
+#: src/keymap.rs
+msgid "Tab passa o foco de uma parte da janela para outra."
+msgstr "Tab переводит фокус из одной части окна в другую."
+
+#: src/keymap.rs
+msgid "{} abre o item ou sobe para a pasta de cima nas listas (atalho fixo)."
+msgstr "{} открывает объект или переходит в родительскую папку в списках (фиксированная комбинация)."
+
+#: src/keymap.rs
+msgid "{} abre o resultado numa aba nova na paleta de comandos."
+msgstr "{} открывает результат в новой вкладке в палитре команд."
+
+#: src/keymap.rs
+msgid "{} já é de “{}”."
+msgstr "{} уже назначено действию «{}»."
+
+#: src/keymap.rs
+msgid "{} não pode ser usado como atalho."
+msgstr "{} нельзя использовать как комбинацию клавиш."
+
+#: src/keymap.rs
+msgid "{} põe ou tira uma das etiquetas 1 a 7 (atalho fixo)."
+msgstr "{} ставит или снимает одну из меток 1–7 (фиксированная комбинация)."
+
+#: src/keymap.rs
+msgid "{} seleciona tudo nas listas e nos campos de texto."
+msgstr "{} выделяет всё в списках и в текстовых полях."
+
+#: src/keymap.rs
+msgid "{} é do sistema ({}): a tecla não chegaria ao Colunas."
+msgstr "{} принадлежит системе ({}): нажатие не дошло бы до Colunas."
+
+#: src/keymap.rs
+msgid "{} é usado para editar o texto nos campos de texto."
+msgstr "{} используется для правки текста в текстовых полях."
+
+#: src/keymap.rs
+msgid "{} é usado para navegar nas listas e mover o cursor nos campos de texto."
+msgstr "{} используется для навигации по спискам и перемещения курсора в текстовых полях."
+
+#: src/shortcuts.rs
+msgid "Buscar atalho"
+msgstr "Найти комбинацию"
+
+#: src/shortcuts.rs
+msgid "Clique num atalho para trocá-lo e pressione as teclas novas. Esc cancela; Backspace deixa a ação sem atalho."
+msgstr "Нажмите на комбинацию, чтобы изменить её, и нажмите новые клавиши. Esc отменяет; Backspace убирает комбинацию действия."
+
+#: src/shortcuts.rs
+msgid "Clique para trocar o atalho"
+msgstr "Нажмите, чтобы изменить комбинацию"
+
+#: src/shortcuts.rs
+msgid "Este atalho é fixo e não pode ser mudado."
+msgstr "Эта комбинация фиксированная, изменить её нельзя."
+
+#: src/shortcuts.rs
+msgid "Os atalhos que você mudou voltam a ser os originais do Colunas."
+msgstr "Изменённые вами комбинации вернутся к исходным комбинациям Colunas."
+
+#: src/shortcuts.rs
+msgid "Os atalhos voltaram ao padrão."
+msgstr "Стандартные комбинации восстановлены."
+
+#: src/shortcuts.rs
+msgid "Pressione as teclas novas…"
+msgstr "Нажмите новые клавиши…"
+
+#: src/shortcuts.rs
+msgid "Restaurar padrões"
+msgstr "Восстановить стандартные"
+
+#: src/shortcuts.rs
+msgid "Restaurar todos os atalhos?"
+msgstr "Восстановить все комбинации клавиш?"
+
+#: src/shortcuts.rs
+msgid "Sem atalho"
+msgstr "Нет комбинации"
+
+#: src/shortcuts.rs
+msgid "Volta todos os atalhos aos originais do Colunas"
+msgstr "Возвращает все комбинации к исходным комбинациям Colunas"
+
+#: src/shortcuts.rs
+msgid "Voltar ao padrão ({})"
+msgstr "Вернуть стандартную ({})"
+
+#: src/shortcuts.rs
+msgid "fixo"
+msgstr "фиксированная"
+
+#: src/shortcuts.rs
+msgid "{} também é usado pelo sistema ({}) e pode não chegar ao Colunas."
+msgstr "{} также используется системой ({}) и может не дойти до Colunas."
+
+#: src/shortcuts.rs
+msgid "“{}” ficou sem atalho."
+msgstr "У действия «{}» больше нет комбинации."
+
+#: src/system_keys.rs
+msgid "alternar entre janelas"
+msgstr "переключение между окнами"
+
+#: src/system_keys.rs
+msgid "atalho personalizado"
+msgstr "своя комбинация клавиш"
+
+#: src/system_keys.rs
+msgid "capturar a tela"
+msgstr "снимок экрана"
+
+#: src/system_keys.rs
+msgid "fechar a janela"
+msgstr "закрытие окна"
+
+#: src/system_keys.rs
+msgid "menu da janela"
+msgstr "меню окна"
+
+#: src/system_keys.rs
+msgid "reiniciar a sessão gráfica"
+msgstr "перезапуск графического сеанса"
+
+#: src/system_keys.rs
+msgid "sair ou desligar"
+msgstr "выход или выключение"
+
+#: src/system_keys.rs
+msgid "trocar de terminal virtual"
+msgstr "переключение виртуального терминала"
+
+#: src/keymap.rs
+msgid "Alt com uma letra ou número abre os menus da barra (Arquivo, Editar…)."
+msgstr "Alt с буквой или цифрой открывает меню в строке меню (Файл, Правка…)."
+
+#: src/keymap.rs
+msgid "{} abre a barra de menus ou o menu de contexto."
+msgstr "{} открывает строку меню или контекстное меню."
+
+#: src/oplog.rs src/photo_info.rs
+msgid "{} s"
+msgstr "{} с"
+
+#: src/oplog.rs
+msgid "{} min {} s"
+msgstr "{} мин {} с"
+
+#: src/oplog.rs src/sysinfo.rs
+msgid "{} h {} min"
+msgstr "{} ч {} мин"
+
+#: src/sysinfo.rs
+msgid "{} min"
+msgstr "{} мин"
+
+#: src/jobs.rs
+msgid "{}/s"
+msgstr "{}/с"
+
+#: src/audio.rs
+msgid "{} kbps"
+msgstr "{} кбит/с"
+
+#: src/photo_info.rs src/preview.rs
+msgid "{} × {} pixels"
+msgstr "{} × {} пикс."
+
+#: src/photo_info.rs
+msgid "Flash"
+msgstr "Вспышка"
+
+#: src/i18n.rs
+msgid "kB"
+msgstr "кБ"
+
+#: src/search.rs src/duplicates.rs
+msgid "KB"
+msgstr "КБ"
+
+#: src/i18n.rs src/search.rs src/duplicates.rs
+msgid "MB"
+msgstr "МБ"
+
+#: src/i18n.rs src/search.rs
+msgid "GB"
+msgstr "ГБ"
+
+#: src/i18n.rs
+msgid "TB"
+msgstr "ТБ"
+
+#: src/i18n.rs
+msgid "PB"
+msgstr "ПБ"
+
+#: src/i18n.rs
+msgid "EB"
+msgstr "ЭБ"
+
+#: src/file_ops.rs src/tab.rs src/admin.rs
+msgid "“{}”"
+msgstr "«{}»"
+
+#: src/archive.rs src/batch_rename.rs src/compare.rs src/file_diff.rs src/file_ops.rs
+msgid "“{}”: {}"
+msgstr "«{}»: {}"
+
+#: src/conflict.rs
+msgctxt "item-em-conflito"
+msgid "Novo"
+msgstr "Новый"

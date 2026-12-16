@@ -990,7 +990,7 @@ impl Tab {
         // "“relatório” (Documento, maior que 1 MB)" ou só os filtros.
         let filters = criteria.describe_filters();
         let what = match (query.is_empty(), filters.is_empty()) {
-            (false, true) => format!("“{query}”"),
+            (false, true) => tr!("“{}”", query),
             (false, false) => tr!("“{}” ({})", query, filters),
             _ => filters,
         };
