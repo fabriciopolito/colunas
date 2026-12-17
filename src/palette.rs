@@ -61,7 +61,7 @@ const COMMANDS: &[Command] = &[
     Command { label: n_!("Comparar pastas…"), action: "compare-folders", target: None, icon: "edit-find-replace-symbolic", keywords: n_!("diferenca diferencas sincronizar backup pendrive copia igual") },
     Command { label: n_!("Comparar arquivos…"), action: "compare-files", target: None, icon: "edit-find-replace-symbolic", keywords: n_!("diff diferenca diferencas linhas texto codigo meld") },
     Command { label: n_!("Achar arquivos duplicados…"), action: "find-duplicates", target: None, icon: "edit-copy-symbolic", keywords: n_!("duplicados repetidos copias iguais liberar espaco limpar") },
-    Command { label: n_!("Comprimir em .zip"), action: "compress", target: None, icon: "package-x-generic-symbolic", keywords: n_!("zip compactar") },
+    Command { label: n_!("Comprimir em…"), action: "compress", target: None, icon: "package-x-generic-symbolic", keywords: n_!("compactar zip tar gz bz2 xz") },
     Command { label: n_!("Extrair aqui"), action: "extract", target: None, icon: "package-x-generic-symbolic", keywords: n_!("descompactar descomprimir unzip zip tar gz rar 7z") },
     Command { label: n_!("Copiar"), action: "copy", target: None, icon: "edit-copy-symbolic", keywords: "" },
     Command { label: n_!("Recortar"), action: "cut", target: None, icon: "edit-cut-symbolic", keywords: n_!("mover") },

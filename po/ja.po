@@ -367,8 +367,12 @@ msgid_plural "{} bytes"
 msgstr[0] "{} バイト"
 
 #: src/archive.rs
-msgid "já existe um arquivo com este nome"
-msgstr "同じ名前のファイルがすでに存在します"
+msgid "Há mais de um item chamado “{}” na seleção."
+msgstr "選択範囲に「{}」という名前の項目が複数あります。"
+
+#: src/archive.rs
+msgid "o arquivo diminuiu enquanto era comprimido"
+msgstr "圧縮中にファイルが小さくなりました"
 
 #: src/archive.rs
 msgid "formato não reconhecido"
@@ -1935,12 +1939,9 @@ msgid "pasta sem título {}"
 msgstr "無題のフォルダー {}"
 
 #: src/file_ops.rs
-msgid "Arquivo.zip"
-msgstr "アーカイブ.zip"
-
-#: src/file_ops.rs
-msgid "Arquivo {}.zip"
-msgstr "アーカイブ {}.zip"
+msgctxt "arquivo-comprimido"
+msgid "Arquivo"
+msgstr "アーカイブ"
 
 #: src/file_ops.rs
 msgid "Comprimindo {}"
@@ -1949,6 +1950,58 @@ msgstr "{}を圧縮"
 #: src/file_ops.rs
 msgid "Comprimir"
 msgstr "圧縮"
+
+#: src/compress_dialog.rs
+msgid "Nome:"
+msgstr "名前:"
+
+#: src/compress_dialog.rs
+msgid "Formato:"
+msgstr "形式:"
+
+#: src/compress_dialog.rs
+msgid "Compressão:"
+msgstr "圧縮レベル:"
+
+#: src/compress_dialog.rs
+msgid "Rápida (arquivo maior)"
+msgstr "高速 (ファイルは大きめ)"
+
+#: src/compress_dialog.rs
+msgid "Normal"
+msgstr "標準"
+
+#: src/compress_dialog.rs
+msgid "Máxima (mais demorada)"
+msgstr "最大 (時間がかかります)"
+
+#: src/compress_dialog.rs
+msgid "Abre em qualquer sistema: Windows, macOS e Linux."
+msgstr "Windows、macOS、Linux のどのシステムでも開けます。"
+
+#: src/compress_dialog.rs
+msgid "Rápido e muito usado no Linux."
+msgstr "高速で、Linux で広く使われています。"
+
+#: src/compress_dialog.rs
+msgid "Costuma ficar menor que o .tar.gz, mas demora mais."
+msgstr "通常は .tar.gz より小さくなりますが、時間がかかります。"
+
+#: src/compress_dialog.rs
+msgid "Costuma ser o menor de todos, mas é o mais demorado."
+msgstr "通常は最も小さくなりますが、最も時間がかかります。"
+
+#: src/compress_dialog.rs
+msgid "Só junta os itens num arquivo, sem comprimir."
+msgstr "項目を 1 つのファイルにまとめるだけで、圧縮はしません。"
+
+#: src/compress_dialog.rs
+msgid "Será criado “{}”."
+msgstr "「{}」を作成します。"
+
+#: src/compress_dialog.rs
+msgid "O nome é longo demais."
+msgstr "名前が長すぎます。"
 
 #: src/file_ops.rs
 msgid "Extraindo “{}”"
@@ -2085,8 +2138,8 @@ msgid "Extrair aqui"
 msgstr "ここに展開"
 
 #: src/item_view.rs src/palette.rs
-msgid "Comprimir em .zip"
-msgstr ".zip に圧縮"
+msgid "Comprimir em…"
+msgstr "圧縮…"
 
 #: src/item_view.rs
 msgid "Comparar com…"
@@ -2319,8 +2372,8 @@ msgid "duplicados repetidos copias iguais liberar espaco limpar"
 msgstr "重複 繰り返し コピー 同一 容量 解放 整理"
 
 #: src/palette.rs
-msgid "zip compactar"
-msgstr "zip 圧縮 アーカイブ"
+msgid "compactar zip tar gz bz2 xz"
+msgstr "圧縮 アーカイブ zip tar gz bz2 xz"
 
 #: src/palette.rs
 msgid "descompactar descomprimir unzip zip tar gz rar 7z"

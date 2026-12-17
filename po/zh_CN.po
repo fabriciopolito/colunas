@@ -367,8 +367,12 @@ msgid_plural "{} bytes"
 msgstr[0] "{} 字节"
 
 #: src/archive.rs
-msgid "já existe um arquivo com este nome"
-msgstr "已存在同名文件"
+msgid "Há mais de um item chamado “{}” na seleção."
+msgstr "所选内容中有多个名为“{}”的项目。"
+
+#: src/archive.rs
+msgid "o arquivo diminuiu enquanto era comprimido"
+msgstr "文件在压缩过程中变小了"
 
 #: src/archive.rs
 msgid "formato não reconhecido"
@@ -1935,12 +1939,9 @@ msgid "pasta sem título {}"
 msgstr "未命名文件夹 {}"
 
 #: src/file_ops.rs
-msgid "Arquivo.zip"
-msgstr "归档.zip"
-
-#: src/file_ops.rs
-msgid "Arquivo {}.zip"
-msgstr "归档 {}.zip"
+msgctxt "arquivo-comprimido"
+msgid "Arquivo"
+msgstr "归档"
 
 #: src/file_ops.rs
 msgid "Comprimindo {}"
@@ -1949,6 +1950,58 @@ msgstr "正在压缩 {}"
 #: src/file_ops.rs
 msgid "Comprimir"
 msgstr "压缩"
+
+#: src/compress_dialog.rs
+msgid "Nome:"
+msgstr "名称："
+
+#: src/compress_dialog.rs
+msgid "Formato:"
+msgstr "格式："
+
+#: src/compress_dialog.rs
+msgid "Compressão:"
+msgstr "压缩级别："
+
+#: src/compress_dialog.rs
+msgid "Rápida (arquivo maior)"
+msgstr "快速（文件较大）"
+
+#: src/compress_dialog.rs
+msgid "Normal"
+msgstr "标准"
+
+#: src/compress_dialog.rs
+msgid "Máxima (mais demorada)"
+msgstr "最大（较慢）"
+
+#: src/compress_dialog.rs
+msgid "Abre em qualquer sistema: Windows, macOS e Linux."
+msgstr "可在任何系统上打开：Windows、macOS 和 Linux。"
+
+#: src/compress_dialog.rs
+msgid "Rápido e muito usado no Linux."
+msgstr "速度快，在 Linux 上广泛使用。"
+
+#: src/compress_dialog.rs
+msgid "Costuma ficar menor que o .tar.gz, mas demora mais."
+msgstr "通常比 .tar.gz 更小，但耗时更长。"
+
+#: src/compress_dialog.rs
+msgid "Costuma ser o menor de todos, mas é o mais demorado."
+msgstr "通常体积最小，但耗时也最长。"
+
+#: src/compress_dialog.rs
+msgid "Só junta os itens num arquivo, sem comprimir."
+msgstr "仅将项目合并为一个文件，不进行压缩。"
+
+#: src/compress_dialog.rs
+msgid "Será criado “{}”."
+msgstr "将创建“{}”。"
+
+#: src/compress_dialog.rs
+msgid "O nome é longo demais."
+msgstr "名称过长。"
 
 #: src/file_ops.rs
 msgid "Extraindo “{}”"
@@ -2085,8 +2138,8 @@ msgid "Extrair aqui"
 msgstr "解压到此处"
 
 #: src/item_view.rs src/palette.rs
-msgid "Comprimir em .zip"
-msgstr "压缩为 .zip"
+msgid "Comprimir em…"
+msgstr "压缩…"
 
 #: src/item_view.rs
 msgid "Comparar com…"
@@ -2319,8 +2372,8 @@ msgid "duplicados repetidos copias iguais liberar espaco limpar"
 msgstr "重复 副本 相同 释放空间 清理"
 
 #: src/palette.rs
-msgid "zip compactar"
-msgstr "zip 压缩 打包"
+msgid "compactar zip tar gz bz2 xz"
+msgstr "压缩 打包 zip tar gz bz2 xz"
 
 #: src/palette.rs
 msgid "descompactar descomprimir unzip zip tar gz rar 7z"

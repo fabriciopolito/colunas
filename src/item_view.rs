@@ -332,7 +332,7 @@ pub fn popup_context_menu(
             section.append_item(&item(tr!("Extrair aqui"), "win.extract", None, "package-x-generic-symbolic"));
         }
         if can(Op::Compress) {
-            section.append_item(&item(tr!("Comprimir em .zip"), "win.compress", None, "package-x-generic-symbolic"));
+            section.append_item(&item(tr!("Comprimir em…"), "win.compress", None, "package-x-generic-symbolic"));
         }
         // Comparar e achar duplicados só leem, mas não fazem sentido em discos e locais virtuais.
         let dirs = if can(Op::Compare) { selection.iter().filter(|s| s.is_dir()).count() } else { usize::MAX };

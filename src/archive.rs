@@ -1,19 +1,24 @@
-//! Comprimir (zip) e extrair (zip, tar, tar.gz, tar.bz2, tar.xz, .gz, .bz2,
-//! .xz), feitos pelo próprio Colunas, numa thread.
+//! Comprimir (zip, tar, tar.gz, tar.bz2, tar.xz) e extrair (os mesmos e
+//! .gz, .bz2, .xz), feitos pelo próprio Colunas, numa thread.
 //!
 //! - O .zip sai no formato padrão, com os nomes em UTF-8: acentos aparecem
 //!   certos no Windows, no macOS e em qualquer descompactador.
 //! - O arquivo é escrito primeiro com um nome provisório e só ganha o nome
 //!   final quando está completo; se der erro ou for cancelado, o
 //!   provisório é removido.
+//! - O .tar guarda também o que o .zip não guarda: donos, nomes que não são
+//!   UTF-8 e datas com segundos exatos.
 //! - Extrair nunca escreve fora da pasta de destino (caminhos com ".." ou
 //!   absolutos são ignorados) e nunca sobrescreve nada: tudo vai primeiro
 //!   para uma pasta provisória, que depois ganha um nome livre.
 
+use std::collections::HashSet;
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read, Write};
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::os::unix::ffi::OsStrExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
+use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::file_ops::TaskProgress;
@@ -83,40 +88,93 @@ fn total_size(path: &Path) -> u64 {
     }
 }
 
-/// Cria `archive` com os itens `paths` (cada um entra pelo próprio nome).
-pub fn compress_zip(paths: &[PathBuf], archive: &Path, t: &TaskProgress) -> Result<(), String> {
+/// Quanto comprimir: mais rápido ou menor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Fast,
+    Normal,
+    Best,
+}
+
+/// Formatos que o Colunas cria, na ordem da janela "Comprimir". São só
+/// formatos que ele também extrai sozinho, sem programas externos.
+pub const WRITABLE: [Format; 5] = [Format::Zip, Format::TarGz, Format::TarXz, Format::TarBz2, Format::Tar];
+
+/// Maior nome (em bytes, com a extensão) para um arquivo novo. O limite do
+/// Linux é 255; a folga é do nome provisório (".nome-100.parcial") e do
+/// número de um nome repetido.
+pub const MAX_NAME: usize = 240;
+
+/// O arquivo provisório em que se está escrevendo: (disco, número). Se ele
+/// estiver dentro de uma das pastas comprimidas, fica de fora; senão, o
+/// arquivo comprimido engoliria a si mesmo sem parar.
+type OwnFile = (u64, u64);
+
+/// A partir deste tamanho, o item entra no .zip no formato de 64 bits. O
+/// limite do formato comum (4 GiB) vale também para o tamanho comprimido, e
+/// o que não se comprime (vídeos, fotos) sai um pouco maior do que entrou.
+const ZIP64_FROM: u64 = 4_000_000_000;
+
+/// Comprime os itens `paths` (cada um entra pelo próprio nome) em
+/// "`stem` + extensão", na pasta `dir`. Se o nome estiver ocupado quando
+/// terminar, ganha um número ("fotos 2.tar.gz"): nunca troca um arquivo
+/// existente nem perde o trabalho feito. Devolve o arquivo criado.
+pub fn compress(
+    paths: &[PathBuf],
+    dir: &Path,
+    stem: &str,
+    format: Format,
+    level: Level,
+    t: &TaskProgress,
+) -> Result<PathBuf, String> {
+    let final_name = format!("{stem}{}", format.extension());
+    let archive = dir.join(&final_name);
+
+    // Itens de pastas diferentes (resultado de busca) podem ter o mesmo
+    // nome. No .tar isso passaria sem erro, e ao extrair um apagaria o outro.
+    let mut names = HashSet::new();
+    for path in paths {
+        let name = path.file_name().unwrap_or_default();
+        if !names.insert(name) {
+            return Err(tr!("Há mais de um item chamado “{}” na seleção.", name.to_string_lossy()));
+        }
+    }
+
     let total: u64 = paths.iter().map(|p| total_size(p)).sum();
     t.set_total(total);
 
     // Nome provisório, oculto, na mesma pasta (a troca de nome no fim é
     // instantânea). Sempre um arquivo novo: nunca abre um que já exista
     // nem segue um atalho deixado com esse nome.
-    let final_name = archive.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let (temp, file) = (1..=100)
-        .map(|n| {
-            let name = if n == 1 { format!(".{final_name}.parcial") } else { format!(".{final_name}-{n}.parcial") };
-            archive.with_file_name(name)
-        })
-        .find_map(|t| fs::OpenOptions::new().write(true).create_new(true).open(&t).ok().map(|f| (t, f)))
-        .ok_or_else(|| io_err(archive, tr!("não foi possível criar o arquivo provisório")))?;
-    let result = (|| {
-        let mut zip = zip::ZipWriter::new(io::BufWriter::new(file));
-        for path in paths {
-            let entry = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            add_to_zip(&mut zip, path, &entry, t)?;
-        }
-        let mut inner = zip.finish().map_err(|e| io_err(archive, e))?;
-        inner.flush().map_err(|e| io_err(archive, e))?;
-        inner.get_ref().sync_all().map_err(|e| io_err(archive, e))?;
-        // Nunca por cima de um arquivo que tenha aparecido nesse meio tempo.
-        crate::util::rename_noreplace(&temp, archive).map_err(|e| {
-            if e.kind() == io::ErrorKind::AlreadyExists {
-                io_err(archive, tr!("já existe um arquivo com este nome"))
-            } else {
-                io_err(archive, e)
+    let mut created = None;
+    for n in 1..=100 {
+        let name = if n == 1 { format!(".{final_name}.parcial") } else { format!(".{final_name}-{n}.parcial") };
+        let temp = dir.join(name);
+        match fs::OpenOptions::new().write(true).create_new(true).open(&temp) {
+            Ok(file) => {
+                created = Some((temp, file));
+                break;
             }
-        })
-    })();
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            // Sem permissão, disco cheio...: diz o motivo.
+            Err(e) => return Err(io_err(&archive, e)),
+        }
+    }
+    let Some((temp, file)) = created else {
+        return Err(io_err(&archive, tr!("não foi possível criar o arquivo provisório")));
+    };
+
+    let result = write_archive(paths, file, &archive, format, level, t).and_then(|()| {
+        for n in 1..=9999 {
+            let target = if n == 1 { archive.clone() } else { dir.join(format!("{stem} {n}{}", format.extension())) };
+            match crate::util::rename_noreplace(&temp, &target) {
+                Ok(()) => return Ok(target),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(io_err(&target, e)),
+            }
+        }
+        Err(io_err(&archive, tr!("não há um nome livre para o resultado")))
+    });
     if result.is_err() {
         // Só o arquivo provisório que nós mesmos criamos.
         let _ = fs::remove_file(&temp);
@@ -124,47 +182,191 @@ pub fn compress_zip(paths: &[PathBuf], archive: &Path, t: &TaskProgress) -> Resu
     result
 }
 
+/// Escreve o arquivo comprimido inteiro em `file` e o grava no disco.
+fn write_archive(
+    paths: &[PathBuf],
+    file: File,
+    archive: &Path,
+    format: Format,
+    level: Level,
+    t: &TaskProgress,
+) -> Result<(), String> {
+    let err = |e: io::Error| io_err(archive, e);
+    let meta = file.metadata().map_err(err)?;
+    let own = (meta.dev(), meta.ino());
+    let n = format.level(level);
+    let out = io::BufWriter::with_capacity(CHUNK, file);
+    // Cada camada é encerrada à mão: encerrar sozinha (no `drop`) esconderia
+    // um erro de disco cheio no último pedaço.
+    let mut out = match format {
+        Format::Zip => {
+            let mut zip = zip::ZipWriter::new(out);
+            for path in paths {
+                let entry = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                add_to_zip(&mut zip, path, &entry, own, n, t)?;
+            }
+            zip.finish().map_err(|e| zip_err(archive, e))?
+        }
+        Format::Tar => write_tar(paths, out, archive, own, t)?,
+        Format::TarGz => {
+            let encoder = flate2::write::GzEncoder::new(out, flate2::Compression::new(n));
+            write_tar(paths, encoder, archive, own, t)?.finish().map_err(err)?
+        }
+        Format::TarBz2 => {
+            let encoder = bzip2::write::BzEncoder::new(out, bzip2::Compression::new(n));
+            write_tar(paths, encoder, archive, own, t)?.finish().map_err(err)?
+        }
+        Format::TarXz => {
+            let stream = xz2::stream::Stream::new_easy_encoder(n, xz2::stream::Check::Crc64)
+                .map_err(|e| io_err(archive, e))?;
+            let encoder = xz2::write::XzEncoder::new_stream(out, stream);
+            write_tar(paths, encoder, archive, own, t)?.finish().map_err(err)?
+        }
+        Format::Gz | Format::Bz2 | Format::Xz => return Err(io_err(archive, tr!("formato não reconhecido"))),
+    };
+    out.flush().map_err(err)?;
+    out.get_ref().sync_all().map_err(err)
+}
+
+/// Itens de uma pasta, em ordem. Uma falha de leitura é um erro: um arquivo
+/// comprimido sem parte do conteúdo não pode parecer completo.
+fn children(path: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut out = fs::read_dir(path)
+        .and_then(|rd| rd.map(|e| e.map(|e| e.path())).collect::<io::Result<Vec<_>>>())
+        .map_err(|e| io_err(path, e))?;
+    out.sort();
+    Ok(out)
+}
+
+/// Erro ao escrever o .zip. Numa falha de disco, a biblioteca diz só
+/// "i/o error"; o motivo (disco cheio...) está dentro.
+fn zip_err(path: &Path, e: zip::result::ZipError) -> String {
+    match e {
+        zip::result::ZipError::Io(e) => io_err(path, e),
+        e => io_err(path, e),
+    }
+}
+
 fn add_to_zip<W: Write + io::Seek>(
     zip: &mut zip::ZipWriter<W>,
     path: &Path,
     entry: &str,
+    own: OwnFile,
+    level: u32,
     t: &TaskProgress,
 ) -> Result<(), String> {
     if t.is_cancelled() {
         return Err("cancelado".into());
     }
     let meta = fs::symlink_metadata(path).map_err(|e| io_err(path, e))?;
+    if (meta.dev(), meta.ino()) == own {
+        return Ok(());
+    }
     let mut options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
+        .compression_level(Some(level.into()))
         .unix_permissions(meta.permissions().mode() & 0o7777)
-        .large_file(meta.len() >= 0xFFFF_FFFF);
+        .large_file(meta.len() >= ZIP64_FROM);
     if let Some(time) = zip_time(&meta) {
         options = options.last_modified_time(time);
     }
 
     if meta.file_type().is_symlink() {
         let target = fs::read_link(path).map_err(|e| io_err(path, e))?;
-        zip.add_symlink(entry, target.to_string_lossy(), options).map_err(|e| io_err(path, e))?;
+        zip.add_symlink(entry, target.to_string_lossy(), options).map_err(|e| zip_err(path, e))?;
     } else if meta.is_dir() {
-        zip.add_directory(format!("{entry}/"), options).map_err(|e| io_err(path, e))?;
-        let mut children: Vec<PathBuf> = fs::read_dir(path)
-            .map_err(|e| io_err(path, e))?
-            .flatten()
-            .map(|e| e.path())
-            .collect();
-        children.sort();
-        for child in children {
+        zip.add_directory(format!("{entry}/"), options).map_err(|e| zip_err(path, e))?;
+        for child in children(path)? {
             let name = child.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            add_to_zip(zip, &child, &format!("{entry}/{name}"), t)?;
+            add_to_zip(zip, &child, &format!("{entry}/{name}"), own, level, t)?;
         }
     } else if meta.is_file() {
         t.set_current(entry);
-        zip.start_file(entry, options).map_err(|e| io_err(path, e))?;
+        zip.start_file(entry, options).map_err(|e| zip_err(path, e))?;
         let mut file = File::open(path).map_err(|e| io_err(path, e))?;
         copy_with_progress(&mut file, zip, t).map_err(|e| io_err(path, e))?;
     }
     // Outros tipos (dispositivos, sockets) não vão para o zip.
     Ok(())
+}
+
+/// Escreve um .tar (formato GNU, que aceita nomes longos e arquivos de
+/// qualquer tamanho) em `out` e devolve `out`, ainda por encerrar.
+fn write_tar<W: Write>(paths: &[PathBuf], out: W, archive: &Path, own: OwnFile, t: &TaskProgress) -> Result<W, String> {
+    let mut tar = tar::Builder::new(out);
+    for path in paths {
+        add_to_tar(&mut tar, path, Path::new(path.file_name().unwrap_or_default()), own, t)?;
+    }
+    tar.into_inner().map_err(|e| io_err(archive, e))
+}
+
+fn add_to_tar<W: Write>(
+    tar: &mut tar::Builder<W>,
+    path: &Path,
+    entry: &Path,
+    own: OwnFile,
+    t: &TaskProgress,
+) -> Result<(), String> {
+    if t.is_cancelled() {
+        return Err("cancelado".into());
+    }
+    let err = |e: io::Error| io_err(path, e);
+    let meta = fs::symlink_metadata(path).map_err(err)?;
+    if (meta.dev(), meta.ino()) == own {
+        return Ok(());
+    }
+    if meta.file_type().is_symlink() {
+        let target = fs::read_link(path).map_err(err)?;
+        tar.append_link(&mut tar_header(&meta), entry, target).map_err(err)?;
+    } else if meta.is_dir() {
+        tar.append_data(&mut tar_header(&meta), entry, io::empty()).map_err(err)?;
+        for child in children(path)? {
+            add_to_tar(tar, &child, &entry.join(child.file_name().unwrap_or_default()), own, t)?;
+        }
+    } else if meta.is_file() {
+        t.set_current(&entry.to_string_lossy());
+        let file = File::open(path).map_err(err)?;
+        // O tamanho vai escrito antes do conteúdo: vale o do arquivo aberto.
+        let meta = file.metadata().map_err(err)?;
+        let exact = ExactSize { inner: Counting { inner: file, t }, left: meta.len() };
+        tar.append_data(&mut tar_header(&meta), entry, exact).map_err(err)?;
+    }
+    // Outros tipos (dispositivos, sockets) não vão para o tar.
+    Ok(())
+}
+
+fn tar_header(meta: &fs::Metadata) -> tar::Header {
+    let mut h = tar::Header::new_gnu();
+    h.set_metadata_in_mode(meta, tar::HeaderMode::Complete);
+    // Só as permissões (sem os bits do tipo, que têm campo próprio).
+    h.set_mode(meta.mode() & 0o7777);
+    // Datas antes de 1970 não cabem no cabeçalho.
+    h.set_mtime(meta.mtime().max(0) as u64);
+    h
+}
+
+/// Lê exatamente `left` bytes. No .tar o tamanho é escrito antes do
+/// conteúdo; um byte a mais ou a menos estragaria tudo o que vem depois.
+/// Um arquivo que cresce durante a leitura (um log) entra até o tamanho
+/// que tinha; um que encolhe é um erro.
+struct ExactSize<R> {
+    inner: R,
+    left: u64,
+}
+
+impl<R: Read> Read for ExactSize<R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let max = buf.len().min(usize::try_from(self.left).unwrap_or(usize::MAX));
+        if max == 0 {
+            return Ok(0);
+        }
+        let n = self.inner.read(&mut buf[..max])?;
+        if n == 0 {
+            return Err(io::Error::other(tr!("o arquivo diminuiu enquanto era comprimido")));
+        }
+        self.left -= n as u64;
+        Ok(n)
+    }
 }
 
 // ----------------------------------------------------------------------
@@ -207,6 +409,38 @@ impl Format {
         let name = path.file_name()?.to_string_lossy().to_lowercase();
         EXTENSIONS.iter().find(|(ext, _)| name.ends_with(ext) && name.len() > ext.len()).map(|(_, f)| *f)
     }
+
+    /// Extensão dos arquivos que o Colunas cria, com o ponto.
+    pub fn extension(self) -> &'static str {
+        match self {
+            Format::Zip => ".zip",
+            Format::Tar => ".tar",
+            Format::TarGz => ".tar.gz",
+            Format::TarBz2 => ".tar.bz2",
+            Format::TarXz => ".tar.xz",
+            Format::Gz => ".gz",
+            Format::Bz2 => ".bz2",
+            Format::Xz => ".xz",
+        }
+    }
+
+    /// O .tar puro só junta os itens, sem comprimir.
+    pub fn has_level(self) -> bool {
+        self != Format::Tar
+    }
+
+    /// Nível da biblioteca de compressão. "Normal" é o padrão de cada uma
+    /// (no zip, o mesmo de sempre). No xz o máximo é 8, e não 9: o 9 ocupa
+    /// quase 700 MB de memória (o 8, uns 370 MB) e só ajuda em arquivos
+    /// com mais de 32 MB.
+    fn level(self, level: Level) -> u32 {
+        match level {
+            Level::Fast => 1,
+            Level::Normal => 6,
+            Level::Best if matches!(self, Format::TarXz | Format::Xz) => 8,
+            Level::Best => 9,
+        }
+    }
 }
 
 /// É um arquivo comprimido (que o Colunas ou o sistema sabe extrair)?
@@ -216,35 +450,35 @@ pub fn is_archive_name(name: &str) -> bool {
 }
 
 /// Nome sem a extensão de compressão: "fotos.tar.gz" → "fotos".
-fn stem(path: &Path) -> String {
-    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let lower = name.to_lowercase();
+fn stem(path: &Path) -> OsString {
+    let name = path.file_name().unwrap_or_default().as_bytes();
     for (ext, _) in EXTENSIONS {
-        if lower.ends_with(ext) && name.len() > ext.len() {
-            return name[..name.len() - ext.len()].to_string();
+        if name.len() > ext.len() && name[name.len() - ext.len()..].eq_ignore_ascii_case(ext.as_bytes()) {
+            return OsStr::from_bytes(&name[..name.len() - ext.len()]).to_owned();
         }
     }
-    name
+    OsStr::from_bytes(name).to_owned()
 }
 
 /// Primeiro nome livre: "fotos", "fotos 2", "fotos 3"... (o número fica
-/// antes da extensão nos arquivos: "nota 2.txt").
-fn free_path(dir: &Path, name: &str, is_dir: bool) -> PathBuf {
+/// antes da extensão nos arquivos: "nota 2.txt"). O nome pode não ser UTF-8.
+fn free_path(dir: &Path, name: &OsStr, is_dir: bool) -> PathBuf {
     let first = dir.join(name);
     if fs::symlink_metadata(&first).is_err() {
         return first;
     }
-    let (base, ext) = match name.rfind('.') {
-        Some(i) if !is_dir && i > 0 => (&name[..i], &name[i..]),
-        _ => (name, ""),
+    let name = name.as_bytes();
+    let (base, ext) = match name.iter().rposition(|b| *b == b'.') {
+        Some(i) if !is_dir && i > 0 => name.split_at(i),
+        _ => (name, &b""[..]),
     };
     (2..)
-        .map(|n| dir.join(format!("{base} {n}{ext}")))
+        .map(|n| dir.join(OsStr::from_bytes(&[base, format!(" {n}").as_bytes(), ext].concat())))
         .find(|p| fs::symlink_metadata(p).is_err())
         .expect("sempre há um nome livre")
 }
 
-/// Leitor que soma o andamento conforme o arquivo comprimido é lido.
+/// Leitor que soma o andamento conforme o arquivo é lido.
 struct Counting<'a, R> {
     inner: R,
     t: &'a TaskProgress<'a>,
@@ -352,10 +586,12 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
             continue;
         }
         // Arquivo repetido no .tar: o tar do sistema grava a repetição como
-        // "atalho rígido para si mesmo", que não tem o que extrair.
+        // "atalho rígido para si mesmo", que não tem o que extrair ("a" e
+        // "./a" são o mesmo arquivo).
         if entry.header().entry_type() == tar::EntryType::Link {
-            let own = entry.path().map(|p| p.into_owned()).ok();
-            let target = entry.link_name().ok().flatten().map(|p| p.into_owned());
+            let plain = |p: &Path| p.components().filter(|c| *c != Component::CurDir).collect::<PathBuf>();
+            let own = entry.path().map(|p| plain(&p)).ok();
+            let target = entry.link_name().ok().flatten().map(|p| plain(&p));
             if own.is_some() && own == target {
                 continue;
             }
@@ -372,7 +608,21 @@ fn extract_tar(reader: impl Read, archive: &Path, temp: &Path, t: &TaskProgress)
         }
         folder.unpack_in(temp).map_err(damaged)?;
     }
-    Ok(())
+    check_rest(tar.into_inner()).map_err(damaged)
+}
+
+/// Lê o que sobra depois do fim do .tar. A soma de verificação do gzip (e
+/// dos outros) só é conferida no fim dos dados comprimidos: sem chegar até
+/// lá, um arquivo corrompido seria extraído como se estivesse certo.
+fn check_rest(mut rest: impl Read) -> io::Result<()> {
+    match io::copy(&mut rest, &mut io::sink()) {
+        Ok(_) => Ok(()),
+        // Bytes sobrando depois dos dados já conferidos (ou cortados depois
+        // do fim do .tar) não mudam o que foi extraído.
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(()),
+        Err(e) if ["invalid gzip header", "bzip2: bz2 header missing"].contains(&e.to_string().as_str()) => Ok(()),
+        Err(e) => Err(e),
+    }
 }
 
 fn extract_zip(archive: &Path, temp: &Path, t: &TaskProgress) -> Result<(), String> {
@@ -384,15 +634,26 @@ fn extract_zip(archive: &Path, temp: &Path, t: &TaskProgress) -> Result<(), Stri
     // Atalhos ficam para o fim: assim nenhum arquivo é escrito "através"
     // de um atalho que aponte para fora da pasta.
     let mut links: Vec<(PathBuf, String)> = Vec::new();
+    let mut folders: Vec<(PathBuf, u32)> = Vec::new();
     for i in 0..zip.len() {
         if t.is_cancelled() {
             return Err("cancelado".into());
         }
         let mut entry = zip.by_index(i).map_err(|e| io_err(archive, e))?;
-        let Some(rel) = entry.enclosed_name() else { continue }; // caminho inseguro: ignora
+        let Some(mut rel) = entry.enclosed_name() else { continue }; // caminho inseguro: ignora
+        // O `zip` do Debian e do Ubuntu grava os nomes em UTF-8 sem avisar, e
+        // a biblioteca os lê como CP437 ("ação" viraria "a├º├úo"). Trocar só a
+        // leitura dos acentos não muda as barras nem os "..", já conferidos.
+        if let Ok(name) = std::str::from_utf8(entry.name_raw()) {
+            rel = PathBuf::from(name);
+        }
         let out = temp.join(&rel);
         if entry.is_dir() {
             fs::create_dir_all(&out).map_err(|e| io_err(&out, e))?;
+            // Modo 0: o programa que criou o .zip não guardou as permissões.
+            if let Some(mode) = entry.unix_mode().map(|m| m & 0o777).filter(|m| *m != 0) {
+                folders.push((out, mode));
+            }
             continue;
         }
         if let Some(parent) = out.parent() {
@@ -414,6 +675,13 @@ fn extract_zip(archive: &Path, temp: &Path, t: &TaskProgress) -> Result<(), Stri
         }
         if let Some(time) = entry.last_modified().and_then(zip_to_system_time) {
             let _ = writer.set_modified(time);
+        }
+    }
+    // Uma pasta fechada para os outros continua fechada. Só tira permissões,
+    // nunca as do dono.
+    for (out, mode) in folders {
+        if let Ok(now) = fs::metadata(&out).map(|m| m.permissions().mode()) {
+            let _ = fs::set_permissions(&out, fs::Permissions::from_mode(now & (mode | 0o7700)));
         }
     }
     for (out, target) in links {
@@ -449,7 +717,7 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
     match entries.as_slice() {
         [] => Err(io_err(archive, tr!("o arquivo comprimido está vazio"))),
         [only] => {
-            let name = only.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let name = only.file_name().unwrap_or_default();
             let meta = fs::symlink_metadata(only).ok();
             let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
             // O Linux só deixa mover uma pasta para outro lugar se o dono
@@ -461,7 +729,7 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
             if let Some(mode) = locked {
                 fs::set_permissions(only, fs::Permissions::from_mode(mode | 0o200)).map_err(|e| io_err(only, e))?;
             }
-            let moved = move_to_free_name(only, dest_dir, &name, is_dir);
+            let moved = move_to_free_name(only, dest_dir, name, is_dir);
             if let Some(mode) = locked {
                 let now = moved.as_ref().map(PathBuf::as_path).unwrap_or(only.as_path());
                 let _ = fs::set_permissions(now, fs::Permissions::from_mode(mode));
@@ -477,7 +745,7 @@ fn place(archive: &Path, temp: &Path, dest_dir: &Path) -> Result<PathBuf, String
 /// Dá a `from` o primeiro nome livre em `dir` ("fotos", "fotos 2"...).
 /// Nunca troca um item existente: se o nome for ocupado no último
 /// instante, tenta o próximo.
-fn move_to_free_name(from: &Path, dir: &Path, name: &str, is_dir: bool) -> Result<PathBuf, String> {
+fn move_to_free_name(from: &Path, dir: &Path, name: &OsStr, is_dir: bool) -> Result<PathBuf, String> {
     for _ in 0..100 {
         let target = free_path(dir, name, is_dir);
         match crate::util::rename_noreplace(from, &target) {
@@ -508,7 +776,7 @@ mod tests {
         fs::write(src.join("relatório ç.txt"), "olá mundo").unwrap();
         fs::write(src.join("sub/b.bin"), vec![7u8; 300_000]).unwrap();
         let archive = base.join("Fotos ação.zip");
-        TaskProgress::for_test(|t| compress_zip(&[src.clone()], &archive, t)).unwrap();
+        TaskProgress::for_test(|t| compress(&[src.clone()], &base, "Fotos ação", Format::Zip, Level::Normal, t)).unwrap();
         // Não sobrou o provisório.
         assert!(!base.join(".Fotos ação.zip.parcial").exists());
 
@@ -534,11 +802,271 @@ mod tests {
         fs::write(base.join("vitima.txt"), "não pode mudar").unwrap();
         std::os::unix::fs::symlink(base.join("vitima.txt"), base.join(".nota.zip.parcial")).unwrap();
         let archive = base.join("nota.zip");
-        TaskProgress::for_test(|t| compress_zip(&[base.join("nota.txt")], &archive, t)).unwrap();
+        TaskProgress::for_test(|t| compress(&[base.join("nota.txt")], &base, "nota", Format::Zip, Level::Normal, t)).unwrap();
         assert_eq!(fs::read_to_string(base.join("vitima.txt")).unwrap(), "não pode mudar");
         let z = zip::ZipArchive::new(File::open(&archive).unwrap()).unwrap();
         assert_eq!(z.file_names().collect::<Vec<_>>(), vec!["nota.txt"]);
         let _ = fs::remove_dir_all(&base);
+    }
+
+    fn names_in(dir: &Path) -> Vec<String> {
+        let mut v: Vec<_> =
+            fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
+        v.sort();
+        v
+    }
+
+    /// Todos os formatos e níveis: o que se extrai é igual ao que entrou
+    /// (conteúdo, nomes longos e com acento, permissões, data, atalhos e
+    /// pastas vazias), sem sobrar provisório. Os programas do sistema, se
+    /// instalados, também precisam aceitar o arquivo.
+    #[test]
+    fn comprimir_ida_e_volta_em_todos_os_formatos() {
+        let long = format!("{}.txt", "nome longo ".repeat(18).trim());
+        for format in WRITABLE {
+            for level in [Level::Fast, Level::Normal, Level::Best] {
+                let base = temp_dir(&format!("ida-volta{}-{level:?}", format.extension()));
+                let src = base.join("Fotos ação");
+                fs::create_dir_all(src.join("sub/vazia")).unwrap();
+                fs::write(src.join("olá ç.txt"), "olá mundo").unwrap();
+                fs::write(src.join("vazio"), "").unwrap();
+                fs::write(src.join("sub/ruido.bin"), noise(700_001)).unwrap();
+                fs::write(src.join("sub").join(&long), "longo").unwrap();
+                fs::write(src.join("script.sh"), "#!/bin/sh").unwrap();
+                fs::set_permissions(src.join("script.sh"), fs::Permissions::from_mode(0o750)).unwrap();
+                let date = UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+                File::options().write(true).open(src.join("vazio")).unwrap().set_modified(date).unwrap();
+                std::os::unix::fs::symlink("olá ç.txt", src.join("atalho")).unwrap();
+                std::os::unix::fs::symlink("nao-existe", src.join("quebrado")).unwrap();
+
+                let archive =
+                    TaskProgress::for_test(|t| compress(&[src.clone()], &base, "pacote", format, level, t)).unwrap();
+                assert_eq!(archive, base.join(format!("pacote{}", format.extension())));
+                assert_eq!(Format::detect(&archive), Some(format));
+                assert_eq!(names_in(&base).len(), 2, "sobrou provisório: {:?}", names_in(&base));
+
+                let check = |program: &str, args: &[&str]| {
+                    if gtk::glib::find_program_in_path(program).is_none() {
+                        return;
+                    }
+                    let out = std::process::Command::new(program).args(args).arg(&archive).output().unwrap();
+                    assert!(out.status.success(), "{program} {archive:?}: {}", String::from_utf8_lossy(&out.stderr));
+                };
+                if format == Format::Zip {
+                    check("unzip", &["-tq"]);
+                } else {
+                    check("tar", &["-tf"]);
+                }
+                check("7z", &["t"]);
+
+                let out = base.join("saida");
+                fs::create_dir(&out).unwrap();
+                let root = TaskProgress::for_test(|t| extract(&archive, &out, t)).unwrap();
+                assert_eq!(root, out.join("Fotos ação"));
+                assert_eq!(names_in(&root), names_in(&src));
+                assert_eq!(names_in(&root.join("sub")), names_in(&src.join("sub")));
+                for f in ["olá ç.txt", "vazio", "sub/ruido.bin", "script.sh"] {
+                    assert_eq!(fs::read(root.join(f)).unwrap(), fs::read(src.join(f)).unwrap(), "{format:?} {f}");
+                }
+                assert_eq!(fs::read_to_string(root.join("sub").join(&long)).unwrap(), "longo");
+                assert!(root.join("sub/vazia").is_dir());
+                assert_eq!(mode_of(&root.join("script.sh")), 0o750);
+                assert_eq!(fs::metadata(root.join("vazio")).unwrap().modified().unwrap(), date);
+                assert_eq!(fs::read_link(root.join("atalho")).unwrap(), Path::new("olá ç.txt"));
+                assert_eq!(fs::read_link(root.join("quebrado")).unwrap(), Path::new("nao-existe"));
+                let _ = fs::remove_dir_all(&base);
+            }
+        }
+    }
+
+    /// O andamento chega exatamente a 100% em todos os formatos.
+    #[test]
+    fn comprimir_soma_o_andamento_certo() {
+        use std::sync::atomic::Ordering;
+        let base = temp_dir("andamento");
+        fs::write(base.join("a.bin"), noise(600_000)).unwrap();
+        for format in WRITABLE {
+            let p = crate::jobs::Progress::default();
+            let c = gtk::gio::Cancellable::new();
+            TaskProgress::for_test_with(&p, &c, |t| compress(&[base.join("a.bin")], &base, "x", format, Level::Fast, t))
+                .unwrap();
+            assert_eq!(p.total.load(Ordering::Relaxed), 600_000);
+            assert_eq!(p.done.load(Ordering::Relaxed), 600_000, "{format:?}");
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Nome ocupado na hora de terminar (ex.: duas compressões iguais na
+    /// fila): nada é trocado, e o novo ganha um número antes da extensão.
+    #[test]
+    fn comprimir_nunca_substitui() {
+        let base = temp_dir("ocupado");
+        fs::write(base.join("a.txt"), "a").unwrap();
+        for format in WRITABLE {
+            let ext = format.extension();
+            let existing = base.join(format!("a.txt{ext}"));
+            fs::write(&existing, "não pode mudar").unwrap();
+            let made =
+                TaskProgress::for_test(|t| compress(&[base.join("a.txt")], &base, "a.txt", format, Level::Normal, t))
+                    .unwrap();
+            assert_eq!(made, base.join(format!("a.txt 2{ext}")));
+            assert_eq!(fs::read_to_string(&existing).unwrap(), "não pode mudar");
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Dois itens com o mesmo nome, de pastas diferentes: no .tar, um
+    /// apagaria o outro ao extrair. É recusado antes de criar algo.
+    #[test]
+    fn comprimir_recusa_nomes_repetidos() {
+        let base = temp_dir("repetidos");
+        for d in ["um", "dois"] {
+            fs::create_dir(base.join(d)).unwrap();
+            fs::write(base.join(d).join("a.txt"), d).unwrap();
+        }
+        let paths = [base.join("um/a.txt"), base.join("dois/a.txt")];
+        for format in WRITABLE {
+            let r = TaskProgress::for_test(|t| compress(&paths, &base, "x", format, Level::Normal, t));
+            assert!(r.unwrap_err().contains("a.txt"));
+            assert_eq!(names_in(&base), ["dois", "um"]);
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Comprimir uma pasta para dentro dela mesma (possível a partir da
+    /// busca): o arquivo em criação fica de fora, em vez de engolir a si
+    /// mesmo até encher o disco.
+    #[test]
+    fn comprimir_nao_engole_o_proprio_arquivo() {
+        let base = temp_dir("dentro");
+        let src = base.join("pasta");
+        fs::create_dir(&src).unwrap();
+        fs::write(src.join("a.bin"), noise(1_000_000)).unwrap();
+        for format in WRITABLE {
+            let made = TaskProgress::for_test(|t| compress(&[src.clone()], &src, "x", format, Level::Fast, t)).unwrap();
+            let out = base.join("saida");
+            fs::create_dir(&out).unwrap();
+            let root = TaskProgress::for_test(|t| extract(&made, &out, t)).unwrap();
+            assert_eq!(names_in(&root), ["a.bin"], "{format:?}");
+            fs::remove_file(made).unwrap();
+            fs::remove_dir_all(out).unwrap();
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// No .tar, o tamanho vem antes do conteúdo: um arquivo que cresce entra
+    /// até o tamanho que tinha, e um que encolhe é um erro.
+    #[test]
+    fn tamanho_exato_no_tar() {
+        let read = |data: &[u8], left: u64| {
+            let mut out = Vec::new();
+            ExactSize { inner: data, left }.read_to_end(&mut out).map(|_| out)
+        };
+        assert_eq!(read(b"abc", 3).unwrap(), b"abc");
+        assert_eq!(read(b"abcdef", 3).unwrap(), b"abc");
+        assert_eq!(read(b"", 0).unwrap(), b"");
+        assert!(read(b"ab", 3).is_err());
+    }
+
+    /// Nomes que não são UTF-8 voltam iguais, byte a byte, nos .tar.
+    #[test]
+    fn tar_guarda_nome_que_nao_e_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+        let base = temp_dir("nao-utf8");
+        let name = std::ffi::OsStr::from_bytes(b"a\xe7\xe3o.txt");
+        let src = base.join("pasta");
+        fs::create_dir(&src).unwrap();
+        if fs::write(src.join(name), "oi").is_ok() {
+            let made =
+                TaskProgress::for_test(|t| compress(&[src.clone()], &base, "x", Format::TarGz, Level::Normal, t))
+                    .unwrap();
+            let out = base.join("saida");
+            fs::create_dir(&out).unwrap();
+            let root = TaskProgress::for_test(|t| extract(&made, &out, t)).unwrap();
+            assert_eq!(fs::read(root.join(name)).unwrap(), b"oi");
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Erros (item que não dá para ler, pasta que não existe) não deixam
+    /// nada para trás.
+    #[test]
+    fn comprimir_com_erro_nao_deixa_nada() {
+        let base = temp_dir("comprimir-erro");
+        fs::write(base.join("a.txt"), "a").unwrap();
+        let paths = [base.join("a.txt"), base.join("sumiu.txt")];
+        for format in WRITABLE {
+            let r = TaskProgress::for_test(|t| compress(&paths, &base, "x", format, Level::Normal, t));
+            assert!(r.unwrap_err().contains("sumiu.txt"));
+            assert_eq!(names_in(&base), ["a.txt"], "{format:?}");
+            let nowhere = base.join("nao-existe");
+            assert!(TaskProgress::for_test(|t| compress(&paths[..1], &nowhere, "x", format, Level::Normal, t)).is_err());
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Disco cheio em qualquer ponto, até no encerramento do arquivo: é um
+    /// erro, nunca um arquivo cortado que parece completo.
+    #[test]
+    fn comprimir_com_disco_cheio_e_erro() {
+        let Ok(full) = File::options().write(true).open("/dev/full") else { return };
+        let base = temp_dir("disco-cheio");
+        fs::write(base.join("pequeno.txt"), "a").unwrap();
+        fs::write(base.join("grande.bin"), noise(1_000_000)).unwrap();
+        for format in WRITABLE {
+            for name in ["pequeno.txt", "grande.bin"] {
+                let r = TaskProgress::for_test(|t| {
+                    let out = full.try_clone().unwrap();
+                    write_archive(&[base.join(name)], out, &base.join("x"), format, Level::Normal, t)
+                });
+                let e = r.unwrap_err();
+                assert!(e.contains("os error 28"), "{format:?} {name}: {e}");
+            }
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Cancelar (antes de começar ou no meio) termina logo e não deixa o
+    /// provisório.
+    #[test]
+    fn cancelar_compressao_termina_e_nao_deixa_nada() {
+        use gtk::prelude::*;
+        use std::sync::atomic::Ordering;
+        use std::sync::{mpsc, Arc};
+        use std::time::Instant;
+        for format in WRITABLE {
+            for no_meio in [false, true] {
+                let base = temp_dir(&format!("cancelar-comprimir{}", format.extension()));
+                fs::write(base.join("a.bin"), noise(4 * 1024 * 1024)).unwrap();
+                let p = Arc::new(crate::jobs::Progress::default());
+                let c = gtk::gio::Cancellable::new();
+                if no_meio {
+                    p.paused.store(true, Ordering::Relaxed);
+                } else {
+                    c.cancel();
+                }
+                let (tx, rx) = mpsc::channel();
+                let (p2, c2, b2) = (p.clone(), c.clone(), base.clone());
+                std::thread::spawn(move || {
+                    let r = TaskProgress::for_test_with(&p2, &c2, |t| {
+                        compress(&[b2.join("a.bin")], &b2, "x", format, Level::Best, t)
+                    });
+                    let _ = tx.send(r);
+                });
+                if no_meio {
+                    let start = Instant::now();
+                    while p.done.load(Ordering::Relaxed) == 0 {
+                        assert!(start.elapsed() < Duration::from_secs(10), "{format:?}: não começou");
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    c.cancel();
+                }
+                let r = rx.recv_timeout(Duration::from_secs(20)).unwrap_or_else(|_| panic!("{format:?}: travou"));
+                assert!(r.is_err(), "{format:?}");
+                assert_eq!(names_in(&base), ["a.bin"], "{format:?}");
+                let _ = fs::remove_dir_all(&base);
+            }
+        }
     }
 
     #[test]
@@ -839,5 +1367,136 @@ mod tests {
         assert!(is_archive_name("fotos.7z"));
         assert!(!is_archive_name("nota.txt"));
         assert_eq!(stem(Path::new("fotos.tar.gz")), "fotos");
+    }
+
+    /// O bug: com um bit trocado no conteúdo, o .tar.gz era extraído sem
+    /// nenhum aviso, porque a soma de verificação (no fim) não era lida.
+    #[test]
+    fn tar_corrompido_e_erro_e_bytes_sobrando_nao() {
+        let base = temp_dir("corrompido");
+        fs::write(base.join("a.bin"), noise(5000)).unwrap();
+        let out = base.join("saida");
+        fs::create_dir(&out).unwrap();
+        for format in [Format::TarGz, Format::TarBz2, Format::TarXz] {
+            let made =
+                TaskProgress::for_test(|t| compress(&[base.join("a.bin")], &base, "x", format, Level::Normal, t))
+                    .unwrap();
+            let good = fs::read(&made).unwrap();
+            let try_it = |bytes: &[u8]| {
+                fs::write(&made, bytes).unwrap();
+                TaskProgress::for_test(|t| extract(&made, &out, t))
+            };
+            let mut bad = good.clone();
+            bad[2500] ^= 1;
+            assert!(try_it(&bad).is_err(), "{format:?}");
+            assert!(names_in(&out).is_empty(), "{format:?}: {:?}", names_in(&out));
+
+            // Zeros no fim (fitas, pendrives) e, no gzip e no bzip2, qualquer
+            // sobra: abre, como no tar do sistema.
+            let mut tails = vec![vec![0u8; 512]];
+            if format != Format::TarXz {
+                tails.extend([b"\n".to_vec(), b"sobra no fim do arquivo".to_vec()]);
+            }
+            for tail in tails {
+                let file = try_it(&[&good[..], &tail].concat()).unwrap();
+                assert_eq!(fs::read(&file).unwrap(), noise(5000), "{format:?}");
+                fs::remove_file(file).unwrap();
+            }
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Item único com nome que não é UTF-8: volta com o mesmo nome, também
+    /// quando ganha um número.
+    #[test]
+    fn extrair_item_unico_mantem_nome_que_nao_e_utf8() {
+        let base = temp_dir("unico-nao-utf8");
+        let file = base.join(OsStr::from_bytes(b"caf\xe9.txt"));
+        if fs::write(&file, "oi").is_ok() {
+            let made =
+                TaskProgress::for_test(|t| compress(&[file.clone()], &base, "x", Format::Tar, Level::Normal, t)).unwrap();
+            let again = TaskProgress::for_test(|t| extract(&made, &base, t)).unwrap();
+            assert_eq!(again, base.join(OsStr::from_bytes(b"caf\xe9 2.txt")));
+            fs::remove_file(&file).unwrap();
+            assert_eq!(TaskProgress::for_test(|t| extract(&made, &base, t)).unwrap(), file);
+        }
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// "tar cf x.tar a ./a" grava "./a" como atalho rígido para "a", que é
+    /// o mesmo arquivo: não é um .tar danificado.
+    #[test]
+    fn tar_com_o_mesmo_arquivo_de_dois_jeitos() {
+        let base = temp_dir("tar-repetido");
+        let archive = base.join("x.tar");
+        let mut b = tar::Builder::new(File::create(&archive).unwrap());
+        let mut h = tar::Header::new_gnu();
+        h.set_mode(0o644);
+        h.set_size(2);
+        b.append_data(&mut h, "a", &b"oi"[..]).unwrap();
+        let mut h = tar::Header::new_gnu();
+        h.set_entry_type(tar::EntryType::Link);
+        h.set_mode(0o644);
+        h.set_size(0);
+        h.as_gnu_mut().unwrap().name[..3].copy_from_slice(b"./a");
+        h.set_link_name("a").unwrap();
+        h.set_cksum();
+        b.append(&h, io::empty()).unwrap();
+        b.into_inner().unwrap();
+        let out = TaskProgress::for_test(|t| extract(&archive, &base, t)).unwrap();
+        assert_eq!(fs::read(out).unwrap(), b"oi");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Uma pasta privada (0700) não sai do .zip aberta para os outros; e uma
+    /// só de leitura continua aceitando os arquivos dela.
+    #[test]
+    fn zip_mantem_pasta_privada() {
+        let base = temp_dir("zip-privada");
+        let src = base.join("p");
+        fs::create_dir_all(src.join("ro")).unwrap();
+        fs::write(src.join("ro/f"), "oi").unwrap();
+        fs::set_permissions(src.join("ro"), fs::Permissions::from_mode(0o500)).unwrap();
+        fs::set_permissions(&src, fs::Permissions::from_mode(0o700)).unwrap();
+        let made =
+            TaskProgress::for_test(|t| compress(&[src.clone()], &base, "x", Format::Zip, Level::Normal, t)).unwrap();
+        let root = TaskProgress::for_test(|t| extract(&made, &base, t)).unwrap();
+        assert_eq!(mode_of(&root), 0o700);
+        assert_eq!(mode_of(&root.join("ro")), 0o700);
+        assert_eq!(fs::read(root.join("ro/f")).unwrap(), b"oi");
+        crate::util::remove_own_tree(&base);
+    }
+
+    /// O `zip` do Debian e do Ubuntu grava nomes em UTF-8 sem o indicador de
+    /// UTF-8; os do DOS, em CP437, continuam lidos como CP437. Caminhos
+    /// inseguros continuam de fora nos dois casos.
+    #[test]
+    fn zip_com_nomes_sem_o_indicador_de_utf8() {
+        let base = temp_dir("zip-sem-indicador");
+        let archive = base.join("x.zip");
+        let mut z = zip::ZipWriter::new(File::create(&archive).unwrap());
+        for name in ["p/ação 日本.txt", "p/cafÇÇ", "../fora ç"] {
+            z.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            z.write_all(b"oi").unwrap();
+        }
+        z.finish().unwrap();
+        let mut bytes = fs::read(&archive).unwrap();
+        for i in 0..bytes.len() - 10 {
+            // Indicadores: byte 6 do cabeçalho local e 8 do índice central.
+            match bytes[i..i + 4] {
+                [0x50, 0x4b, 0x03, 0x04] => bytes[i + 7] &= !0x08,
+                [0x50, 0x4b, 0x01, 0x02] => bytes[i + 9] &= !0x08,
+                _ => {}
+            }
+            // "ÇÇ" (4 bytes em UTF-8) vira "éééé" em CP437.
+            if bytes[i..].starts_with("ÇÇ".as_bytes()) {
+                bytes[i..i + 4].fill(0x82);
+            }
+        }
+        fs::write(&archive, bytes).unwrap();
+        let root = TaskProgress::for_test(|t| extract(&archive, &base, t)).unwrap();
+        assert_eq!(names_in(&root), ["ação 日本.txt", "caféééé"]);
+        assert_eq!(names_in(&base), ["p", "x.zip"]);
+        let _ = fs::remove_dir_all(&base);
     }
 }

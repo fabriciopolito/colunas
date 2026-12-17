@@ -370,8 +370,12 @@ msgstr[0] "{} octet"
 msgstr[1] "{} octets"
 
 #: src/archive.rs
-msgid "já existe um arquivo com este nome"
-msgstr "un fichier portant ce nom existe déjà"
+msgid "Há mais de um item chamado “{}” na seleção."
+msgstr "La sélection contient plusieurs éléments nommés « {} »."
+
+#: src/archive.rs
+msgid "o arquivo diminuiu enquanto era comprimido"
+msgstr "le fichier a rétréci pendant la compression"
 
 #: src/archive.rs
 msgid "formato não reconhecido"
@@ -1956,12 +1960,9 @@ msgid "pasta sem título {}"
 msgstr "dossier sans titre {}"
 
 #: src/file_ops.rs
-msgid "Arquivo.zip"
-msgstr "Archive.zip"
-
-#: src/file_ops.rs
-msgid "Arquivo {}.zip"
-msgstr "Archive {}.zip"
+msgctxt "arquivo-comprimido"
+msgid "Arquivo"
+msgstr "Archive"
 
 #: src/file_ops.rs
 msgid "Comprimindo {}"
@@ -1970,6 +1971,58 @@ msgstr "Compression de {}"
 #: src/file_ops.rs
 msgid "Comprimir"
 msgstr "Compresser"
+
+#: src/compress_dialog.rs
+msgid "Nome:"
+msgstr "Nom :"
+
+#: src/compress_dialog.rs
+msgid "Formato:"
+msgstr "Format :"
+
+#: src/compress_dialog.rs
+msgid "Compressão:"
+msgstr "Compression :"
+
+#: src/compress_dialog.rs
+msgid "Rápida (arquivo maior)"
+msgstr "Rapide (fichier plus volumineux)"
+
+#: src/compress_dialog.rs
+msgid "Normal"
+msgstr "Normale"
+
+#: src/compress_dialog.rs
+msgid "Máxima (mais demorada)"
+msgstr "Maximale (plus lente)"
+
+#: src/compress_dialog.rs
+msgid "Abre em qualquer sistema: Windows, macOS e Linux."
+msgstr "S’ouvre sur tous les systèmes : Windows, macOS et Linux."
+
+#: src/compress_dialog.rs
+msgid "Rápido e muito usado no Linux."
+msgstr "Rapide et très répandu sous Linux."
+
+#: src/compress_dialog.rs
+msgid "Costuma ficar menor que o .tar.gz, mas demora mais."
+msgstr "Généralement plus petit que .tar.gz, mais plus lent."
+
+#: src/compress_dialog.rs
+msgid "Costuma ser o menor de todos, mas é o mais demorado."
+msgstr "Généralement le plus petit de tous, mais aussi le plus lent."
+
+#: src/compress_dialog.rs
+msgid "Só junta os itens num arquivo, sem comprimir."
+msgstr "Regroupe seulement les éléments dans un fichier, sans les compresser."
+
+#: src/compress_dialog.rs
+msgid "Será criado “{}”."
+msgstr "« {} » sera créé."
+
+#: src/compress_dialog.rs
+msgid "O nome é longo demais."
+msgstr "Le nom est trop long."
 
 #: src/file_ops.rs
 msgid "Extraindo “{}”"
@@ -2106,8 +2159,8 @@ msgid "Extrair aqui"
 msgstr "Extraire ici"
 
 #: src/item_view.rs src/palette.rs
-msgid "Comprimir em .zip"
-msgstr "Compresser en .zip"
+msgid "Comprimir em…"
+msgstr "Compresser…"
 
 #: src/item_view.rs
 msgid "Comparar com…"
@@ -2342,8 +2395,8 @@ msgid "duplicados repetidos copias iguais liberar espaco limpar"
 msgstr "doublons répétés copies identiques libérer espace nettoyer"
 
 #: src/palette.rs
-msgid "zip compactar"
-msgstr "zip compacter archiver"
+msgid "compactar zip tar gz bz2 xz"
+msgstr "compacter archiver zip tar gz bz2 xz"
 
 #: src/palette.rs
 msgid "descompactar descomprimir unzip zip tar gz rar 7z"

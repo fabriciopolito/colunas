@@ -449,9 +449,12 @@ aparece no lugar do ícone e a seção **Música** mostra título, artista,
 a música começa sozinha ao selecionar o arquivo. Só uma toca por vez, e ela
 para ao trocar de arquivo.
 
-**Comprimir e extrair.** “Comprimir em .zip” (menu de contexto ou paleta)
-cria um .zip padrão, com os nomes em UTF-8: acentos aparecem certos em
-qualquer sistema e descompactador. “Extrair aqui” aparece
+**Comprimir e extrair.** “Comprimir em…” (menu de contexto ou paleta)
+pergunta o nome, o formato (.zip, .tar.gz, .tar.xz, .tar.bz2 ou .tar) e a
+compressão (rápida, normal ou máxima); apertar Enter cria um .zip padrão,
+com os nomes em UTF-8: acentos aparecem certos em qualquer sistema e
+descompactador. Não precisa de nenhum programa externo e nunca substitui um
+arquivo existente. “Extrair aqui” aparece
 quando os itens selecionados são arquivos comprimidos: zip, tar, tar.gz
 (tgz), tar.bz2, tar.xz, .gz, .bz2 e .xz são extraídos pelo próprio Colunas;
 se o conteúdo for um item só, ele vai direto para a pasta, senão vai para
@@ -666,7 +669,8 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/editor.rs` — editar textos: o que pode ser editado e o salvamento seguro
 - `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
 - `src/terminal.rs` — terminal integrado (VTE): painel, abas, teclas, soltar arquivos, plano B com o terminal do sistema
-- `src/archive.rs` — comprimir (zip) e extrair (zip, tar, gz, bz2, xz)
+- `src/archive.rs` — comprimir (zip, tar, tar.gz, tar.bz2, tar.xz) e extrair (os mesmos e gz, bz2, xz)
+- `src/compress_dialog.rs` — janela “Comprimir” (nome, formato, compressão)
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas
 - `src/file_diff.rs` — comparar dois arquivos de texto, lado a lado

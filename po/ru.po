@@ -373,8 +373,12 @@ msgstr[1] "{} байта"
 msgstr[2] "{} байт"
 
 #: src/archive.rs
-msgid "já existe um arquivo com este nome"
-msgstr "файл с таким именем уже существует"
+msgid "Há mais de um item chamado “{}” na seleção."
+msgstr "В выделении несколько объектов с именем «{}»."
+
+#: src/archive.rs
+msgid "o arquivo diminuiu enquanto era comprimido"
+msgstr "файл уменьшился во время сжатия"
 
 #: src/archive.rs
 msgid "formato não reconhecido"
@@ -1977,12 +1981,9 @@ msgid "pasta sem título {}"
 msgstr "безымянная папка {}"
 
 #: src/file_ops.rs
-msgid "Arquivo.zip"
-msgstr "Архив.zip"
-
-#: src/file_ops.rs
-msgid "Arquivo {}.zip"
-msgstr "Архив {}.zip"
+msgctxt "arquivo-comprimido"
+msgid "Arquivo"
+msgstr "Архив"
 
 #: src/file_ops.rs
 msgid "Comprimindo {}"
@@ -1991,6 +1992,58 @@ msgstr "Сжатие: {}"
 #: src/file_ops.rs
 msgid "Comprimir"
 msgstr "Сжать"
+
+#: src/compress_dialog.rs
+msgid "Nome:"
+msgstr "Имя:"
+
+#: src/compress_dialog.rs
+msgid "Formato:"
+msgstr "Формат:"
+
+#: src/compress_dialog.rs
+msgid "Compressão:"
+msgstr "Сжатие:"
+
+#: src/compress_dialog.rs
+msgid "Rápida (arquivo maior)"
+msgstr "Быстрое (файл больше)"
+
+#: src/compress_dialog.rs
+msgid "Normal"
+msgstr "Обычное"
+
+#: src/compress_dialog.rs
+msgid "Máxima (mais demorada)"
+msgstr "Максимальное (медленнее)"
+
+#: src/compress_dialog.rs
+msgid "Abre em qualquer sistema: Windows, macOS e Linux."
+msgstr "Открывается в любой системе: Windows, macOS и Linux."
+
+#: src/compress_dialog.rs
+msgid "Rápido e muito usado no Linux."
+msgstr "Быстрый и широко распространённый в Linux."
+
+#: src/compress_dialog.rs
+msgid "Costuma ficar menor que o .tar.gz, mas demora mais."
+msgstr "Обычно меньше, чем .tar.gz, но создаётся дольше."
+
+#: src/compress_dialog.rs
+msgid "Costuma ser o menor de todos, mas é o mais demorado."
+msgstr "Обычно самый маленький, но и самый медленный."
+
+#: src/compress_dialog.rs
+msgid "Só junta os itens num arquivo, sem comprimir."
+msgstr "Только объединяет объекты в один файл, без сжатия."
+
+#: src/compress_dialog.rs
+msgid "Será criado “{}”."
+msgstr "Будет создан файл «{}»."
+
+#: src/compress_dialog.rs
+msgid "O nome é longo demais."
+msgstr "Имя слишком длинное."
 
 #: src/file_ops.rs
 msgid "Extraindo “{}”"
@@ -2127,8 +2180,8 @@ msgid "Extrair aqui"
 msgstr "Распаковать сюда"
 
 #: src/item_view.rs src/palette.rs
-msgid "Comprimir em .zip"
-msgstr "Сжать в .zip"
+msgid "Comprimir em…"
+msgstr "Сжать…"
 
 #: src/item_view.rs
 msgid "Comparar com…"
@@ -2365,8 +2418,8 @@ msgid "duplicados repetidos copias iguais liberar espaco limpar"
 msgstr "дубликаты повторы копии одинаковые освободить место очистить"
 
 #: src/palette.rs
-msgid "zip compactar"
-msgstr "zip архивировать упаковать"
+msgid "compactar zip tar gz bz2 xz"
+msgstr "архивировать упаковать zip tar gz bz2 xz"
 
 #: src/palette.rs
 msgid "descompactar descomprimir unzip zip tar gz rar 7z"

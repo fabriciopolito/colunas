@@ -1386,8 +1386,8 @@ pub fn copy_paths(files: &[gio::File]) {
     gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD).set_text(&text);
 }
 
-/// Comprime em .zip (formato padrão, com nomes em UTF-8, que abre em
-/// qualquer sistema). Um item: "nome.zip"; vários: "Arquivo.zip".
+/// Comprime os itens na pasta `dir`. Antes, a janela "Comprimir" pergunta
+/// o nome, o formato e quanto comprimir.
 pub fn compress(
     parent: Option<gtk::Window>,
     dir: gio::File,
@@ -1395,29 +1395,26 @@ pub fn compress(
     on_done: impl FnOnce(Vec<gio::File>) + 'static,
 ) {
     let paths: Vec<std::path::PathBuf> = files.iter().filter_map(|f| f.path()).collect();
-    if dir.path().is_none() || paths.len() != files.len() {
+    let Some(dir) = dir.path().filter(|_| paths.len() == files.len()) else {
         util::show_error(parent.as_ref(), tr!("Não foi possível comprimir"), tr!("Só é possível comprimir arquivos de pastas locais."));
         return;
-    }
+    };
     if files.is_empty() {
         return;
     }
-    let archive = if files.len() == 1 {
-        let name = util::file_name(&files[0]);
-        util::unique_child(&dir, &format!("{name}.zip"), |n| format!("{name} {n}.zip"))
-    } else {
-        util::unique_child(&dir, tr!("Arquivo.zip"), |n| tr!("Arquivo {}.zip", n))
-    };
-    let Some(archive_path) = archive.path() else { return };
-    let title = tr!("Comprimindo {}", count_text(paths.len()));
-    run_task(
-        parent,
-        title,
-        Some(n_!("Comprimir")),
-        oplog::Kind::Compress,
-        move |t| crate::archive::compress_zip(&paths, &archive_path, t).map(|()| vec![archive_path]),
-        on_done,
-    );
+    // Um item: o nome dele; vários: "Arquivo".
+    let name = if files.len() == 1 { util::file_name(&files[0]) } else { trc!("arquivo-comprimido", "Arquivo").to_string() };
+    let p2 = parent.clone();
+    crate::compress_dialog::show(parent.as_ref(), &dir.clone(), &name, move |choice| {
+        run_task(
+            p2,
+            tr!("Comprimindo {}", count_text(paths.len())),
+            Some(n_!("Comprimir")),
+            oplog::Kind::Compress,
+            move |t| crate::archive::compress(&paths, &dir, &choice.stem, choice.format, choice.level, t).map(|path| vec![path]),
+            on_done,
+        );
+    });
 }
 
 /// Extrai arquivos comprimidos (zip, tar, tar.gz, tar.bz2, tar.xz, .gz,

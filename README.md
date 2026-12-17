@@ -448,9 +448,12 @@ artist, album, year and genre. With **View › Play Music When Selected**
 turned on, the music starts on its own when you select the file. Only one
 plays at a time, and it stops when you switch files.
 
-**Compress and extract.** “Compress to .zip” (context menu or palette)
-creates a standard .zip with UTF-8 file names: accented characters show up
-correctly on any system and in any archiver. “Extract Here” appears when
+**Compress and extract.** “Compress…” (context menu or palette) asks
+for the name, the format (.zip, .tar.gz, .tar.xz, .tar.bz2 or .tar) and the
+compression level (fast, normal or maximum); pressing Enter creates a
+standard .zip with UTF-8 file names: accented characters show up correctly
+on any system and in any archiver. No external program is needed, and an
+existing file is never replaced. “Extract Here” appears when
 the selected items are archives: zip, tar, tar.gz (tgz), tar.bz2, tar.xz,
 .gz, .bz2 and .xz are extracted by Colunas itself; if the content is a
 single item, it goes straight into the folder, otherwise it goes into a
@@ -668,7 +671,8 @@ You can delete any of these files to go back to the defaults.
 - `src/editor.rs` — text editing: what can be edited and safe saving
 - `src/editor_window.rs` — editor window (save, keep a copy, search, warning on close)
 - `src/terminal.rs` — integrated terminal (VTE): panel, tabs, keys, dropping files, fallback to the system terminal
-- `src/archive.rs` — compress (zip) and extract (zip, tar, gz, bz2, xz)
+- `src/archive.rs` — compress (zip, tar, tar.gz, tar.bz2, tar.xz) and extract (the same, plus gz, bz2, xz)
+- `src/compress_dialog.rs` — “Compress” dialog (name, format, level)
 - `src/batch_rename.rs` — rename several items from an example
 - `src/compare.rs` — compare and sync folders
 - `src/file_diff.rs` — compare two text files side by side
