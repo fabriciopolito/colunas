@@ -312,6 +312,11 @@ fn build_panel(file: &gio::File, fast_info: &gio::FileInfo, editable: bool) -> g
             return;
         }
 
+        // Arquivos comprimidos: botão "Ver conteúdo" (ver archive_browse).
+        if let Some(path) = crate::archive_browse::wants(&file, &info) {
+            crate::archive_browse::attach(&content_box, &image, path, cancel.clone());
+        }
+
         // Fotos: dimensões e dados da câmera (EXIF).
         if content_type.starts_with("image/") && !is_svg {
             if let Some(path) = file.path() {

@@ -1465,6 +1465,28 @@ pub fn extract(parent: Option<gtk::Window>, archives: Vec<gio::File>, on_done: i
     );
 }
 
+/// Extrai só alguns itens de um arquivo comprimido (`items`: caminhos de
+/// dentro dele, arrastados do "Ver conteúdo") na pasta `dest`, pela fila.
+pub fn extract_items(
+    parent: Option<gtk::Window>,
+    archive: std::path::PathBuf,
+    items: Vec<std::path::PathBuf>,
+    dest: std::path::PathBuf,
+) {
+    let title = match items.as_slice() {
+        [one] => tr!("Extraindo “{}”", one.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
+        _ => tr!("Extraindo {}", count_text(items.len())),
+    };
+    run_task(
+        parent,
+        title,
+        Some(n_!("Extrair")),
+        oplog::Kind::Extract,
+        move |t| crate::archive::extract_items(&archive, &items, &dest, t),
+        |_| {},
+    );
+}
+
 /// Formatos que o Colunas não extrai sozinho (7z, rar, zst...): usa o
 /// Gerenciador de compactação (file-roller) ou o 7z, se instalados.
 fn extract_external(parent: Option<&gtk::Window>, path: &std::path::Path) {

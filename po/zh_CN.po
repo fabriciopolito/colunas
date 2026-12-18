@@ -4500,3 +4500,39 @@ msgstr "“{}”：{}"
 msgctxt "item-em-conflito"
 msgid "Novo"
 msgstr "新项目"
+
+#: src/archive_browse.rs
+msgid "Ver conteúdo"
+msgstr "查看内容"
+
+#: src/archive_browse.rs
+msgid "O arquivo é grande demais para mostrar o conteúdo aqui."
+msgstr "文件太大，无法在此显示其内容。"
+
+#: src/archive_browse.rs
+msgid "O arquivo tem itens demais para mostrar o conteúdo aqui."
+msgstr "文件包含的项目太多，无法在此显示其内容。"
+
+#: src/archive_browse.rs
+msgid "O arquivo comprimido parece danificado ou incompleto."
+msgstr "压缩文件似乎已损坏或不完整。"
+
+#: src/archive_browse.rs
+msgid "Não foi possível ler o conteúdo do arquivo comprimido."
+msgstr "无法读取压缩文件的内容。"
+
+#: src/archive_browse.rs
+msgid "Este arquivo comprimido está vazio."
+msgstr "此压缩文件为空。"
+
+#: src/archive_browse.rs
+msgid "Arraste itens para uma pasta para extraí-los."
+msgstr "将项目拖到文件夹即可解压。"
+
+#: src/dnd.rs
+msgid "Só é possível extrair em pastas locais."
+msgstr "只能解压到本地文件夹。"
+
+#: src/archive.rs
+msgid "“{}” não está no arquivo comprimido"
+msgstr "“{}”不在压缩文件中"

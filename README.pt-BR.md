@@ -464,6 +464,14 @@ compactação do Mint (File Roller, instalado pelo `install-deps.sh`). As duas
 operações rodam em segundo plano, com barra de progresso e Cancelar, e
 Ctrl+Z manda o resultado para a Lixeira.
 
+**Ver o conteúdo de arquivos comprimidos.** No painel de pré-visualização e
+no Quick Look, zip, tar, tar.gz, tar.bz2 e tar.xz ganham o botão “Ver
+conteúdo”, que mostra as pastas e os arquivos de dentro (a escolha vale para
+os próximos até fechar o Colunas). Antes de oferecer o botão, o arquivo é
+conferido inteiro num processo separado, com limite de memória, de CPU e de
+tempo: danificado, grande demais (.tar comprimido acima de 128 MB) ou com
+mais de 20.000 itens, aparece um aviso no lugar do botão.
+
 **Operações de arquivo.** Cópias, movimentos, compressões e extrações
 aparecem juntas numa janela só (ela abre sozinha quando algo demora mais de
 meio segundo, ou pela paleta: “Operações de arquivo”). Copiar, mover para
@@ -670,6 +678,7 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/editor_window.rs` — janela de edição (salvar, manter cópia, buscar, aviso ao fechar)
 - `src/terminal.rs` — terminal integrado (VTE): painel, abas, teclas, soltar arquivos, plano B com o terminal do sistema
 - `src/archive.rs` — comprimir (zip, tar, tar.gz, tar.bz2, tar.xz) e extrair (os mesmos e gz, bz2, xz)
+- `src/archive_browse.rs` — “Ver conteúdo” de arquivos comprimidos (processo separado, com limites) e arrastar itens para extrair
 - `src/compress_dialog.rs` — janela “Comprimir” (nome, formato, compressão)
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas

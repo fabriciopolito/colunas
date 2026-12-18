@@ -699,6 +699,12 @@ pub fn child_main_if_requested() -> Option<i32> {
 }
 
 fn limit_resources() {
+    limit_child_resources(CHILD_MEMORY_BYTES, CHILD_CPU_SECONDS);
+}
+
+/// Limites de um processo filho (também o que lê arquivos comprimidos):
+/// memória, CPU e sem core dump.
+pub(crate) fn limit_child_resources(memory: u64, cpu_seconds: u64) {
     let set = |resource, soft: u64, hard: u64| {
         let lim = libc::rlimit { rlim_cur: soft as libc::rlim_t, rlim_max: hard as libc::rlim_t };
         // SAFETY: setrlimit só lê a estrutura passada.
@@ -706,8 +712,8 @@ fn limit_resources() {
             libc::setrlimit(resource, &lim);
         }
     };
-    set(libc::RLIMIT_AS, CHILD_MEMORY_BYTES, CHILD_MEMORY_BYTES);
-    set(libc::RLIMIT_CPU, CHILD_CPU_SECONDS, CHILD_CPU_SECONDS + 1);
+    set(libc::RLIMIT_AS, memory, memory);
+    set(libc::RLIMIT_CPU, cpu_seconds, cpu_seconds + 1);
     set(libc::RLIMIT_CORE, 0, 0);
 }
 

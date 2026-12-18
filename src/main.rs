@@ -8,6 +8,7 @@ mod i18n;
 mod about;
 mod admin;
 mod archive;
+mod archive_browse;
 mod audio;
 mod batch_rename;
 mod column_view;
@@ -75,6 +76,11 @@ fn main() -> glib::ExitCode {
     // Processo filho que só desenha um SVG (ver svg_preview): sai antes de
     // qualquer coisa do GTK.
     if let Some(code) = svg_preview::child_main_if_requested() {
+        std::process::exit(code);
+    }
+    // Processo filho que só lê o conteúdo de um arquivo comprimido (ver
+    // archive_browse).
+    if let Some(code) = archive_browse::child_main_if_requested() {
         std::process::exit(code);
     }
     // Idioma escolhido (antes do GTK, para os textos dele seguirem a escolha).

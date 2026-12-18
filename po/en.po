@@ -4609,3 +4609,39 @@ msgstr "“{}”: {}"
 msgctxt "item-em-conflito"
 msgid "Novo"
 msgstr "New"
+
+#: src/archive_browse.rs
+msgid "Ver conteúdo"
+msgstr "View contents"
+
+#: src/archive_browse.rs
+msgid "O arquivo é grande demais para mostrar o conteúdo aqui."
+msgstr "The file is too large to show its contents here."
+
+#: src/archive_browse.rs
+msgid "O arquivo tem itens demais para mostrar o conteúdo aqui."
+msgstr "The file has too many items to show its contents here."
+
+#: src/archive_browse.rs
+msgid "O arquivo comprimido parece danificado ou incompleto."
+msgstr "The archive appears to be damaged or incomplete."
+
+#: src/archive_browse.rs
+msgid "Não foi possível ler o conteúdo do arquivo comprimido."
+msgstr "Could not read the contents of the archive."
+
+#: src/archive_browse.rs
+msgid "Este arquivo comprimido está vazio."
+msgstr "This archive is empty."
+
+#: src/archive_browse.rs
+msgid "Arraste itens para uma pasta para extraí-los."
+msgstr "Drag items to a folder to extract them."
+
+#: src/dnd.rs
+msgid "Só é possível extrair em pastas locais."
+msgstr "Extracting is only possible to local folders."
+
+#: src/archive.rs
+msgid "“{}” não está no arquivo comprimido"
+msgstr "“{}” is not in the archive"

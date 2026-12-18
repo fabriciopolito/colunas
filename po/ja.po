@@ -4500,3 +4500,39 @@ msgstr "「{}」: {}"
 msgctxt "item-em-conflito"
 msgid "Novo"
 msgstr "新規"
+
+#: src/archive_browse.rs
+msgid "Ver conteúdo"
+msgstr "内容を表示"
+
+#: src/archive_browse.rs
+msgid "O arquivo é grande demais para mostrar o conteúdo aqui."
+msgstr "ファイルが大きすぎるため、ここに内容を表示できません。"
+
+#: src/archive_browse.rs
+msgid "O arquivo tem itens demais para mostrar o conteúdo aqui."
+msgstr "項目が多すぎるため、ここに内容を表示できません。"
+
+#: src/archive_browse.rs
+msgid "O arquivo comprimido parece danificado ou incompleto."
+msgstr "アーカイブが破損しているか、不完全なようです。"
+
+#: src/archive_browse.rs
+msgid "Não foi possível ler o conteúdo do arquivo comprimido."
+msgstr "アーカイブの内容を読み込めませんでした。"
+
+#: src/archive_browse.rs
+msgid "Este arquivo comprimido está vazio."
+msgstr "このアーカイブは空です。"
+
+#: src/archive_browse.rs
+msgid "Arraste itens para uma pasta para extraí-los."
+msgstr "項目をフォルダーにドラッグすると展開できます。"
+
+#: src/dnd.rs
+msgid "Só é possível extrair em pastas locais."
+msgstr "展開できるのはローカルフォルダーだけです。"
+
+#: src/archive.rs
+msgid "“{}” não está no arquivo comprimido"
+msgstr "「{}」はアーカイブにありません"

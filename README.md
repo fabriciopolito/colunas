@@ -463,6 +463,14 @@ Archive Manager (File Roller, installed by `install-deps.sh`). Both
 operations run in the background, with a progress bar and Cancel, and
 Ctrl+Z sends the result to the Trash.
 
+**View archive contents.** In the preview pane and in Quick Look, zip, tar,
+tar.gz, tar.bz2 and tar.xz get a “View contents” button that shows the
+folders and files inside (the choice carries over to the next ones until
+Colunas is closed). Before the button is offered, the whole archive is
+checked in a separate process with memory, CPU and time limits: if it is
+damaged, too large (compressed tar over 128 MB) or has more than 20,000
+items, a notice replaces the button.
+
 **File operations.** Copies, moves, compressions and extractions appear
 together in a single window (it opens on its own when something takes
 longer than half a second, or from the palette: “File Operations”). Copy,
@@ -672,6 +680,7 @@ You can delete any of these files to go back to the defaults.
 - `src/editor_window.rs` — editor window (save, keep a copy, search, warning on close)
 - `src/terminal.rs` — integrated terminal (VTE): panel, tabs, keys, dropping files, fallback to the system terminal
 - `src/archive.rs` — compress (zip, tar, tar.gz, tar.bz2, tar.xz) and extract (the same, plus gz, bz2, xz)
+- `src/archive_browse.rs` — “View contents” of archives (separate process with limits) and dragging items out to extract
 - `src/compress_dialog.rs` — “Compress” dialog (name, format, level)
 - `src/batch_rename.rs` — rename several items from an example
 - `src/compare.rs` — compare and sync folders

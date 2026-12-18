@@ -11,6 +11,7 @@
 //! receber itens.
 
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::glib::translate::{IntoGlib, ToGlibPtr};
@@ -23,6 +24,10 @@ use crate::location::{self, Context, DragRights};
 use crate::util;
 
 const URI_LIST: &str = "text/uri-list";
+/// Protocolo "XDS" (X Direct Save): quem recebe diz a pasta, e quem
+/// arrasta salva lá. É o que o Gerenciador de compactação usa para extrair
+/// arrastando, e o que o Nemo, o Caja, o Thunar e o Dolphin aceitam.
+const XDS: &str = "XdndDirectSave0";
 
 thread_local! {
     /// Arquivos sendo arrastados de dentro do próprio Colunas (se houver).
@@ -30,6 +35,9 @@ thread_local! {
     /// Os itens arrastados já classificados, guardados no começo do
     /// arrasto: o endereço sozinho não diz que o item veio de Recentes.
     static DRAG_CTX: RefCell<Option<Context>> = const { RefCell::new(None) };
+    /// Itens de um arquivo comprimido sendo arrastados (do "Ver conteúdo"):
+    /// o arquivo e os caminhos de dentro dele.
+    static ARCHIVE_DRAG: RefCell<Option<(PathBuf, Vec<PathBuf>)>> = const { RefCell::new(None) };
 }
 
 /// O que os itens do arrasto em andamento permitem, se ele saiu do Colunas.
@@ -71,7 +79,7 @@ pub fn tree_source(tree: &gtk::TreeView, selected: impl Fn() -> Vec<Selected> + 
         );
     }
     connect_source(tree.upcast_ref(), selected);
-    keep_selection_for_drag(tree.upcast_ref(), tree_ops(tree));
+    keep_selection_for_drag(tree.upcast_ref(), tree_ops(tree), targets(), source_actions());
 }
 
 /// Clique pendente num item que já estava selecionado.
@@ -158,7 +166,7 @@ fn icon_ops(icons: &gtk::IconView) -> ViewOps {
 /// - se o mouse se mover, o arrasto começa com todos os selecionados;
 /// - se soltar sem arrastar, fica selecionado só o item clicado (como num
 ///   clique normal); o duplo clique continua abrindo o item.
-fn keep_selection_for_drag(widget: &gtk::Widget, ops: ViewOps) {
+fn keep_selection_for_drag(widget: &gtk::Widget, ops: ViewOps, targets: Vec<gtk::TargetEntry>, actions: gdk::DragAction) {
     let ops = Rc::new(ops);
     let state: Rc<RefCell<PendingPress>> = Rc::new(RefCell::new(PendingPress::default()));
 
@@ -219,9 +227,9 @@ fn keep_selection_for_drag(widget: &gtk::Widget, ops: ViewOps) {
             return gtk::glib::Propagation::Proceed;
         }
         st.borrow_mut().dragging = true;
-        let targets = gtk::TargetList::new(&targets());
+        let targets = gtk::TargetList::new(&targets);
         // -1, -1: o GTK usa a posição do próprio evento.
-        view.drag_begin_with_coordinates(&targets, source_actions(), 1, Some(event), -1, -1);
+        view.drag_begin_with_coordinates(&targets, actions, 1, Some(event), -1, -1);
         gtk::glib::Propagation::Stop
     });
 
@@ -288,7 +296,7 @@ pub fn icon_source(icons: &gtk::IconView, selected: impl Fn() -> Vec<Selected> +
         );
     }
     connect_source(icons.upcast_ref(), selected);
-    keep_selection_for_drag(icons.upcast_ref(), icon_ops(icons));
+    keep_selection_for_drag(icons.upcast_ref(), icon_ops(icons), targets(), source_actions());
 }
 
 /// Permite arrastar arquivos a partir de um widget qualquer (ex.: uma linha
@@ -335,6 +343,104 @@ fn connect_source(widget: &gtk::Widget, selected: impl Fn() -> Vec<Selected> + '
     });
 }
 
+fn archive_dragging() -> bool {
+    ARCHIVE_DRAG.with(|d| d.borrow().is_some())
+}
+
+/// Por que não se pode extrair em `dir` (só em pastas locais que aceitam
+/// receber itens). `None`: pode.
+fn extract_refusal(dir: &gio::File) -> Option<&'static str> {
+    if let Some(refusal) = location::drop_refusal(dir) {
+        return Some(location::reason(refusal));
+    }
+    (!dir.is_native() || dir.path().is_none()).then(|| tr!("Só é possível extrair em pastas locais."))
+}
+
+fn is_x11(widget: &impl IsA<gtk::Widget>) -> bool {
+    widget.display().type_().name() == "GdkX11Display"
+}
+
+/// Permite arrastar itens do conteúdo de um arquivo comprimido (lista do
+/// "Ver conteúdo") para extrair só eles: para uma pasta do Colunas ou, no
+/// X11, para o Nemo, a área de trabalho e outros que aceitam XDS. Nada é
+/// extraído antes de soltar. `selected` devolve os caminhos de dentro do
+/// arquivo dos itens selecionados.
+pub fn extract_source(tree: &gtk::TreeView, archive: PathBuf, selected: impl Fn() -> Vec<PathBuf> + 'static) {
+    let target = std::ffi::CString::new(XDS).unwrap();
+    let entry = gtk::ffi::GtkTargetEntry { target: target.as_ptr() as *mut _, flags: 0, info: 0 };
+    unsafe {
+        gtk::ffi::gtk_tree_view_enable_model_drag_source(
+            tree.to_glib_none().0,
+            gdk::ffi::GDK_BUTTON1_MASK,
+            &entry,
+            1,
+            gdk::DragAction::COPY.into_glib(),
+        );
+    }
+    let targets = vec![gtk::TargetEntry::new(XDS, gtk::TargetFlags::empty(), 0)];
+    keep_selection_for_drag(tree.upcast_ref(), tree_ops(tree), targets, gdk::DragAction::COPY);
+
+    let xds = || gdk::Atom::intern(XDS);
+    let text = || gdk::Atom::intern("text/plain");
+    tree.connect_drag_begin(move |w, ctx| {
+        let items = selected();
+        // Nome sugerido para quem recebe; daqui só se usa a pasta que ele devolver.
+        let name = items
+            .first()
+            .and_then(|p| p.file_name())
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_else(|| "item".into());
+        if is_x11(w) {
+            gdk::property_change(
+                &ctx.source_window(),
+                &xds(),
+                &text(),
+                8,
+                gdk::PropMode::Replace,
+                gdk::ChangeData::UChars(name.as_bytes()),
+            );
+        }
+        let drag = (!items.is_empty()).then(|| (archive.clone(), items));
+        ARCHIVE_DRAG.with(|d| *d.borrow_mut() = drag);
+    });
+    tree.connect_drag_data_get(move |w, ctx, data, _, _| {
+        if data.target() != xds() {
+            return;
+        }
+        // Quem recebe gravou na propriedade o endereço (pasta + nome).
+        let dir = gdk::property_get(&ctx.source_window(), &xds(), &text(), 0, 4096, 0)
+            .and_then(|(_, _, value)| String::from_utf8(value).ok())
+            .map(|uri| gio::File::for_uri(uri.trim_end_matches('\0')))
+            .and_then(|f| f.parent());
+        let refusal = match &dir {
+            Some(dir) => extract_refusal(dir),
+            None => Some(tr!("Só é possível extrair em pastas locais.")),
+        };
+        // Uma vez só por arrasto, mesmo que peçam de novo.
+        let taken = if refusal.is_none() { ARCHIVE_DRAG.with(|d| d.borrow_mut().take()) } else { None };
+        let ok = taken.is_some();
+        data.set(&data.target(), 8, if ok { b"S" } else { b"E" });
+        match (taken, dir.and_then(|d| d.path())) {
+            (Some((archive, items)), Some(dir)) => file_ops::extract_items(util::parent_window(w), archive, items, dir),
+            _ => {
+                if let Some(reason) = refusal {
+                    util::show_info(util::parent_window(w).as_ref(), tr!("Não é possível soltar aqui"), reason);
+                }
+            }
+        }
+    });
+    tree.connect_drag_end(move |w, ctx| {
+        ARCHIVE_DRAG.with(|d| *d.borrow_mut() = None);
+        if is_x11(w) {
+            gdk::property_delete(&ctx.source_window(), &xds());
+        }
+    });
+    // Só copiamos: o GTK não deve remover linhas da lista.
+    tree.connect_drag_data_delete(|w, _| {
+        w.stop_signal_emission_by_name("drag-data-delete");
+    });
+}
+
 /// Onde soltar: a pasta de destino e, se for uma linha de pasta, o caminho
 /// dela (para destacar).
 pub struct DropSpot {
@@ -362,6 +468,14 @@ pub fn dest(
         let highlight = highlight.clone();
         let chosen = chosen.clone();
         widget.connect_drag_motion(move |w, ctx, x, y, time| {
+            // Itens de um arquivo comprimido: só extrair (copiar), numa pasta local.
+            if archive_dragging() {
+                let spot = locate(x, y).filter(|s| extract_refusal(&s.dir).is_none());
+                highlight(spot.as_ref().and_then(|s| s.row.as_ref()));
+                let action = if spot.is_some() { gdk::DragAction::COPY } else { gdk::DragAction::empty() };
+                ctx.drag_status(action, time);
+                return true;
+            }
             let Some(spot) = locate(x, y) else {
                 highlight(None);
                 ctx.drag_status(gdk::DragAction::empty(), time);
@@ -409,10 +523,24 @@ pub fn dest(
         let highlight = highlight.clone();
         widget.connect_drag_leave(move |_, _, _| highlight(None));
     }
-    widget.connect_drag_drop(|w, ctx, _x, _y, time| {
-        w.drag_get_data(ctx, &gdk::Atom::intern(URI_LIST), time);
-        true
-    });
+    {
+        let locate = locate.clone();
+        let highlight = highlight.clone();
+        widget.connect_drag_drop(move |w, ctx, x, y, time| {
+            if archive_dragging() {
+                highlight(None);
+                let dir = locate(x, y).map(|s| s.dir).filter(|d| extract_refusal(d).is_none());
+                let taken = ARCHIVE_DRAG.with(|d| d.borrow_mut().take());
+                ctx.drag_finish(dir.is_some() && taken.is_some(), false, time);
+                if let (Some(dir), Some((archive, items))) = (dir.and_then(|d| d.path()), taken) {
+                    file_ops::extract_items(util::parent_window(w), archive, items, dir);
+                }
+                return true;
+            }
+            w.drag_get_data(ctx, &gdk::Atom::intern(URI_LIST), time);
+            true
+        });
+    }
     widget.connect_drag_data_received(move |w, ctx, x, y, data, _info, time| {
         highlight(None);
         let files: Vec<gio::File> = data.uris().iter().map(|u| gio::File::for_uri(u)).collect();
