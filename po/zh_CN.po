@@ -4536,3 +4536,474 @@ msgstr "只能解压到本地文件夹。"
 #: src/archive.rs
 msgid "“{}” não está no arquivo comprimido"
 msgstr "“{}”不在压缩文件中"
+
+#: src/git_panel.rs
+msgid "Projeto Git: {}"
+msgstr "Git 项目：{}"
+
+#: src/git_panel.rs
+msgid "Branch: {}"
+msgstr "分支：{}"
+
+#: src/git_panel.rs
+msgid "Sem branch (HEAD solto): {}"
+msgstr "无分支（分离的 HEAD）：{}"
+
+#: src/git_panel.rs
+msgid "Clique para mostrar ou esconder o painel do projeto."
+msgstr "点击以显示或隐藏项目面板。"
+
+#: src/git_panel.rs
+msgid "Este repositório pertence a outro usuário. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "此仓库属于其他用户。出于安全考虑，Colunas 不读取其详细信息。"
+
+#: src/git_panel.rs
+msgid "O repositório usa uma pasta de trabalho em outro lugar. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "此仓库的工作文件夹位于其他位置。出于安全考虑，Colunas 不读取其详细信息。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório. Ele pode estar danificado ou usar um recurso que o Colunas não conhece."
+msgstr "无法读取仓库。它可能已损坏，或使用了 Colunas 不认识的功能。"
+
+#: src/git_panel.rs
+msgid "O repositório demorou demais para responder."
+msgstr "仓库响应时间过长。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório."
+msgstr "无法读取仓库。"
+
+#: src/git_panel.rs
+msgid "Com conflito"
+msgstr "有冲突"
+
+#: src/git_panel.rs
+msgid "Adicionado"
+msgstr "已添加"
+
+#: src/git_panel.rs
+msgid "Removido"
+msgstr "已删除"
+
+#: src/git_panel.rs
+msgctxt "git"
+msgid "Modificado"
+msgstr "已修改"
+
+#: src/git_panel.rs
+msgid "Não rastreado"
+msgstr "未跟踪"
+
+#: src/git_panel.rs
+msgid "{} (sem commits ainda)"
+msgstr "{}（尚无提交）"
+
+#: src/git_panel.rs
+msgid "Nenhum (HEAD solto em {})"
+msgstr "无（分离的 HEAD 位于 {}）"
+
+#: src/git_panel.rs
+msgid "Desconhecido"
+msgstr "未知"
+
+#: src/git_panel.rs
+msgid "<b>Projeto Git</b>"
+msgstr "<b>Git 项目</b>"
+
+#: src/git_panel.rs
+msgid "Esconder o painel do projeto Git"
+msgstr "隐藏 Git 项目面板"
+
+#: src/git_panel.rs
+msgid "A pasta aberta não faz parte de um projeto Git."
+msgstr "打开的文件夹不属于 Git 项目。"
+
+#: src/git_panel.rs
+msgid "Lendo o repositório…"
+msgstr "正在读取仓库…"
+
+#: src/git_panel.rs
+msgid "Branch"
+msgstr "分支"
+
+#: src/git_panel.rs
+msgid "Último commit"
+msgstr "最近一次提交"
+
+#: src/git_panel.rs
+msgid "Alterações"
+msgstr "更改"
+
+#: src/git_panel.rs
+msgid "Nenhuma alteração."
+msgstr "没有更改。"
+
+#: src/git_panel.rs
+msgid "Ler o repositório de novo"
+msgstr "重新读取仓库"
+
+#: src/git_panel.rs
+msgid "Nenhum commit ainda."
+msgstr "尚无提交。"
+
+#: src/git_panel.rs
+msgid "Sem alterações"
+msgstr "没有更改"
+
+#: src/git_panel.rs
+msgid "Painel do projeto Git"
+msgstr "Git 项目面板"
+
+#: src/git_panel.rs
+msgid "Mostrando {} de {} alteração."
+msgid_plural "Mostrando {} de {} alterações."
+msgstr[0] "显示 {} 项，共 {} 项更改。"
+
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o arquivo da pasta."
+msgstr "无法读取文件夹中的文件。"
+
+#: src/git_panel.rs
+msgid "Não foi possível preparar a versão do último commit."
+msgstr "无法准备最近一次提交中的版本。"
+
+#: src/git_panel.rs
+msgid "Não há o que comparar"
+msgstr "没有可比较的内容"
+
+#: src/git_panel.rs
+msgid "O arquivo é grande demais para comparar aqui."
+msgstr "文件太大，无法在此比较。"
+
+#: src/git_panel.rs
+msgid "O arquivo é novo: ele ainda não existe no último commit."
+msgstr "这是新文件：最近一次提交中还没有它。"
+
+#: src/git_panel.rs
+msgid "O arquivo está fora da pasta do projeto."
+msgstr "该文件位于项目文件夹之外。"
+
+#: src/git_panel.rs
+msgid "O arquivo foi apagado da pasta: ele só existe no último commit."
+msgstr "该文件已从文件夹中删除：它只存在于最近一次提交中。"
+
+#: src/git_panel.rs
+msgid "O arquivo não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "该文件不是文本（图像、程序、PDF…），因此无法显示各行。"
+
+#: src/git_panel.rs
+msgid "O item não é um arquivo comum (pasta, atalho ou submódulo)."
+msgstr "该项目不是普通文件（文件夹、链接或子模块）。"
+
+#: src/git_panel.rs
+msgid "O projeto ainda não tem commits."
+msgstr "该项目尚无提交。"
+
+#: src/git_panel.rs
+msgid "Merge em andamento"
+msgstr "合并进行中"
+
+#: src/git_panel.rs
+msgid "Revert em andamento"
+msgstr "还原进行中"
+
+#: src/git_panel.rs
+msgid "Cherry-pick em andamento"
+msgstr "拣选进行中"
+
+#: src/git_panel.rs
+msgid "Bisect em andamento"
+msgstr "二分查找进行中"
+
+#: src/git_panel.rs
+msgid "Rebase em andamento"
+msgstr "变基进行中"
+
+#: src/git_panel.rs
+msgid "Aplicação de patches em andamento"
+msgstr "正在应用补丁"
+
+#: src/git_panel.rs
+msgid "Copiar branch"
+msgstr "复制分支"
+
+#: src/git_panel.rs
+msgid "Copiar hash"
+msgstr "复制哈希"
+
+#: src/git_panel.rs
+msgid "{} arquivo com conflito"
+msgid_plural "{} arquivos com conflito"
+msgstr[0] "{} 个文件有冲突"
+
+#: src/git_panel.rs
+msgid "Com conflito ({})"
+msgstr "有冲突 ({})"
+
+#: src/git_panel.rs
+msgid "Preparadas para o commit ({})"
+msgstr "已暂存待提交 ({})"
+
+#: src/git_panel.rs
+msgid "Não preparadas ({})"
+msgstr "未暂存 ({})"
+
+#: src/git_panel.rs
+msgid "Não rastreadas ({})"
+msgstr "未跟踪 ({})"
+
+#: src/git_panel.rs
+msgid "O arquivo foi tirado da versão preparada: ele só existe no último commit."
+msgstr "该文件已从暂存版本中移除：它只存在于最近一次提交中。"
+
+#: src/git_panel.rs
+msgid "O arquivo não está na versão preparada."
+msgstr "该文件不在暂存版本中。"
+
+#: src/git_panel.rs
+msgid "preparado"
+msgstr "已暂存"
+
+#: src/git_panel.rs
+msgid "{} com conflito"
+msgid_plural "{} com conflito"
+msgstr[0] "{} 个冲突"
+
+#: src/git_panel.rs
+msgid "{} preparada"
+msgid_plural "{} preparadas"
+msgstr[0] "{} 个已暂存"
+
+#: src/git_panel.rs
+msgid "{} não preparada"
+msgid_plural "{} não preparadas"
+msgstr[0] "{} 个未暂存"
+
+#: src/git_panel.rs
+msgid "{} nova"
+msgid_plural "{} novas"
+msgstr[0] "{} 个新文件"
+
+#: src/git_panel.rs
+msgid "agora há pouco"
+msgstr "刚刚"
+
+#: src/git_panel.rs
+msgid "há {} minuto"
+msgid_plural "há {} minutos"
+msgstr[0] "{} 分钟前"
+
+#: src/git_panel.rs
+msgid "há {} hora"
+msgid_plural "há {} horas"
+msgstr[0] "{} 小时前"
+
+#: src/git_panel.rs
+msgid "há {} dia"
+msgid_plural "há {} dias"
+msgstr[0] "{} 天前"
+
+#: src/git_panel.rs
+msgid "há {} semana"
+msgid_plural "há {} semanas"
+msgstr[0] "{} 周前"
+
+#: src/git_panel.rs
+msgid "há {} mês"
+msgid_plural "há {} meses"
+msgstr[0] "{} 个月前"
+
+#: src/git_panel.rs
+msgid "há {} ano"
+msgid_plural "há {} anos"
+msgstr[0] "{} 年前"
+
+#: src/git_panel.rs
+msgid "Branch de origem: {}"
+msgstr "上游分支：{}"
+
+#: src/git_panel.rs
+msgid "Comparar com o branch de origem demorou demais."
+msgstr "与上游分支比较耗时过长。"
+
+#: src/git_panel.rs
+msgid "Copiar branch de origem"
+msgstr "复制上游分支"
+
+#: src/git_panel.rs
+msgid "Ele não existe aqui: foi apagado no servidor ou ainda não foi buscado."
+msgstr "它在这里不存在：已在服务器上删除，或尚未获取。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o branch de origem."
+msgstr "无法读取上游分支。"
+
+#: src/git_panel.rs
+msgid "Os números valem até a última busca no servidor."
+msgstr "这些数字以最后一次从服务器获取时为准。"
+
+#: src/git_panel.rs
+msgid "Sem branch de origem"
+msgstr "没有上游分支"
+
+#: src/git_panel.rs
+msgid "em dia"
+msgstr "已是最新"
+
+#: src/git_panel.rs
+msgid "não encontrado"
+msgstr "未找到"
+
+#: src/git_panel.rs
+msgid "Última busca no servidor: {}"
+msgstr "最后一次从服务器获取：{}"
+
+#: src/git_panel.rs
+msgid "{} à frente"
+msgid_plural "{} à frente"
+msgstr[0] "领先 {}"
+
+#: src/git_panel.rs
+msgid "{} atrás"
+msgid_plural "{} atrás"
+msgstr[0] "落后 {}"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não enviado"
+msgid_plural "{} commits ainda não enviados"
+msgstr[0] "{} 个提交尚未推送"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não trazido"
+msgid_plural "{} commits ainda não trazidos"
+msgstr[0] "{} 个提交尚未拉取"
+
+#: src/git_windows.rs
+msgid "(sem URL)"
+msgstr "(无 URL)"
+
+#: src/git_windows.rs
+msgid "Branches — {}"
+msgstr "分支 — {}"
+
+#: src/git_windows.rs
+msgid "Branches"
+msgstr "分支"
+
+#: src/git_windows.rs
+msgid "Busca:"
+msgstr "获取："
+
+#: src/git_windows.rs
+msgid "Copiar URL"
+msgstr "复制 URL"
+
+#: src/git_windows.rs
+msgid "Copiar nome do branch"
+msgstr "复制分支名"
+
+#: src/git_windows.rs
+msgid "Copiar nome do remoto"
+msgstr "复制远程名"
+
+#: src/git_windows.rs
+msgid "Copiar tudo"
+msgstr "全部复制"
+
+#: src/git_windows.rs
+msgid "Envio:"
+msgstr "推送："
+
+#: src/git_windows.rs
+msgid "Histórico — {}"
+msgstr "历史 — {}"
+
+#: src/git_windows.rs
+msgid "Histórico"
+msgstr "历史"
+
+#: src/git_windows.rs
+msgid "Locais ({})"
+msgstr "本地 ({})"
+
+#: src/git_windows.rs
+msgid "Mostrando os {} commits mais recentes."
+msgstr "显示最近的 {} 个提交。"
+
+#: src/git_windows.rs
+msgid "Nenhum branch ainda."
+msgstr "还没有分支。"
+
+#: src/git_windows.rs
+msgid "Nenhum remoto configurado."
+msgstr "未配置远程仓库。"
+
+#: src/git_windows.rs
+msgid "O histórico parou num commit que não pôde ser lido."
+msgstr "历史在一个无法读取的提交处停止。"
+
+#: src/git_windows.rs
+msgid "Remotos ({})"
+msgstr "远程 ({})"
+
+#: src/git_windows.rs
+msgid "Remotos — {}"
+msgstr "远程仓库 — {}"
+
+#: src/git_windows.rs
+msgid "Remotos"
+msgstr "远程"
+
+#: src/git_windows.rs
+msgid "Senhas e tokens das URLs não são mostrados."
+msgstr "URL 中的密码和令牌不会显示。"
+
+#: src/git_windows.rs
+msgid "Ver o histórico de commits"
+msgstr "查看提交历史"
+
+#: src/git_windows.rs
+msgid "Ver os branches do projeto"
+msgstr "查看项目分支"
+
+#: src/git_windows.rs
+msgid "Ver os remotos configurados"
+msgstr "查看已配置的远程仓库"
+
+#: src/git_panel.rs
+msgid "Indisponível: por segurança, o Colunas não lê os detalhes deste repositório."
+msgstr "不可用：出于安全考虑，Colunas 不读取此仓库的详细信息。"
+
+#: src/git_windows.rs
+msgid "atual"
+msgstr "当前"
+
+#: src/git_windows.rs
+msgid "merge"
+msgstr "合并"
+
+#: src/git_windows.rs
+msgid "Mostrando {} de {} branch."
+msgid_plural "Mostrando {} de {} branches."
+msgstr[0] "显示 {} / {} 个分支。"
+
+#: src/git_windows.rs
+msgid "{} branch local"
+msgid_plural "{} branches locais"
+msgstr[0] "{} 个本地分支"
+
+#: src/git_windows.rs
+msgid "{} branch remoto"
+msgid_plural "{} branches remotos"
+msgstr[0] "{} 个远程分支"
+
+#: src/git_windows.rs
+msgid "{} commit"
+msgid_plural "{} commits"
+msgstr[0] "{} 个提交"
+
+#: src/git_windows.rs
+msgid "{} remoto"
+msgid_plural "{} remotos"
+msgstr[0] "{} 个远程仓库"

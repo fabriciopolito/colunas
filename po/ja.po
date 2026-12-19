@@ -4536,3 +4536,474 @@ msgstr "展開できるのはローカルフォルダーだけです。"
 #: src/archive.rs
 msgid "“{}” não está no arquivo comprimido"
 msgstr "「{}」はアーカイブにありません"
+
+#: src/git_panel.rs
+msgid "Projeto Git: {}"
+msgstr "Git プロジェクト：{}"
+
+#: src/git_panel.rs
+msgid "Branch: {}"
+msgstr "ブランチ：{}"
+
+#: src/git_panel.rs
+msgid "Sem branch (HEAD solto): {}"
+msgstr "ブランチなし（切り離された HEAD）：{}"
+
+#: src/git_panel.rs
+msgid "Clique para mostrar ou esconder o painel do projeto."
+msgstr "クリックしてプロジェクトパネルを表示または非表示にします。"
+
+#: src/git_panel.rs
+msgid "Este repositório pertence a outro usuário. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "このリポジトリは別のユーザーのものです。安全のため、Colunas は詳細を読み取りません。"
+
+#: src/git_panel.rs
+msgid "O repositório usa uma pasta de trabalho em outro lugar. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "このリポジトリは別の場所の作業フォルダーを使っています。安全のため、Colunas は詳細を読み取りません。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório. Ele pode estar danificado ou usar um recurso que o Colunas não conhece."
+msgstr "リポジトリを読み取れませんでした。破損しているか、Colunas が知らない機能を使っている可能性があります。"
+
+#: src/git_panel.rs
+msgid "O repositório demorou demais para responder."
+msgstr "リポジトリの応答に時間がかかりすぎました。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório."
+msgstr "リポジトリを読み取れませんでした。"
+
+#: src/git_panel.rs
+msgid "Com conflito"
+msgstr "競合あり"
+
+#: src/git_panel.rs
+msgid "Adicionado"
+msgstr "追加"
+
+#: src/git_panel.rs
+msgid "Removido"
+msgstr "削除"
+
+#: src/git_panel.rs
+msgctxt "git"
+msgid "Modificado"
+msgstr "変更"
+
+#: src/git_panel.rs
+msgid "Não rastreado"
+msgstr "未追跡"
+
+#: src/git_panel.rs
+msgid "{} (sem commits ainda)"
+msgstr "{}（まだコミットなし）"
+
+#: src/git_panel.rs
+msgid "Nenhum (HEAD solto em {})"
+msgstr "なし（切り離された HEAD：{}）"
+
+#: src/git_panel.rs
+msgid "Desconhecido"
+msgstr "不明"
+
+#: src/git_panel.rs
+msgid "<b>Projeto Git</b>"
+msgstr "<b>Git プロジェクト</b>"
+
+#: src/git_panel.rs
+msgid "Esconder o painel do projeto Git"
+msgstr "Git プロジェクトパネルを隠す"
+
+#: src/git_panel.rs
+msgid "A pasta aberta não faz parte de um projeto Git."
+msgstr "開いているフォルダーは Git プロジェクトの一部ではありません。"
+
+#: src/git_panel.rs
+msgid "Lendo o repositório…"
+msgstr "リポジトリを読み取り中…"
+
+#: src/git_panel.rs
+msgid "Branch"
+msgstr "ブランチ"
+
+#: src/git_panel.rs
+msgid "Último commit"
+msgstr "最新のコミット"
+
+#: src/git_panel.rs
+msgid "Alterações"
+msgstr "変更"
+
+#: src/git_panel.rs
+msgid "Nenhuma alteração."
+msgstr "変更はありません。"
+
+#: src/git_panel.rs
+msgid "Ler o repositório de novo"
+msgstr "リポジトリを再読み込み"
+
+#: src/git_panel.rs
+msgid "Nenhum commit ainda."
+msgstr "まだコミットはありません。"
+
+#: src/git_panel.rs
+msgid "Sem alterações"
+msgstr "変更なし"
+
+#: src/git_panel.rs
+msgid "Painel do projeto Git"
+msgstr "Git プロジェクトパネル"
+
+#: src/git_panel.rs
+msgid "Mostrando {} de {} alteração."
+msgid_plural "Mostrando {} de {} alterações."
+msgstr[0] "{} 件を表示中（全 {} 件の変更）"
+
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o arquivo da pasta."
+msgstr "フォルダー内のファイルを読み取れませんでした。"
+
+#: src/git_panel.rs
+msgid "Não foi possível preparar a versão do último commit."
+msgstr "最新のコミットの版を準備できませんでした。"
+
+#: src/git_panel.rs
+msgid "Não há o que comparar"
+msgstr "比較するものがありません"
+
+#: src/git_panel.rs
+msgid "O arquivo é grande demais para comparar aqui."
+msgstr "ファイルが大きすぎるため、ここでは比較できません。"
+
+#: src/git_panel.rs
+msgid "O arquivo é novo: ele ainda não existe no último commit."
+msgstr "新しいファイルです。最新のコミットにはまだありません。"
+
+#: src/git_panel.rs
+msgid "O arquivo está fora da pasta do projeto."
+msgstr "ファイルはプロジェクトフォルダーの外にあります。"
+
+#: src/git_panel.rs
+msgid "O arquivo foi apagado da pasta: ele só existe no último commit."
+msgstr "ファイルはフォルダーから削除されています。最新のコミットにのみあります。"
+
+#: src/git_panel.rs
+msgid "O arquivo não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "ファイルがテキストではない（画像、プログラム、PDF…）ため、行を表示できません。"
+
+#: src/git_panel.rs
+msgid "O item não é um arquivo comum (pasta, atalho ou submódulo)."
+msgstr "通常のファイルではありません（フォルダー、リンク、サブモジュール）。"
+
+#: src/git_panel.rs
+msgid "O projeto ainda não tem commits."
+msgstr "プロジェクトにはまだコミットがありません。"
+
+#: src/git_panel.rs
+msgid "Merge em andamento"
+msgstr "マージ中"
+
+#: src/git_panel.rs
+msgid "Revert em andamento"
+msgstr "リバート中"
+
+#: src/git_panel.rs
+msgid "Cherry-pick em andamento"
+msgstr "チェリーピック中"
+
+#: src/git_panel.rs
+msgid "Bisect em andamento"
+msgstr "bisect 中"
+
+#: src/git_panel.rs
+msgid "Rebase em andamento"
+msgstr "リベース中"
+
+#: src/git_panel.rs
+msgid "Aplicação de patches em andamento"
+msgstr "パッチの適用中"
+
+#: src/git_panel.rs
+msgid "Copiar branch"
+msgstr "ブランチをコピー"
+
+#: src/git_panel.rs
+msgid "Copiar hash"
+msgstr "ハッシュをコピー"
+
+#: src/git_panel.rs
+msgid "{} arquivo com conflito"
+msgid_plural "{} arquivos com conflito"
+msgstr[0] "競合のあるファイル {} 件"
+
+#: src/git_panel.rs
+msgid "Com conflito ({})"
+msgstr "競合あり ({})"
+
+#: src/git_panel.rs
+msgid "Preparadas para o commit ({})"
+msgstr "コミット用にステージ済み ({})"
+
+#: src/git_panel.rs
+msgid "Não preparadas ({})"
+msgstr "未ステージ ({})"
+
+#: src/git_panel.rs
+msgid "Não rastreadas ({})"
+msgstr "未追跡 ({})"
+
+#: src/git_panel.rs
+msgid "O arquivo foi tirado da versão preparada: ele só existe no último commit."
+msgstr "このファイルはステージ済みの版から外されました。最新のコミットにのみあります。"
+
+#: src/git_panel.rs
+msgid "O arquivo não está na versão preparada."
+msgstr "このファイルはステージ済みの版にありません。"
+
+#: src/git_panel.rs
+msgid "preparado"
+msgstr "ステージ済み"
+
+#: src/git_panel.rs
+msgid "{} com conflito"
+msgid_plural "{} com conflito"
+msgstr[0] "{} 件の競合"
+
+#: src/git_panel.rs
+msgid "{} preparada"
+msgid_plural "{} preparadas"
+msgstr[0] "{} 件ステージ済み"
+
+#: src/git_panel.rs
+msgid "{} não preparada"
+msgid_plural "{} não preparadas"
+msgstr[0] "{} 件未ステージ"
+
+#: src/git_panel.rs
+msgid "{} nova"
+msgid_plural "{} novas"
+msgstr[0] "{} 件新規"
+
+#: src/git_panel.rs
+msgid "agora há pouco"
+msgstr "たった今"
+
+#: src/git_panel.rs
+msgid "há {} minuto"
+msgid_plural "há {} minutos"
+msgstr[0] "{} 分前"
+
+#: src/git_panel.rs
+msgid "há {} hora"
+msgid_plural "há {} horas"
+msgstr[0] "{} 時間前"
+
+#: src/git_panel.rs
+msgid "há {} dia"
+msgid_plural "há {} dias"
+msgstr[0] "{} 日前"
+
+#: src/git_panel.rs
+msgid "há {} semana"
+msgid_plural "há {} semanas"
+msgstr[0] "{} 週間前"
+
+#: src/git_panel.rs
+msgid "há {} mês"
+msgid_plural "há {} meses"
+msgstr[0] "{} か月前"
+
+#: src/git_panel.rs
+msgid "há {} ano"
+msgid_plural "há {} anos"
+msgstr[0] "{} 年前"
+
+#: src/git_panel.rs
+msgid "Branch de origem: {}"
+msgstr "上流ブランチ: {}"
+
+#: src/git_panel.rs
+msgid "Comparar com o branch de origem demorou demais."
+msgstr "上流ブランチとの比較に時間がかかりすぎました。"
+
+#: src/git_panel.rs
+msgid "Copiar branch de origem"
+msgstr "上流ブランチをコピー"
+
+#: src/git_panel.rs
+msgid "Ele não existe aqui: foi apagado no servidor ou ainda não foi buscado."
+msgstr "ここには存在しません。サーバーで削除されたか、まだ取得されていません。"
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o branch de origem."
+msgstr "上流ブランチを読み取れませんでした。"
+
+#: src/git_panel.rs
+msgid "Os números valem até a última busca no servidor."
+msgstr "数はサーバーからの最後の取得時点のものです。"
+
+#: src/git_panel.rs
+msgid "Sem branch de origem"
+msgstr "上流ブランチなし"
+
+#: src/git_panel.rs
+msgid "em dia"
+msgstr "最新"
+
+#: src/git_panel.rs
+msgid "não encontrado"
+msgstr "見つかりません"
+
+#: src/git_panel.rs
+msgid "Última busca no servidor: {}"
+msgstr "サーバーからの最後の取得: {}"
+
+#: src/git_panel.rs
+msgid "{} à frente"
+msgid_plural "{} à frente"
+msgstr[0] "{} 件先行"
+
+#: src/git_panel.rs
+msgid "{} atrás"
+msgid_plural "{} atrás"
+msgstr[0] "{} 件遅れ"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não enviado"
+msgid_plural "{} commits ainda não enviados"
+msgstr[0] "未プッシュのコミット {} 件"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não trazido"
+msgid_plural "{} commits ainda não trazidos"
+msgstr[0] "未取り込みのコミット {} 件"
+
+#: src/git_windows.rs
+msgid "(sem URL)"
+msgstr "(URL なし)"
+
+#: src/git_windows.rs
+msgid "Branches — {}"
+msgstr "ブランチ — {}"
+
+#: src/git_windows.rs
+msgid "Branches"
+msgstr "ブランチ"
+
+#: src/git_windows.rs
+msgid "Busca:"
+msgstr "取得:"
+
+#: src/git_windows.rs
+msgid "Copiar URL"
+msgstr "URL をコピー"
+
+#: src/git_windows.rs
+msgid "Copiar nome do branch"
+msgstr "ブランチ名をコピー"
+
+#: src/git_windows.rs
+msgid "Copiar nome do remoto"
+msgstr "リモート名をコピー"
+
+#: src/git_windows.rs
+msgid "Copiar tudo"
+msgstr "すべてコピー"
+
+#: src/git_windows.rs
+msgid "Envio:"
+msgstr "プッシュ:"
+
+#: src/git_windows.rs
+msgid "Histórico — {}"
+msgstr "履歴 — {}"
+
+#: src/git_windows.rs
+msgid "Histórico"
+msgstr "履歴"
+
+#: src/git_windows.rs
+msgid "Locais ({})"
+msgstr "ローカル ({})"
+
+#: src/git_windows.rs
+msgid "Mostrando os {} commits mais recentes."
+msgstr "最新の {} 件のコミットを表示しています。"
+
+#: src/git_windows.rs
+msgid "Nenhum branch ainda."
+msgstr "ブランチはまだありません。"
+
+#: src/git_windows.rs
+msgid "Nenhum remoto configurado."
+msgstr "リモートは設定されていません。"
+
+#: src/git_windows.rs
+msgid "O histórico parou num commit que não pôde ser lido."
+msgstr "読み取れないコミットで履歴が止まりました。"
+
+#: src/git_windows.rs
+msgid "Remotos ({})"
+msgstr "リモート ({})"
+
+#: src/git_windows.rs
+msgid "Remotos — {}"
+msgstr "リモート — {}"
+
+#: src/git_windows.rs
+msgid "Remotos"
+msgstr "リモート"
+
+#: src/git_windows.rs
+msgid "Senhas e tokens das URLs não são mostrados."
+msgstr "URL 内のパスワードとトークンは表示されません。"
+
+#: src/git_windows.rs
+msgid "Ver o histórico de commits"
+msgstr "コミット履歴を表示"
+
+#: src/git_windows.rs
+msgid "Ver os branches do projeto"
+msgstr "プロジェクトのブランチを表示"
+
+#: src/git_windows.rs
+msgid "Ver os remotos configurados"
+msgstr "設定済みのリモートを表示"
+
+#: src/git_panel.rs
+msgid "Indisponível: por segurança, o Colunas não lê os detalhes deste repositório."
+msgstr "利用できません: 安全のため、Colunas はこのリポジトリの詳細を読み取りません。"
+
+#: src/git_windows.rs
+msgid "atual"
+msgstr "現在"
+
+#: src/git_windows.rs
+msgid "merge"
+msgstr "マージ"
+
+#: src/git_windows.rs
+msgid "Mostrando {} de {} branch."
+msgid_plural "Mostrando {} de {} branches."
+msgstr[0] "{} / {} 件のブランチを表示"
+
+#: src/git_windows.rs
+msgid "{} branch local"
+msgid_plural "{} branches locais"
+msgstr[0] "ローカルブランチ {} 件"
+
+#: src/git_windows.rs
+msgid "{} branch remoto"
+msgid_plural "{} branches remotos"
+msgstr[0] "リモートブランチ {} 件"
+
+#: src/git_windows.rs
+msgid "{} commit"
+msgid_plural "{} commits"
+msgstr[0] "コミット {} 件"
+
+#: src/git_windows.rs
+msgid "{} remoto"
+msgid_plural "{} remotos"
+msgstr[0] "リモート {} 件"

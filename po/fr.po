@@ -4573,3 +4573,495 @@ msgstr "L’extraction n’est possible que vers des dossiers locaux."
 #: src/archive.rs
 msgid "“{}” não está no arquivo comprimido"
 msgstr "« {} » n’est pas dans l’archive"
+
+#: src/git_panel.rs
+msgid "Projeto Git: {}"
+msgstr "Projet Git : {}"
+
+#: src/git_panel.rs
+msgid "Branch: {}"
+msgstr "Branche : {}"
+
+#: src/git_panel.rs
+msgid "Sem branch (HEAD solto): {}"
+msgstr "Aucune branche (HEAD détaché) : {}"
+
+#: src/git_panel.rs
+msgid "Clique para mostrar ou esconder o painel do projeto."
+msgstr "Cliquez pour afficher ou masquer le panneau du projet."
+
+#: src/git_panel.rs
+msgid "Este repositório pertence a outro usuário. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "Ce dépôt appartient à un autre utilisateur. Par sécurité, Colunas n’en lit pas les détails."
+
+#: src/git_panel.rs
+msgid "O repositório usa uma pasta de trabalho em outro lugar. Por segurança, o Colunas não lê os detalhes dele."
+msgstr "Le dépôt utilise un dossier de travail situé ailleurs. Par sécurité, Colunas n’en lit pas les détails."
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório. Ele pode estar danificado ou usar um recurso que o Colunas não conhece."
+msgstr "Impossible de lire le dépôt. Il est peut-être endommagé ou utilise une fonction que Colunas ne connaît pas."
+
+#: src/git_panel.rs
+msgid "O repositório demorou demais para responder."
+msgstr "Le dépôt a mis trop de temps à répondre."
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o repositório."
+msgstr "Impossible de lire le dépôt."
+
+#: src/git_panel.rs
+msgid "Com conflito"
+msgstr "En conflit"
+
+#: src/git_panel.rs
+msgid "Adicionado"
+msgstr "Ajouté"
+
+#: src/git_panel.rs
+msgid "Removido"
+msgstr "Supprimé"
+
+#: src/git_panel.rs
+msgctxt "git"
+msgid "Modificado"
+msgstr "Modifié"
+
+#: src/git_panel.rs
+msgid "Não rastreado"
+msgstr "Non suivi"
+
+#: src/git_panel.rs
+msgid "{} (sem commits ainda)"
+msgstr "{} (pas encore de commit)"
+
+#: src/git_panel.rs
+msgid "Nenhum (HEAD solto em {})"
+msgstr "Aucune (HEAD détaché sur {})"
+
+#: src/git_panel.rs
+msgid "Desconhecido"
+msgstr "Inconnu"
+
+#: src/git_panel.rs
+msgid "<b>Projeto Git</b>"
+msgstr "<b>Projet Git</b>"
+
+#: src/git_panel.rs
+msgid "Esconder o painel do projeto Git"
+msgstr "Masquer le panneau du projet Git"
+
+#: src/git_panel.rs
+msgid "A pasta aberta não faz parte de um projeto Git."
+msgstr "Le dossier ouvert ne fait pas partie d’un projet Git."
+
+#: src/git_panel.rs
+msgid "Lendo o repositório…"
+msgstr "Lecture du dépôt…"
+
+#: src/git_panel.rs
+msgid "Branch"
+msgstr "Branche"
+
+#: src/git_panel.rs
+msgid "Último commit"
+msgstr "Dernier commit"
+
+#: src/git_panel.rs
+msgid "Alterações"
+msgstr "Modifications"
+
+#: src/git_panel.rs
+msgid "Nenhuma alteração."
+msgstr "Aucune modification."
+
+#: src/git_panel.rs
+msgid "Ler o repositório de novo"
+msgstr "Relire le dépôt"
+
+#: src/git_panel.rs
+msgid "Nenhum commit ainda."
+msgstr "Pas encore de commit."
+
+#: src/git_panel.rs
+msgid "Sem alterações"
+msgstr "Aucune modification"
+
+#: src/git_panel.rs
+msgid "Painel do projeto Git"
+msgstr "Panneau du projet Git"
+
+#: src/git_panel.rs
+msgid "Mostrando {} de {} alteração."
+msgid_plural "Mostrando {} de {} alterações."
+msgstr[0] "{} modification affichée sur {}."
+msgstr[1] "{} modifications affichées sur {}."
+
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o arquivo da pasta."
+msgstr "Impossible de lire le fichier du dossier."
+
+#: src/git_panel.rs
+msgid "Não foi possível preparar a versão do último commit."
+msgstr "Impossible de préparer la version du dernier commit."
+
+#: src/git_panel.rs
+msgid "Não há o que comparar"
+msgstr "Rien à comparer"
+
+#: src/git_panel.rs
+msgid "O arquivo é grande demais para comparar aqui."
+msgstr "Le fichier est trop volumineux pour être comparé ici."
+
+#: src/git_panel.rs
+msgid "O arquivo é novo: ele ainda não existe no último commit."
+msgstr "Le fichier est nouveau : il n’existe pas encore dans le dernier commit."
+
+#: src/git_panel.rs
+msgid "O arquivo está fora da pasta do projeto."
+msgstr "Le fichier se trouve hors du dossier du projet."
+
+#: src/git_panel.rs
+msgid "O arquivo foi apagado da pasta: ele só existe no último commit."
+msgstr "Le fichier a été supprimé du dossier : il n’existe que dans le dernier commit."
+
+#: src/git_panel.rs
+msgid "O arquivo não é texto (imagem, programa, PDF…), então não dá para mostrar as linhas."
+msgstr "Le fichier n’est pas du texte (image, programme, PDF…), ses lignes ne peuvent donc pas être affichées."
+
+#: src/git_panel.rs
+msgid "O item não é um arquivo comum (pasta, atalho ou submódulo)."
+msgstr "L’élément n’est pas un fichier ordinaire (dossier, lien ou sous-module)."
+
+#: src/git_panel.rs
+msgid "O projeto ainda não tem commits."
+msgstr "Le projet n’a pas encore de commit."
+
+#: src/git_panel.rs
+msgid "Merge em andamento"
+msgstr "Fusion en cours"
+
+#: src/git_panel.rs
+msgid "Revert em andamento"
+msgstr "Annulation (revert) en cours"
+
+#: src/git_panel.rs
+msgid "Cherry-pick em andamento"
+msgstr "Cherry-pick en cours"
+
+#: src/git_panel.rs
+msgid "Bisect em andamento"
+msgstr "Bisect en cours"
+
+#: src/git_panel.rs
+msgid "Rebase em andamento"
+msgstr "Rebase en cours"
+
+#: src/git_panel.rs
+msgid "Aplicação de patches em andamento"
+msgstr "Application de correctifs en cours"
+
+#: src/git_panel.rs
+msgid "Copiar branch"
+msgstr "Copier la branche"
+
+#: src/git_panel.rs
+msgid "Copiar hash"
+msgstr "Copier le hash"
+
+#: src/git_panel.rs
+msgid "{} arquivo com conflito"
+msgid_plural "{} arquivos com conflito"
+msgstr[0] "{} fichier en conflit"
+msgstr[1] "{} fichiers en conflit"
+
+#: src/git_panel.rs
+msgid "Com conflito ({})"
+msgstr "En conflit ({})"
+
+#: src/git_panel.rs
+msgid "Preparadas para o commit ({})"
+msgstr "Indexés pour le commit ({})"
+
+#: src/git_panel.rs
+msgid "Não preparadas ({})"
+msgstr "Non indexés ({})"
+
+#: src/git_panel.rs
+msgid "Não rastreadas ({})"
+msgstr "Non suivis ({})"
+
+#: src/git_panel.rs
+msgid "O arquivo foi tirado da versão preparada: ele só existe no último commit."
+msgstr "Le fichier a été retiré de la version indexée : il n’existe que dans le dernier commit."
+
+#: src/git_panel.rs
+msgid "O arquivo não está na versão preparada."
+msgstr "Le fichier n’est pas dans la version indexée."
+
+#: src/git_panel.rs
+msgid "preparado"
+msgstr "indexé"
+
+#: src/git_panel.rs
+msgid "{} com conflito"
+msgid_plural "{} com conflito"
+msgstr[0] "{} en conflit"
+msgstr[1] "{} en conflit"
+
+#: src/git_panel.rs
+msgid "{} preparada"
+msgid_plural "{} preparadas"
+msgstr[0] "{} indexé"
+msgstr[1] "{} indexés"
+
+#: src/git_panel.rs
+msgid "{} não preparada"
+msgid_plural "{} não preparadas"
+msgstr[0] "{} non indexé"
+msgstr[1] "{} non indexés"
+
+#: src/git_panel.rs
+msgid "{} nova"
+msgid_plural "{} novas"
+msgstr[0] "{} nouveau"
+msgstr[1] "{} nouveaux"
+
+#: src/git_panel.rs
+msgid "agora há pouco"
+msgstr "à l’instant"
+
+#: src/git_panel.rs
+msgid "há {} minuto"
+msgid_plural "há {} minutos"
+msgstr[0] "il y a {} minute"
+msgstr[1] "il y a {} minutes"
+
+#: src/git_panel.rs
+msgid "há {} hora"
+msgid_plural "há {} horas"
+msgstr[0] "il y a {} heure"
+msgstr[1] "il y a {} heures"
+
+#: src/git_panel.rs
+msgid "há {} dia"
+msgid_plural "há {} dias"
+msgstr[0] "il y a {} jour"
+msgstr[1] "il y a {} jours"
+
+#: src/git_panel.rs
+msgid "há {} semana"
+msgid_plural "há {} semanas"
+msgstr[0] "il y a {} semaine"
+msgstr[1] "il y a {} semaines"
+
+#: src/git_panel.rs
+msgid "há {} mês"
+msgid_plural "há {} meses"
+msgstr[0] "il y a {} mois"
+msgstr[1] "il y a {} mois"
+
+#: src/git_panel.rs
+msgid "há {} ano"
+msgid_plural "há {} anos"
+msgstr[0] "il y a {} an"
+msgstr[1] "il y a {} ans"
+
+#: src/git_panel.rs
+msgid "Branch de origem: {}"
+msgstr "Branche amont : {}"
+
+#: src/git_panel.rs
+msgid "Comparar com o branch de origem demorou demais."
+msgstr "La comparaison avec la branche amont a pris trop de temps."
+
+#: src/git_panel.rs
+msgid "Copiar branch de origem"
+msgstr "Copier la branche amont"
+
+#: src/git_panel.rs
+msgid "Ele não existe aqui: foi apagado no servidor ou ainda não foi buscado."
+msgstr "Elle n’existe pas ici : elle a été supprimée sur le serveur ou pas encore récupérée."
+
+#: src/git_panel.rs
+msgid "Não foi possível ler o branch de origem."
+msgstr "Impossible de lire la branche amont."
+
+#: src/git_panel.rs
+msgid "Os números valem até a última busca no servidor."
+msgstr "Les nombres valent jusqu’à la dernière récupération depuis le serveur."
+
+#: src/git_panel.rs
+msgid "Sem branch de origem"
+msgstr "Pas de branche amont"
+
+#: src/git_panel.rs
+msgid "em dia"
+msgstr "à jour"
+
+#: src/git_panel.rs
+msgid "não encontrado"
+msgstr "introuvable"
+
+#: src/git_panel.rs
+msgid "Última busca no servidor: {}"
+msgstr "Dernière récupération depuis le serveur : {}"
+
+#: src/git_panel.rs
+msgid "{} à frente"
+msgid_plural "{} à frente"
+msgstr[0] "{} en avance"
+msgstr[1] "{} en avance"
+
+#: src/git_panel.rs
+msgid "{} atrás"
+msgid_plural "{} atrás"
+msgstr[0] "{} en retard"
+msgstr[1] "{} en retard"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não enviado"
+msgid_plural "{} commits ainda não enviados"
+msgstr[0] "{} commit pas encore envoyé"
+msgstr[1] "{} commits pas encore envoyés"
+
+#: src/git_panel.rs
+msgid "{} commit ainda não trazido"
+msgid_plural "{} commits ainda não trazidos"
+msgstr[0] "{} commit pas encore récupéré"
+msgstr[1] "{} commits pas encore récupérés"
+
+#: src/git_windows.rs
+msgid "(sem URL)"
+msgstr "(pas d’URL)"
+
+#: src/git_windows.rs
+msgid "Branches — {}"
+msgstr "Branches — {}"
+
+#: src/git_windows.rs
+msgid "Branches"
+msgstr "Branches"
+
+#: src/git_windows.rs
+msgid "Busca:"
+msgstr "Récupération :"
+
+#: src/git_windows.rs
+msgid "Copiar URL"
+msgstr "Copier l’URL"
+
+#: src/git_windows.rs
+msgid "Copiar nome do branch"
+msgstr "Copier le nom de la branche"
+
+#: src/git_windows.rs
+msgid "Copiar nome do remoto"
+msgstr "Copier le nom du dépôt distant"
+
+#: src/git_windows.rs
+msgid "Copiar tudo"
+msgstr "Tout copier"
+
+#: src/git_windows.rs
+msgid "Envio:"
+msgstr "Envoi :"
+
+#: src/git_windows.rs
+msgid "Histórico — {}"
+msgstr "Historique — {}"
+
+#: src/git_windows.rs
+msgid "Histórico"
+msgstr "Historique"
+
+#: src/git_windows.rs
+msgid "Locais ({})"
+msgstr "Locales ({})"
+
+#: src/git_windows.rs
+msgid "Mostrando os {} commits mais recentes."
+msgstr "Affichage des {} commits les plus récents."
+
+#: src/git_windows.rs
+msgid "Nenhum branch ainda."
+msgstr "Aucune branche pour l’instant."
+
+#: src/git_windows.rs
+msgid "Nenhum remoto configurado."
+msgstr "Aucun dépôt distant configuré."
+
+#: src/git_windows.rs
+msgid "O histórico parou num commit que não pôde ser lido."
+msgstr "L’historique s’est arrêté à un commit illisible."
+
+#: src/git_windows.rs
+msgid "Remotos ({})"
+msgstr "Distantes ({})"
+
+#: src/git_windows.rs
+msgid "Remotos — {}"
+msgstr "Dépôts distants — {}"
+
+#: src/git_windows.rs
+msgid "Remotos"
+msgstr "Distants"
+
+#: src/git_windows.rs
+msgid "Senhas e tokens das URLs não são mostrados."
+msgstr "Les mots de passe et jetons des URL ne sont pas affichés."
+
+#: src/git_windows.rs
+msgid "Ver o histórico de commits"
+msgstr "Voir l’historique des commits"
+
+#: src/git_windows.rs
+msgid "Ver os branches do projeto"
+msgstr "Voir les branches du projet"
+
+#: src/git_windows.rs
+msgid "Ver os remotos configurados"
+msgstr "Voir les dépôts distants configurés"
+
+#: src/git_panel.rs
+msgid "Indisponível: por segurança, o Colunas não lê os detalhes deste repositório."
+msgstr "Indisponible : par sécurité, Colunas ne lit pas les détails de ce dépôt."
+
+#: src/git_windows.rs
+msgid "atual"
+msgstr "actuelle"
+
+#: src/git_windows.rs
+msgid "merge"
+msgstr "fusion"
+
+#: src/git_windows.rs
+msgid "Mostrando {} de {} branch."
+msgid_plural "Mostrando {} de {} branches."
+msgstr[0] "Affichage de {} sur {} branche."
+msgstr[1] "Affichage de {} sur {} branches."
+
+#: src/git_windows.rs
+msgid "{} branch local"
+msgid_plural "{} branches locais"
+msgstr[0] "{} branche locale"
+msgstr[1] "{} branches locales"
+
+#: src/git_windows.rs
+msgid "{} branch remoto"
+msgid_plural "{} branches remotos"
+msgstr[0] "{} branche distante"
+msgstr[1] "{} branches distantes"
+
+#: src/git_windows.rs
+msgid "{} commit"
+msgid_plural "{} commits"
+msgstr[0] "{} commit"
+msgstr[1] "{} commits"
+
+#: src/git_windows.rs
+msgid "{} remoto"
+msgid_plural "{} remotos"
+msgstr[0] "{} dépôt distant"
+msgstr[1] "{} dépôts distants"

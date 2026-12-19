@@ -75,6 +75,13 @@ pub struct Tab {
     pathbar: Rc<PathBar>,
     /// Alterna entre a barra de caminho e o campo "digitar caminho" (Ctrl+L).
     path_stack: gtk::Stack,
+    /// Linha da barra de caminho: o caminho e, à direita, o selo do projeto Git.
+    path_row: gtk::Box,
+    git_badge: crate::git_panel::Badge,
+    /// Projeto Git da pasta aberta (achado fora da interface).
+    git: RefCell<Option<crate::git::Repo>>,
+    /// Conta as procuras: uma procura antiga não muda o selo.
+    git_gen: Cell<u64>,
     location_entry: gtk::Entry,
     status: gtk::Label,
     /// Texto da orelha da aba.
@@ -152,6 +159,10 @@ impl Tab {
         path_stack.add_named(&pathbar.widget, "bar");
         path_stack.add_named(&location_entry, "entry");
         path_stack.set_vhomogeneous(false);
+        let git_badge = crate::git_panel::Badge::new();
+        let path_row = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        path_row.pack_start(&path_stack, true, true, 0);
+        path_row.pack_end(&git_badge.widget, false, false, 0);
 
         // Barra de status: "12 itens, 35,2 GB livres"
         let status = gtk::Label::new(None);
@@ -192,7 +203,7 @@ impl Tab {
         widget.pack_start(&filters.widget, false, false, 0);
         widget.pack_start(&content_paned, true, true, 0);
         widget.pack_start(&path_separator, false, false, 0);
-        widget.pack_start(&path_stack, false, false, 0);
+        widget.pack_start(&path_row, false, false, 0);
         widget.pack_start(&status_separator, false, false, 0);
         widget.pack_start(&status, false, false, 0);
 
@@ -205,6 +216,10 @@ impl Tab {
             gallery,
             pathbar,
             path_stack,
+            path_row,
+            git_badge,
+            git: RefCell::new(None),
+            git_gen: Cell::new(0),
             location_entry,
             status,
             label: gtk::Label::new(None),
@@ -593,6 +608,7 @@ impl Tab {
         // Memória de pastas da paleta (Ctrl+P).
         crate::frecency::visited(dir);
         self.pathbar.set_location(dir);
+        self.detect_git(dir);
         self.label.set_text(&self.title());
         let in_trash = crate::trash::is_trash(dir);
         self.trash_bar.set_no_show_all(!in_trash);
@@ -618,7 +634,7 @@ impl Tab {
     /// Mostra ou esconde a barra de caminho e a barra de status.
     pub fn set_bars_visible(&self, pathbar: bool, statusbar: bool) {
         self.path_separator.set_visible(pathbar);
-        self.path_stack.set_visible(pathbar);
+        self.path_row.set_visible(pathbar);
         self.status_separator.set_visible(statusbar);
         self.status.set_visible(statusbar);
     }
@@ -777,6 +793,10 @@ impl Tab {
     /// F5: lê de novo o que a aba mostra (a pasta, a busca ou a etiqueta).
     /// Útil onde o aviso de mudanças do sistema não chega (pastas de rede).
     pub fn refresh(&self) {
+        // O branch pode ter mudado (ex.: checkout no terminal).
+        if let Some(dir) = self.current() {
+            self.detect_git(&dir);
+        }
         let tag = self.tag_view.borrow().clone();
         if let Some(name) = tag {
             self.show_tag(&name);
@@ -1150,6 +1170,7 @@ impl Tab {
         if let Some(dir) = self.current() {
             self.pathbar.set_location(&dir);
         }
+        self.git_badge.set_repo(self.git.borrow().as_ref());
         self.schedule_preview();
     }
 
@@ -1163,6 +1184,8 @@ impl Tab {
             None => gtk::Image::from_icon_name(Some("folder-saved-search-symbolic"), gtk::IconSize::Menu),
         };
         self.pathbar.set_label(&icon, &self.title());
+        // A etiqueta não é uma pasta: sem selo do projeto.
+        self.git_badge.set_repo(None);
     }
 
     /// Para de mostrar resultados (a barra de filtros continua como está).
@@ -1318,6 +1341,61 @@ impl Tab {
             }
             glib::Propagation::Proceed
         });
+    }
+
+    /// Procura (fora da interface) o projeto Git da pasta. Só pastas locais:
+    /// servidores vistos pelo GVfs ficam de fora (cada pasta subida seria
+    /// uma ida à rede).
+    fn detect_git(&self, dir: &gio::File) {
+        let gen = self.git_gen.get() + 1;
+        self.git_gen.set(gen);
+        let path = dir.path().filter(|_| dir.is_native());
+        // Saiu do projeto: o selo some na hora, sem esperar a procura.
+        let outside = match (&path, self.git.borrow().as_ref()) {
+            (Some(p), Some(repo)) => !p.starts_with(&repo.root),
+            (None, Some(_)) => true,
+            _ => false,
+        };
+        if outside {
+            self.set_git(None);
+        }
+        let Some(path) = path else { return };
+        let weak = self.me.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let found = gio::spawn_blocking(move || {
+                if crate::git::on_gvfs(&path, &crate::location::current_mounts()) {
+                    None
+                } else {
+                    crate::git::find_repo(&path)
+                }
+            })
+            .await
+            .ok()
+            .flatten();
+            let Some(this) = weak.upgrade() else { return };
+            if this.git_gen.get() == gen {
+                this.set_git(found);
+            }
+        });
+    }
+
+    fn set_git(&self, repo: Option<crate::git::Repo>) {
+        if *self.git.borrow() == repo {
+            return;
+        }
+        if self.tag_view.borrow().is_none() {
+            self.git_badge.set_repo(repo.as_ref());
+        }
+        *self.git.borrow_mut() = repo;
+        self.emit_state_changed();
+    }
+
+    /// Projeto Git da pasta aberta (nenhum mostrando uma etiqueta).
+    pub fn git_repo(&self) -> Option<crate::git::Repo> {
+        if self.tag_view.borrow().is_some() {
+            return None;
+        }
+        self.git.borrow().clone()
     }
 
     fn rename(&self, file: gio::File, new_name: String) {

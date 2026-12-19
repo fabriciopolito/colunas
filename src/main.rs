@@ -22,6 +22,10 @@ mod editor;
 mod editor_window;
 mod file_diff;
 mod file_ops;
+mod git;
+mod git_lists;
+mod git_panel;
+mod git_windows;
 mod item_view;
 mod jobs;
 mod keymap;
@@ -81,6 +85,10 @@ fn main() -> glib::ExitCode {
     // Processo filho que só lê o conteúdo de um arquivo comprimido (ver
     // archive_browse).
     if let Some(code) = archive_browse::child_main_if_requested() {
+        std::process::exit(code);
+    }
+    // Processo filho que só lê um repositório Git (ver git).
+    if let Some(code) = git::child_main_if_requested() {
         std::process::exit(code);
     }
     // Idioma escolhido (antes do GTK, para os textos dele seguirem a escolha).

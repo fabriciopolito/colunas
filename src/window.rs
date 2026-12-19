@@ -29,6 +29,8 @@ pub struct ColunasWindow {
     paned: gtk::Paned,
     sidebar: Rc<Sidebar>,
     shelf: Rc<ShelfPanel>,
+    /// Painel "Projeto Git", ao lado da Prateleira.
+    git_panel: Rc<crate::git_panel::GitPanel>,
     /// Terminal embutido, embaixo ou à direita das abas (F4).
     terminal: Rc<crate::terminal::TerminalPanel>,
     palette: Rc<Palette>,
@@ -255,8 +257,11 @@ fn build_window(
 
     // Prateleira à direita (Ctrl+Alt+B).
     let shelf_panel = ShelfPanel::new();
+    // Painel do projeto Git, também à direita (Exibir › Painel do projeto Git).
+    let git_panel = crate::git_panel::GitPanel::new();
     let body = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     body.pack_start(&paned, true, true, 0);
+    body.pack_start(&git_panel.widget, false, false, 0);
     body.pack_start(&shelf_panel.widget, false, false, 0);
 
     let (toolbar, search_entry, undo_section, menubar) = build_toolbar();
@@ -282,6 +287,7 @@ fn build_window(
         paned,
         sidebar: sidebar.clone(),
         shelf: shelf_panel,
+        git_panel,
         terminal,
         palette,
         search_entry,
@@ -328,6 +334,7 @@ fn build_window(
                 if let Some(this) = weak.upgrade() {
                     this.sync_toolbar();
                     this.sync_shelf_footer();
+                    this.sync_git_panel();
                 }
             });
         }
@@ -637,6 +644,7 @@ fn build_menubar_model() -> (gio::Menu, gio::Menu) {
     panels.append(Some(tr!("Barra de status")), Some("win.show-statusbar"));
     panels.append(Some(tr!("Painel de pré-visualização")), Some("win.show-preview"));
     panels.append(Some(tr!("Prateleira")), Some("win.show-shelf"));
+    panels.append(Some(tr!("Painel do projeto Git")), Some("win.show-git-panel"));
     panels.append(Some(tr!("Terminal")), Some("win.terminal"));
     panels.append(Some(tr!("Tocar músicas ao selecionar")), Some("win.autoplay"));
     view_menu.append_section(None, &panels);
@@ -760,7 +768,13 @@ impl ColunasWindow {
     fn sync_shelf_footer(&self) {
         if let Some(tab) = self.current_tab() {
             self.shelf.set_footer_height(tab.bottom_bars_height());
+            self.git_panel.set_footer_height(tab.bottom_bars_height());
         }
+    }
+
+    /// O painel do projeto Git mostra o projeto da aba atual.
+    fn sync_git_panel(&self) {
+        self.git_panel.set_repo(self.current_tab().and_then(|t| t.git_repo()));
     }
 
     pub fn current_tab(&self) -> Option<Rc<Tab>> {
@@ -796,6 +810,7 @@ impl ColunasWindow {
         tab.connect_state_changed(move || {
             if let Some(this) = weak.upgrade() {
                 this.sync_toolbar();
+                this.sync_git_panel();
             }
         });
         let weak = self.me.clone();
@@ -1621,6 +1636,19 @@ impl ColunasWindow {
         self.add_toggle("show-shelf", |s| &mut s.show_shelf, |w, on| {
             w.shelf.widget.set_reveal_child(on);
         });
+        // Painel do projeto Git: abre e fecha só pelo menu e pelo selo da
+        // barra de caminho; não é guardado nas preferências.
+        let action = gio::SimpleAction::new_stateful("show-git-panel", None, &false.to_variant());
+        let weak = self.me.clone();
+        action.connect_activate(move |action, _| {
+            let on = !action.state().and_then(|s| s.get::<bool>()).unwrap_or(false);
+            action.set_state(&on.to_variant());
+            if let Some(w) = weak.upgrade() {
+                w.git_panel.widget.set_reveal_child(on);
+                w.git_panel.set_shown(on);
+            }
+        });
+        self.window.add_action(&action);
         self.add_gated("add-to-shelf", Op::Shelf, |w| {
             let Some(tab) = w.current_tab() else { return };
             let files: Vec<gio::File> = tab.selection().into_iter().map(|s| s.file).collect();
@@ -2016,6 +2044,7 @@ impl ColunasWindow {
                 if let Some(tab) = w.current_tab() {
                     tab.refresh();
                 }
+                w.git_panel.reload();
             }
         });
 

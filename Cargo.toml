@@ -1,6 +1,6 @@
 [package]
 name = "colunas"
-version = "0.10.0"
+version = "0.11.0"
 edition = "2021"
 license = "MIT"
 
@@ -28,3 +28,7 @@ similar = "3"
 roxmltree = "0.21"
 # Trocar o idioma do GTK em tempo de execução (setlocale)
 libc = "0.2"
+# Ler repositórios Git (só leitura, num processo filho). Sem rede (sem SSH
+# nem HTTPS, sem OpenSSL) e com a libgit2 embutida: não depende de pacote
+# do sistema nem do programa git, e não executa nada configurado no projeto.
+git2 = { version = "0.21", default-features = false, features = ["vendored-libgit2"] }

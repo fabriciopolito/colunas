@@ -4,7 +4,7 @@
 
 > 🇧🇷 **Leia em português (Brasil): [README.pt-BR.md](README.pt-BR.md)**
 
-**Quick Look** with the space bar · **edit text files** right from the preview, safely · **Shelf** · **compare and sync folders** · **file diff** · **batch rename** by example · **find duplicates** · **color tags** (the same ones Dolphin uses) · **copy queue** with pause and speed limit · **command palette** (Ctrl+P) · **integrated terminal** (F4) · **SMB/SFTP/FTP/WebDAV** · undo everything with Ctrl+Z
+**Quick Look** with the space bar · **edit text files** right from the preview, safely · **Shelf** · **compare and sync folders** · **file diff** · **Git projects** (read-only) · **batch rename** by example · **find duplicates** · **color tags** (the same ones Dolphin uses) · **copy queue** with pause and speed limit · **command palette** (Ctrl+P) · **integrated terminal** (F4) · **SMB/SFTP/FTP/WebDAV** · undo everything with Ctrl+Z
 
 **Colunas** is a file manager for Linux, written in Rust with GTK3.
 It uses column (Miller column) navigation, where every folder you open
@@ -65,6 +65,11 @@ https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
 ![Double-clicking a differing file in the folder comparison opens the diff](screenshots/17_diff_1.png)
 
 ![Side-by-side diff with the differences highlighted](screenshots/17_diff_2.png)
+
+### Git projects
+![Git Project panel with the changes in groups and the branches, history and remotes windows](screenshots/35_git_window.png)
+
+![Double-clicking a changed file in the Git panel compares it with the last commit](screenshots/35_git_diff.png)
 
 ### Batch rename
 ![Rename several files from an example](screenshots/6_renomear_em_lote.png)
@@ -578,6 +583,31 @@ double-clicking a differing file opens this comparison. Binary files
 whether they are identical. To edit and merge the changes, if Meld is
 installed (`sudo apt install meld`), an **Open in Meld** button appears.
 
+**Git projects.** In a folder that is part of a Git project, the path bar
+shows a badge with the current branch on the right. Click it (or
+≡ › View › Git Project Panel) to open the **Git Project** panel, next to
+the Shelf. It shows the branch and its upstream branch (how many commits
+ahead or behind, and when the server was last fetched), the last commit
+(hash, message, author and date), a merge, rebase, cherry-pick or revert
+in progress, with the conflicted files, and the changed files in three
+groups: **Staged for commit**, **Not staged** and **Untracked**.
+Double-clicking a changed file compares it with the last commit; for a
+staged file, it compares the last commit with the staged version. The
+**Branches**, **History** (the 500 most recent commits) and **Remotes**
+buttons open windows with the lists. Everything can be copied: with each
+row's button, with Ctrl+C on the selected row, or with **Copy all**. ⟳
+reads the repository again (F5 in the windows).
+
+The panel **only reads**: it doesn't commit, switch branches or fetch
+anything from the server. It doesn't need the `git` program, because the
+reader is built into Colunas. It runs in a separate process, with memory
+and time limits, and never runs anything configured in the project
+(hooks, filters). Passwords and tokens in URLs are not shown. For safety,
+repositories owned by another user or with the work tree somewhere else
+are not read, and folders on remote servers don't show the badge. The Git
+comparison doesn't offer Meld: the last-commit side is a temporary copy,
+deleted when the window closes.
+
 **Find duplicates.** Context menu on one or more folders › **Find
 Duplicates…** (on the folder background: “Find Duplicates in This
 Folder…”; also from the palette). The search only compares files inside the
@@ -685,6 +715,10 @@ You can delete any of these files to go back to the defaults.
 - `src/batch_rename.rs` — rename several items from an example
 - `src/compare.rs` — compare and sync folders
 - `src/file_diff.rs` — compare two text files side by side
+- `src/git.rs` — Git projects: finding the project, reading it in a separate process (with limits) and checking what it returns
+- `src/git_panel.rs` — path bar badge and “Git Project” panel (changes, last commit, comparison)
+- `src/git_lists.rs` — reading branches, history and remotes
+- `src/git_windows.rs` — Branches, History and Remotes windows
 - `src/duplicates.rs` — find duplicate files and choose what goes to the Trash
 - `src/provenance.rs` — where the file came from and what it was opened with
 - `src/palette.rs` — command palette (Ctrl+P)

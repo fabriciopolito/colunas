@@ -251,6 +251,18 @@ fn same_bytes(a: &Path, b: &Path) -> bool {
 
 /// Abre a comparação de dois arquivos deste computador.
 pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
+    open_comparison(parent, left, right, true);
+}
+
+/// Como `show`, para quando um lado é uma cópia temporária (o painel Git):
+/// sem "Abrir no Meld", que ficaria com um arquivo apagado ao fechar a
+/// janela, e cuja edição não mudaria o projeto.
+pub fn show_copies(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
+    open_comparison(parent, left, right, false);
+}
+
+/// `external`: oferecer o Meld (se instalado).
+fn open_comparison(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File, external: bool) {
     let (Some(lp), Some(rp)) = (left.path(), right.path()) else {
         util::show_error(parent, tr!("Não foi possível comparar"), tr!("Só é possível comparar arquivos deste computador."));
         return;
@@ -262,14 +274,16 @@ pub fn show(parent: Option<&gtk::Window>, left: &gio::File, right: &gio::File) {
         let Ok((l, r)) = loaded else { return };
         match (l, r) {
             (Err(e), _) | (_, Err(e)) => util::show_error(parent.as_ref(), tr!("Não foi possível comparar"), &e),
-            (Ok(Loaded::Text(a)), Ok(Loaded::Text(b))) => DiffWindow::open(parent.as_ref(), lp, rp, a, b),
-            (Ok(l), Ok(r)) => not_text(parent.as_ref(), &lp, &rp, &l, &r),
+            (Ok(Loaded::Text(a)), Ok(Loaded::Text(b))) => {
+                DiffWindow::open(parent.as_ref(), lp, rp, a, b, external);
+            }
+            (Ok(l), Ok(r)) => not_text(parent.as_ref(), &lp, &rp, &l, &r, external),
         }
     });
 }
 
 /// Binários ou grandes demais: diz se são iguais e oferece o Meld.
-fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &Loaded) {
+fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &Loaded, external: bool) {
     let big = matches!(l, Loaded::TooBig) || matches!(r, Loaded::TooBig);
     let equal = same_bytes(lp, rp);
     let primary = if equal { tr!("Os arquivos são idênticos") } else { tr!("Os arquivos são diferentes") };
@@ -286,7 +300,7 @@ fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &
         primary,
     );
     dialog.set_secondary_text(Some(&reason));
-    let meld = meld_available() && big && !equal;
+    let meld = external && big && !equal && meld_available();
     if meld {
         dialog.add_button(tr!("Abrir no Meld"), gtk::ResponseType::Other(1));
     }
@@ -300,6 +314,17 @@ fn not_text(parent: Option<&gtk::Window>, lp: &Path, rp: &Path, l: &Loaded, r: &
         }
     });
     dialog.show();
+}
+
+/// Nos testes: algum botão com este texto, visível, dentro de `widget`?
+#[cfg(test)]
+pub(crate) fn has_button(widget: &gtk::Widget, label: &str) -> bool {
+    if let Some(b) = widget.downcast_ref::<gtk::Button>() {
+        if b.is_visible() && b.label().as_deref() == Some(label) {
+            return true;
+        }
+    }
+    widget.downcast_ref::<gtk::Container>().map_or(false, |c| c.children().iter().any(|w| has_button(w, label)))
 }
 
 fn meld_available() -> bool {
@@ -335,6 +360,30 @@ struct DiffWindow {
     prev: gtk::Button,
     next: gtk::Button,
     ignore_spaces: gtk::CheckButton,
+    /// Os lados param de rolar juntos durante um pulo (ver `go`).
+    sync_paused: Rc<Cell<bool>>,
+    /// Conta os pulos: um pulo novo (ou o usuário rolando) encerra o anterior.
+    jump: Rc<Cell<u64>>,
+}
+
+/// O texto da margem de números. O `GutterRendererText::new()` do
+/// sourceview4 0.5 guarda a referência flutuante como se fosse dele: ao
+/// entrar na margem, ela é adotada pela margem e o Rust fica sem a sua.
+/// Ao fechar a janela, a margem a soltava e o Rust soltava de novo (memória
+/// já liberada: o Colunas fechava, às vezes). Aqui o Rust fica com uma
+/// referência de verdade; a margem pega a dela ao receber.
+fn line_number_renderer() -> sourceview4::GutterRendererText {
+    let renderer = sourceview4::GutterRendererText::new();
+    let object = renderer.upcast_ref::<glib::Object>().as_ptr();
+    // SAFETY: `object` é válido (acabou de ser criado e o Rust o segura).
+    // Afundar só se ainda flutua: se uma versão futura já fizer isso, nada
+    // muda aqui.
+    unsafe {
+        if glib::gobject_ffi::g_object_is_floating(object) != glib::ffi::GFALSE {
+            glib::gobject_ffi::g_object_ref_sink(object);
+        }
+    }
+    renderer
 }
 
 /// Cores das linhas: transparentes, para funcionar em tema claro e escuro.
@@ -384,7 +433,7 @@ impl Pane {
         // funciona e arquivos grandes não são montados inteiros de uma vez.
         let numbers: Rc<RefCell<Vec<Option<usize>>>> = Rc::new(RefCell::new(Vec::new()));
         if let Some(gutter) = view.gutter(gtk::TextWindowType::Left) {
-            let renderer = sourceview4::GutterRendererText::new();
+            let renderer = line_number_renderer();
             renderer.set_alignment(1.0, 0.5);
             renderer.set_padding(6, 0);
             let n = numbers.clone();
@@ -491,7 +540,7 @@ impl Pane {
 }
 
 impl DiffWindow {
-    fn open(parent: Option<&gtk::Window>, lp: PathBuf, rp: PathBuf, a: String, b: String) {
+    fn open(parent: Option<&gtk::Window>, lp: PathBuf, rp: PathBuf, a: String, b: String, external: bool) -> Rc<Self> {
         let window = gtk::Window::new(gtk::WindowType::Toplevel);
         let (ln, rn) = (
             lp.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
@@ -526,7 +575,7 @@ impl DiffWindow {
         bar.pack_start(&nav, false, false, 0);
         bar.pack_start(&position, false, false, 0);
         bar.pack_start(&summary, false, false, 0);
-        if meld_available() {
+        if external && meld_available() {
             let meld = gtk::Button::with_label(tr!("Abrir no Meld"));
             meld.set_tooltip_text(Some(tr!("Para editar os arquivos e juntar as mudanças")));
             let (a2, b2) = (lp.clone(), rp.clone());
@@ -539,7 +588,40 @@ impl DiffWindow {
         // Os dois lados, rolando juntos na vertical.
         let (left, left_col, left_scroll) = Pane::new(&lp);
         let (right, right_col, right_scroll) = Pane::new(&rp);
-        sync_scroll(&left_scroll.vadjustment(), &right_scroll.vadjustment());
+        let sync_paused = Rc::new(Cell::new(false));
+        let jump = Rc::new(Cell::new(0u64));
+        sync_scroll(&left_scroll.vadjustment(), &right_scroll.vadjustment(), sync_paused.clone());
+        // O usuário rolou no meio de um pulo: o pulo acaba e os lados voltam a
+        // andar juntos a partir de onde ele rolou.
+        for (scroll, other) in [(&left_scroll, &right_scroll), (&right_scroll, &left_scroll)] {
+            let cancel = {
+                let (paused, jump) = (sync_paused.clone(), jump.clone());
+                let (from, to) = (scroll.vadjustment(), other.vadjustment());
+                move || {
+                    if paused.get() {
+                        jump.set(jump.get() + 1);
+                        paused.set(false);
+                        to.set_value(from.value());
+                    }
+                }
+            };
+            let c = cancel.clone();
+            scroll.connect_scroll_event(move |_, _| {
+                c();
+                glib::Propagation::Proceed
+            });
+            if let Some(bar) = scroll.vscrollbar() {
+                let c = cancel.clone();
+                bar.connect_button_press_event(move |_, _| {
+                    c();
+                    glib::Propagation::Proceed
+                });
+            }
+            scroll.connect_key_press_event(move |_, _| {
+                cancel();
+                glib::Propagation::Proceed
+            });
+        }
         let paned = gtk::Paned::new(gtk::Orientation::Horizontal);
         paned.pack1(&left_col, true, false);
         paned.pack2(&right_col, true, false);
@@ -562,6 +644,8 @@ impl DiffWindow {
             prev: prev.clone(),
             next: next.clone(),
             ignore_spaces: ignore_spaces.clone(),
+            sync_paused,
+            jump,
         });
 
         let t = this.clone();
@@ -591,6 +675,7 @@ impl DiffWindow {
         window.show_all();
         this.summary.set_text(tr!("Comparando…"));
         this.recompute();
+        this
     }
 
     /// Calcula (numa thread) e mostra.
@@ -648,6 +733,13 @@ impl DiffWindow {
         };
         self.current.set(Some(target));
         let line = hunks[target] as i32;
+        // Cada lado vai sozinho até a linha: rolando juntos, a cópia da
+        // posição de um lado desfazia a rolagem ainda pendente do outro (a
+        // diferença ficava fora da tela). Quando os dois assentam, voltam a
+        // rolar juntos (ver `settle_jump`).
+        let jump = self.jump.get() + 1;
+        self.jump.set(jump);
+        self.sync_paused.set(true);
         for pane in [&self.left, &self.right] {
             let iter = pane.buffer.iter_at_line(line);
             pane.buffer.place_cursor(&iter);
@@ -666,16 +758,57 @@ impl DiffWindow {
             pane.view.scroll_to_mark(&mark, 0.0, true, 0.0, 0.3);
         }
         self.update_nav();
+        self.settle_jump(jump, line);
+    }
+
+    /// Espera os dois lados mostrarem a linha e pararem de mexer; então
+    /// alinha o esquerdo ao direito e os dois voltam a rolar juntos. Sem
+    /// assentar a tempo (programa muito ocupado), alinha assim mesmo.
+    fn settle_jump(&self, jump: u64, line: i32) {
+        let panes = [(self.left.view.clone(), self.left.buffer.clone()), (self.right.view.clone(), self.right.buffer.clone())];
+        let (paused, jumps) = (self.sync_paused.clone(), self.jump.clone());
+        let started = Instant::now();
+        let last = Cell::new((f64::NAN, f64::NAN));
+        glib::timeout_add_local(Duration::from_millis(30), move || {
+            if jumps.get() != jump {
+                return glib::ControlFlow::Break;
+            }
+            let (Some(l), Some(r)) = (panes[0].0.vadjustment(), panes[1].0.vadjustment()) else {
+                paused.set(false);
+                return glib::ControlFlow::Break;
+            };
+            let shown = panes.iter().all(|(view, buffer)| line_in_view(view, buffer, line));
+            let now = (l.value(), r.value());
+            let still = last.replace(now) == now;
+            if (shown && still) || started.elapsed() > SETTLE_LIMIT {
+                l.set_value(r.value());
+                paused.set(false);
+                return glib::ControlFlow::Break;
+            }
+            glib::ControlFlow::Continue
+        });
     }
 }
 
+/// Mais que isso esperando os lados assentarem depois de um pulo: voltam a
+/// rolar juntos assim mesmo.
+const SETTLE_LIMIT: Duration = Duration::from_secs(3);
+
+/// A linha `line` aparece por inteiro na área visível?
+fn line_in_view(view: &sourceview4::View, buffer: &sourceview4::Buffer, line: i32) -> bool {
+    let rect = view.visible_rect();
+    let (y, h) = view.line_yrange(&buffer.iter_at_line(line));
+    rect.height() > 0 && y >= rect.y() && y + h <= rect.y() + rect.height()
+}
+
 /// Os dois lados rolam juntos na vertical (as linhas estão alinhadas).
-fn sync_scroll(a: &gtk::Adjustment, b: &gtk::Adjustment) {
+fn sync_scroll(a: &gtk::Adjustment, b: &gtk::Adjustment, paused: Rc<Cell<bool>>) {
     let busy = Rc::new(Cell::new(false));
     for (from, to) in [(a.clone(), b.clone()), (b.clone(), a.clone())] {
         let busy = busy.clone();
+        let paused = paused.clone();
         from.connect_value_changed(move |from| {
-            if busy.replace(true) {
+            if paused.get() || busy.replace(true) {
                 return;
             }
             to.set_value(from.value());
@@ -793,4 +926,222 @@ mod tests {
         assert_eq!(&"let total = soma(a, b);"[l[0].0..l[0].1], "soma");
         assert_eq!(&"let total = media(a, b);"[r[0].0..r[0].1], "media");
     }
+
+    /// Abrir e fechar a comparação não derruba o programa (a margem de
+    /// números era solta duas vezes ao fechar). Precisa de display:
+    /// cargo test fechar_comparacao_nao_derruba -- --ignored
+    #[test]
+    #[ignore]
+    fn fechar_comparacao_nao_derruba() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        // Objeto solto duas vezes: o GLib avisa (CRITICAL) em vez de cair, às vezes.
+        let criticals = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let c = criticals.clone();
+        let handler = glib::log_set_handler(Some("GLib-GObject"), glib::LogLevels::LEVEL_CRITICAL, false, false, move |_, _, msg| {
+            eprintln!("CRITICAL: {msg}");
+            c.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        });
+        let pump = || {
+            for _ in 0..20 {
+                while gtk::events_pending() {
+                    gtk::main_iteration();
+                }
+            }
+        };
+        for i in 0..10 {
+            let before = gtk::Window::list_toplevels().len();
+            DiffWindow::open(None, "a.rs".into(), "b.rs".into(), format!("um\ndois {i}\n"), "um\ntres\n".into(), true);
+            pump();
+            let windows = gtk::Window::list_toplevels();
+            assert!(windows.len() > before, "a janela abriu");
+            for w in windows {
+                if let Ok(w) = w.downcast::<gtk::Window>() {
+                    if w.title().map_or(false, |t| t.contains("a.rs")) {
+                        // SAFETY: fecha a janela de teste, como o botão de fechar.
+                        unsafe { w.destroy() };
+                    }
+                }
+            }
+            pump();
+        }
+        glib::log_remove_handler(Some("GLib-GObject"), handler);
+        assert_eq!(criticals.load(std::sync::atomic::Ordering::SeqCst), 0, "algum objeto foi solto duas vezes ao fechar");
+    }
+
+
+    // ------------------------------------------------------------------
+    // Ir até a diferença (arquivos longos)
+    // ------------------------------------------------------------------
+
+    fn pump_for(ms: u64) {
+        let end = Instant::now() + Duration::from_millis(ms);
+        while Instant::now() < end {
+            while gtk::events_pending() {
+                gtk::main_iteration();
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// A linha `line` da tela aparece por inteiro neste lado?
+    fn line_visible(pane: &Pane, line: i32) -> bool {
+        line_in_view(&pane.view, &pane.buffer, line)
+    }
+
+    fn sides_together(t: &DiffWindow) -> bool {
+        let (l, r) = (t.left.view.vadjustment().unwrap(), t.right.view.vadjustment().unwrap());
+        (l.value() - r.value()).abs() < 0.5
+    }
+
+    fn where_(t: &DiffWindow, line: i32) -> String {
+        let (y, _) = t.right.view.line_yrange(&t.right.buffer.iter_at_line(line));
+        let (l, r) = (t.left.view.vadjustment().unwrap(), t.right.view.vadjustment().unwrap());
+        format!("linha {line} em y={y}; vista esquerda={} direita={} (altura total {})", l.value(), r.value(), r.upper())
+    }
+
+    fn open_test_window(a: String, b: String) -> (Rc<DiffWindow>, gtk::Window) {
+        let before = gtk::Window::list_toplevels();
+        let this = DiffWindow::open(None, "a.txt".into(), "a.txt".into(), a, b, true);
+        let window = gtk::Window::list_toplevels()
+            .into_iter()
+            .find(|w| !before.contains(w))
+            .and_then(|w| w.downcast::<gtk::Window>().ok())
+            .expect("a janela abriu");
+        (this, window)
+    }
+
+    fn close_test_window(window: gtk::Window) {
+        // SAFETY: fecha a janela de teste, como o botão de fechar.
+        unsafe { window.destroy() };
+        pump_for(50);
+    }
+
+    /// Com o Meld instalado, a comparação comum oferece "Abrir no Meld"; a
+    /// de cópias temporárias (painel Git) não. Precisa de display:
+    /// cargo test meld_so_na_comparacao_comum -- --ignored
+    #[test]
+    #[ignore]
+    fn meld_so_na_comparacao_comum() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let base = std::env::temp_dir().join(format!("colunas-meld-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        // Um "meld" de mentira no PATH (não faz nada). Um teste por
+        // processo: mudar o PATH é seguro.
+        let bin = base.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let fake = bin.join("meld");
+        std::fs::write(&fake, "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        std::env::set_var("PATH", format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default()));
+        assert!(meld_available(), "o meld de mentira está no PATH");
+        let (a, b) = (base.join("um.txt"), base.join("dois.txt"));
+        std::fs::write(&a, "um\ndois\n").unwrap();
+        std::fs::write(&b, "um\ntres\n").unwrap();
+
+        let opened = |open: fn(Option<&gtk::Window>, &gio::File, &gio::File)| {
+            let before = gtk::Window::list_toplevels();
+            open(None, &gio::File::for_path(&a), &gio::File::for_path(&b));
+            let end = Instant::now() + Duration::from_secs(10);
+            loop {
+                pump_for(20);
+                let new = gtk::Window::list_toplevels()
+                    .into_iter()
+                    .filter(|w| !before.contains(w))
+                    .filter_map(|w| w.downcast::<gtk::Window>().ok())
+                    .find(|w| w.is_visible() && w.title().map_or(false, |t| t.contains("um.txt")));
+                if let Some(w) = new {
+                    return w;
+                }
+                assert!(Instant::now() < end, "a comparação não abriu");
+            }
+        };
+        let common = opened(show);
+        assert!(has_button(common.upcast_ref(), tr!("Abrir no Meld")), "a comparação comum oferece o Meld");
+        close_test_window(common);
+        let copies = opened(show_copies);
+        assert!(!has_button(copies.upcast_ref(), tr!("Abrir no Meld")), "a comparação de cópias não oferece o Meld");
+        close_test_window(copies);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// Arquivo de 3.000 linhas com só a linha 2.900 alterada: ao abrir, a
+    /// diferença já aparece nos dois lados, juntos. Precisa de display:
+    /// cargo test abre_mostrando_diferenca_distante -- --ignored
+    #[test]
+    #[ignore]
+    fn abre_mostrando_diferenca_distante() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let a: String = (0..3000).map(|i| format!("linha {i}\n")).collect();
+        let b = a.replace("linha 2900\n", "linha 2900 mudou\n");
+        let (this, window) = open_test_window(a, b);
+        pump_for(2000);
+        assert_eq!(this.aligned.borrow().hunks, vec![2900]);
+        assert!(line_visible(&this.right, 2900) && line_visible(&this.left, 2900), "ao abrir: {}", where_(&this, 2900));
+        assert!(sides_together(&this), "lados desalinhados: {}", where_(&this, 2900));
+        close_test_window(window);
+    }
+
+    /// 60.000 linhas, diferenças em 20.000, 40.000 e 59.000: abre na
+    /// primeira; Próxima e Anterior levam a cada uma, com os lados juntos,
+    /// e depois rolar um lado rola o outro. Precisa de display:
+    /// cargo test proxima_e_anterior_em_arquivo_longo -- --ignored
+    #[test]
+    #[ignore]
+    fn proxima_e_anterior_em_arquivo_longo() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let a: String = (0..60_000).map(|i| format!("linha {i}\n")).collect();
+        let b = a
+            .replace("linha 20000\n", "linha 20000 mudou\n")
+            .replace("linha 40000\n", "linha 40000 mudou\n")
+            .replace("linha 59000\n", "linha 59000 mudou\n");
+        let (this, window) = open_test_window(a, b);
+        pump_for(4000);
+        assert_eq!(this.aligned.borrow().hunks, vec![20000, 40000, 59000]);
+        assert!(line_visible(&this.right, 20000), "ao abrir: {}", where_(&this, 20000));
+        assert!(sides_together(&this));
+        for (forward, line) in [(true, 40000), (true, 59000), (false, 40000), (false, 20000)] {
+            this.go(forward);
+            pump_for(600);
+            assert!(line_visible(&this.right, line) && line_visible(&this.left, line), "{forward}: {}", where_(&this, line));
+            assert!(sides_together(&this), "{forward}: {}", where_(&this, line));
+        }
+        this.right.view.vadjustment().unwrap().set_value(1234.0);
+        pump_for(100);
+        assert_eq!(this.left.view.vadjustment().unwrap().value(), 1234.0, "rolar um lado rola o outro");
+        close_test_window(window);
+    }
+
+    /// Com o programa ocupado (trabalho contínuo na prioridade normal, como
+    /// o terminal embutido recebendo saída sem parar), abrir e pular ainda
+    /// levam à diferença, e os lados voltam a rolar juntos. Precisa de display:
+    /// cargo test diferenca_com_o_programa_ocupado -- --ignored
+    #[test]
+    #[ignore]
+    fn diferenca_com_o_programa_ocupado() {
+        gtk::init().expect("este teste precisa de display (DISPLAY)");
+        let a: String = (0..60_000).map(|i| format!("linha {i}\n")).collect();
+        let b = a.replace("linha 9000\n", "linha 9000 mudou\n").replace("linha 59000\n", "linha 59000 mudou\n");
+        // A cada 2 ms, 1,8 ms de trabalho na prioridade normal.
+        let busy = Rc::new(Cell::new(true));
+        let b2 = busy.clone();
+        glib::timeout_add_local(Duration::from_millis(2), move || {
+            let end = Instant::now() + Duration::from_micros(1800);
+            while Instant::now() < end {}
+            if b2.get() { glib::ControlFlow::Continue } else { glib::ControlFlow::Break }
+        });
+        let (this, window) = open_test_window(a, b);
+        pump_for(6000);
+        assert!(line_visible(&this.right, 9000) && line_visible(&this.left, 9000), "ao abrir: {}", where_(&this, 9000));
+        assert!(sides_together(&this), "ao abrir: {}", where_(&this, 9000));
+        this.go(true);
+        pump_for(3000);
+        assert!(line_visible(&this.right, 59000) && line_visible(&this.left, 59000), "próxima: {}", where_(&this, 59000));
+        assert!(sides_together(&this), "próxima: {}", where_(&this, 59000));
+        this.right.view.vadjustment().unwrap().set_value(777.0);
+        pump_for(100);
+        assert_eq!(this.left.view.vadjustment().unwrap().value(), 777.0, "rolar um lado rola o outro");
+        busy.set(false);
+        close_test_window(window);
+    }
+
 }

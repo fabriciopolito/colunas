@@ -4,7 +4,7 @@
 
 > 🇺🇸 **Read in English: [README.md](README.md)**
 
-**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **terminal integrado** (F4) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
+**Quick Look** na barra de espaço · **editar textos** direto do preview, com segurança · **Prateleira** · **comparar e sincronizar pastas** · **diff de arquivos** · **projetos Git** (só leitura) · **renomear em lote** por exemplo · **achar duplicados** · **etiquetas coloridas** (as mesmas do Dolphin) · **fila de cópias** com pausa e limite de velocidade · **paleta de comandos** (Ctrl+P) · **terminal integrado** (F4) · **SMB/SFTP/FTP/WebDAV** · desfazer tudo com Ctrl+Z
 
 **Colunas** é um gerenciador de arquivos para Linux, escrito em Rust com GTK3.
 Ele usa a navegação em colunas (cada pasta que você abre aparece numa nova
@@ -66,6 +66,11 @@ https://github.com/user-attachments/assets/c6afb170-9e80-4163-92ca-23a64deaa2bc
 ![Duplo clique num arquivo diferente na comparação de pastas abre o diff](screenshots/17_diff_1.png)
 
 ![Diff lado a lado com as diferenças destacadas](screenshots/17_diff_2.png)
+
+### Projetos Git
+![Painel do projeto Git com as alterações em grupos e as janelas de branches, histórico e remotos](screenshots/35_git_window.png)
+
+![Duplo clique num arquivo alterado no painel Git compara com o último commit](screenshots/35_git_diff.png)
 
 ### Renomear em lote
 ![Renomear vários arquivos a partir de um exemplo](screenshots/6_renomear_em_lote.png)
@@ -580,6 +585,32 @@ maiores que 20 MB não são mostrados: o Colunas só diz se são idênticos.
 Para editar e juntar as mudanças, se o Meld estiver instalado
 (`sudo apt install meld`), aparece o botão **Abrir no Meld**.
 
+**Projetos Git.** Numa pasta que faz parte de um projeto Git, a barra de
+caminho mostra à direita um selo com o branch atual. Clique nele (ou em
+≡ › Exibir › Painel do projeto Git) para abrir o painel **Projeto Git**, ao
+lado da Prateleira. Ele mostra o branch e o branch de origem (quantos
+commits à frente ou atrás e quando foi a última busca no servidor), o
+último commit (hash, mensagem, autor e data), um merge, rebase,
+cherry-pick ou revert em andamento, com os arquivos em conflito, e os
+arquivos alterados em três grupos: **Preparadas para o commit**, **Não
+preparadas** e **Não rastreadas**. Duplo clique num arquivo alterado abre
+a comparação com o último commit; num arquivo preparado, a do último
+commit com a versão preparada. Os botões **Branches**, **Histórico** (os
+500 commits mais recentes) e **Remotos** abrem janelas com as listas. Tudo
+pode ser copiado: pelo botão de cada linha, por Ctrl+C na linha
+selecionada ou por **Copiar tudo**. ⟳ lê o repositório de novo (F5 nas
+janelas).
+
+O painel **só lê**: não faz commit, não troca de branch e não busca nada no
+servidor. Não precisa do programa `git`, porque a leitura vem embutida no
+Colunas. Ela roda num processo separado, com limites de memória e tempo, e
+nunca executa nada configurado no projeto (hooks, filtros). Senhas e tokens
+das URLs não são mostrados. Por segurança, repositórios de outro usuário ou
+com a pasta de trabalho em outro lugar não são lidos, e pastas em
+servidores remotos não mostram o selo. A comparação do Git não oferece o
+Meld: o lado do último commit é uma cópia temporária, apagada ao fechar a
+janela.
+
 **Achar duplicados.** Menu de contexto numa ou mais pastas › **Achar
 duplicados…** (no fundo da pasta: “Achar duplicados nesta pasta…”; também
 pela paleta). A procura compara só os arquivos que estão nas pastas de
@@ -683,6 +714,10 @@ Pode apagar qualquer um desses arquivos para voltar ao padrão.
 - `src/batch_rename.rs` — renomear vários itens a partir de um exemplo
 - `src/compare.rs` — comparar e sincronizar pastas
 - `src/file_diff.rs` — comparar dois arquivos de texto, lado a lado
+- `src/git.rs` — projetos Git: achar o projeto, leitura num processo separado (com limites) e conferência do que ele responde
+- `src/git_panel.rs` — selo na barra de caminho e painel “Projeto Git” (alterações, último commit, comparação)
+- `src/git_lists.rs` — ler branches, histórico e remotos
+- `src/git_windows.rs` — janelas Branches, Histórico e Remotos
 - `src/duplicates.rs` — achar arquivos duplicados e escolher o que vai para a Lixeira
 - `src/provenance.rs` — de onde veio o arquivo e com o que foi aberto
 - `src/palette.rs` — paleta de comandos (Ctrl+P)
