@@ -5065,3 +5065,587 @@ msgid "{} remoto"
 msgid_plural "{} remotos"
 msgstr[0] "{} dépôt distant"
 msgstr[1] "{} dépôts distants"
+
+#: src/update_install.rs
+msgid "A assinatura do Release está num formato inválido."
+msgstr "La signature de la Release est dans un format invalide."
+
+#: src/update_install.rs
+msgid "A assinatura do Release não confere com a chave do Colunas. A atualização foi recusada por segurança."
+msgstr "La signature de la Release ne correspond pas à la clé de Colunas. La mise à jour a été refusée par sécurité."
+
+#: src/update_install.rs
+msgid "A assinatura é válida, mas não é da versão {}. A atualização foi recusada por segurança."
+msgstr "La signature est valide, mais elle ne correspond pas à la version {}. La mise à jour a été refusée par sécurité."
+
+#: src/update_check.rs
+msgid "A atualização foi cancelada"
+msgstr "La mise à jour a été annulée"
+
+#: src/update_check.rs src/update_install.rs
+msgid "A atualização foi cancelada."
+msgstr "La mise à jour a été annulée."
+
+#: src/update_check.rs
+msgid "A atualização não foi concluída"
+msgstr "La mise à jour n'a pas abouti"
+
+#: src/update_install.rs
+msgid "A branch “{}” não está ligada a uma branch do servidor."
+msgstr "La branche « {} » n'est liée à aucune branche du serveur."
+
+#: src/update_install.rs
+msgid "A branch “{}” tem commits que não estão no servidor; a atualização foi recusada para não mexer neles."
+msgstr "La branche « {} » contient des commits absents du serveur ; la mise à jour a été refusée pour ne pas y toucher."
+
+#: src/update_install.rs
+msgid "A compilação falhou."
+msgstr "La compilation a échoué."
+
+#: src/update_install.rs
+msgid "A conexão ficou lenta demais ou caiu durante o download."
+msgstr "La connexion est devenue trop lente ou a été coupée pendant le téléchargement."
+
+#: src/update_install.rs
+msgid "A cópia guardada da versão anterior está danificada; nada foi alterado."
+msgstr "La copie enregistrée de la version précédente est endommagée ; rien n'a été modifié."
+
+#: src/update_check.rs
+msgid "A instalação atual não foi alterada."
+msgstr "L'installation actuelle n'a pas été modifiée."
+
+#: src/update_check.rs
+msgid "A instalação vai pedir a senha de administrador."
+msgstr "L'installation demandera le mot de passe administrateur."
+
+#: src/window.rs
+msgid "Alterações não salvas em “{}”"
+msgstr "Modifications non enregistrées dans « {} »"
+
+#: src/update_install.rs
+msgid "A nova versão não abriu neste sistema."
+msgstr "La nouvelle version ne s'est pas lancée sur ce système."
+
+#: src/update_install.rs
+msgid "A nova versão não abriu; restaurando a anterior…"
+msgstr "La nouvelle version ne s'est pas lancée ; restauration de la précédente…"
+
+#: src/update_install.rs
+msgid "A nova versão não respondeu."
+msgstr "La nouvelle version n'a pas répondu."
+
+#: src/update_install.rs
+msgid "A nova versão precisa de uma glibc mais nova que a deste sistema ({})."
+msgstr "La nouvelle version nécessite une glibc plus récente que celle de ce système ({})."
+
+#: src/update_install.rs
+msgid "A nova versão se identificou como “{}”, não como {}."
+msgstr "La nouvelle version s'est identifiée comme « {} », et non comme {}."
+
+#: src/update_check.rs
+msgid "Antes de reiniciar, termine ou feche:"
+msgstr "Avant de redémarrer, terminez ou fermez :"
+
+#: src/update_install.rs
+msgid "A senha de administrador não foi informada; nada foi instalado."
+msgstr "Le mot de passe administrateur n'a pas été saisi ; rien n'a été installé."
+
+#: src/update_install.rs
+msgid "Assinatura do SHA256SUMS conferida."
+msgstr "Signature de SHA256SUMS vérifiée."
+
+#: src/update_check.rs
+msgid "Atualização automática indisponível: {}"
+msgstr "Mise à jour automatique indisponible : {}"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas para a versão {}…"
+msgstr "Mise à jour de Colunas vers la version {}…"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas…"
+msgstr "Mise à jour de Colunas…"
+
+#: src/update_check.rs
+msgid "Atualizar agora"
+msgstr "Mettre à jour maintenant"
+
+#: src/update_install.rs
+msgid "Atualizar o código"
+msgstr "Mettre à jour le code"
+
+#: src/update_install.rs
+msgid "A versão {} ainda não está na branch “{}” do servidor."
+msgstr "La version {} n'est pas encore sur la branche « {} » du serveur."
+
+#: src/update_check.rs
+msgid "A versão anterior foi restaurada e continua instalada."
+msgstr "La version précédente a été restaurée et reste installée."
+
+#: src/update_check.rs
+msgid "A versão {} foi restaurada"
+msgstr "La version {} a été restaurée"
+
+#: src/update_install.rs
+msgid "Baixando a versão {}…"
+msgstr "Téléchargement de la version {}…"
+
+#: src/update_install.rs
+msgid "Baixar"
+msgstr "Télécharger"
+
+#: src/update_check.rs
+msgid "binário do arquivo .tar.gz"
+msgstr "binaire de l'archive .tar.gz"
+
+#: src/update_install.rs
+msgid "Buscando a versão nova no servidor…"
+msgstr "Récupération de la nouvelle version sur le serveur…"
+
+#: src/update_check.rs
+msgid "código-fonte, pelo install.sh (repositório em “{}”)"
+msgstr "code source, via install.sh (dépôt dans « {} »)"
+
+#: src/update_install.rs
+msgid "código {}"
+msgstr "code {}"
+
+#: src/update_install.rs
+msgid "Compilando… isso pode levar alguns minutos."
+msgstr "Compilation… cela peut prendre quelques minutes."
+
+#: src/update_install.rs
+msgid "Compilar"
+msgstr "Compiler"
+
+#: src/update_install.rs
+msgid "Conferindo a assinatura e a integridade dos arquivos…"
+msgstr "Vérification de la signature et de l'intégrité des fichiers…"
+
+#: src/update_install.rs
+msgid "Conferindo a cópia guardada…"
+msgstr "Vérification de la copie enregistrée…"
+
+#: src/update_install.rs
+msgid "Conferindo a versão instalada…"
+msgstr "Vérification de la version installée…"
+
+#: src/update_install.rs
+msgid "Conferindo o repositório…"
+msgstr "Vérification du dépôt…"
+
+#: src/update_install.rs
+msgid "Conferindo se a nova versão abre neste sistema…"
+msgstr "Vérification que la nouvelle version se lance sur ce système…"
+
+#: src/update_install.rs
+msgid "Conferir a cópia guardada"
+msgstr "Vérifier la copie enregistrée"
+
+#: src/update_install.rs
+msgid "Cópia da versão {} guardada em “{}”."
+msgstr "Copie de la version {} enregistrée dans « {} »."
+
+#: src/update_check.rs
+msgid "Depois clique em Reiniciar de novo, ou feche e abra o Colunas quando quiser."
+msgstr "Cliquez ensuite à nouveau sur Redémarrer, ou fermez et rouvrez Colunas quand vous voulez."
+
+#: src/update_check.rs
+msgid "Depois"
+msgstr "Plus tard"
+
+#: src/update_check.rs
+msgid "Detalhes"
+msgstr "Détails"
+
+#: src/update_install.rs
+msgid "“{}” é grande demais."
+msgstr "« {} » est trop volumineux."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao conferir o arquivo."
+msgstr "Erreur inattendue lors de la vérification du fichier."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao extrair o arquivo."
+msgstr "Erreur inattendue lors de l'extraction du fichier."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao guardar a versão atual."
+msgstr "Erreur inattendue lors de l'enregistrement de la version actuelle."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao testar a nova versão."
+msgstr "Erreur inattendue lors du test de la nouvelle version."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao trocar o programa."
+msgstr "Erreur inattendue lors du remplacement du programme."
+
+#: src/update_check.rs
+msgid "Espere terminar: a instalação não pode ser interrompida nesta etapa."
+msgstr "Attendez la fin : l'installation ne peut pas être interrompue à cette étape."
+
+#: src/update_install.rs
+msgid "Esta compilação do Colunas não tem a chave para conferir a assinatura das atualizações."
+msgstr "Cette version compilée de Colunas ne contient pas la clé pour vérifier la signature des mises à jour."
+
+#: src/update_check.rs
+msgid "esta compilação não tem a chave para conferir a assinatura das atualizações."
+msgstr "cette version compilée ne contient pas la clé pour vérifier la signature des mises à jour."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco na pasta do programa."
+msgstr "Espace disque insuffisant dans le dossier du programme."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para baixar a atualização."
+msgstr "Espace disque insuffisant pour télécharger la mise à jour."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para compilar."
+msgstr "Espace disque insuffisant pour compiler."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para instalar o pacote."
+msgstr "Espace disque insuffisant pour installer le paquet."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco: são precisos {} livres em “{}” e há {}."
+msgstr "Espace disque insuffisant : il faut {} libres dans « {} » et il y a {}."
+
+#: src/update_install.rs
+msgid "Faltam bibliotecas de desenvolvimento para compilar a nova versão."
+msgstr "Il manque des bibliothèques de développement pour compiler la nouvelle version."
+
+#: src/update_check.rs
+msgid "falta o programa {}."
+msgstr "le programme {} est absent."
+
+#: src/update_check.rs
+msgid "Feche e abra o Colunas para começar a usar a nova versão."
+msgstr "Fermez et rouvrez Colunas pour commencer à utiliser la nouvelle version."
+
+#: src/update_install.rs
+msgid "Guardando uma cópia da versão atual…"
+msgstr "Enregistrement d'une copie de la version actuelle…"
+
+#: src/update_check.rs
+msgid "Instalação: {} · {}"
+msgstr "Installation : {} · {}"
+
+#: src/update_install.rs
+msgid "Instalando com o {}… O sistema vai pedir a senha de administrador."
+msgstr "Installation avec {}… Le système va demander le mot de passe administrateur."
+
+#: src/update_install.rs
+msgid "Instalar"
+msgstr "Installer"
+
+#: src/update_install.rs
+msgid "Não foi possível avançar o repositório para a versão nova."
+msgstr "Impossible d'avancer le dépôt jusqu'à la nouvelle version."
+
+#: src/update_install.rs
+msgid "Não foi possível buscar a versão nova no servidor (git fetch)."
+msgstr "Impossible de récupérer la nouvelle version sur le serveur (git fetch)."
+
+#: src/update_install.rs
+msgid "Não foi possível confirmar a identidade do servidor (certificado HTTPS). A atualização foi recusada por segurança."
+msgstr "Impossible de confirmer l'identité du serveur (certificat HTTPS). La mise à jour a été refusée par sécurité."
+
+#: src/update_install.rs
+msgid "Não foi possível criar a pasta temporária da atualização: {}"
+msgstr "Impossible de créer le dossier temporaire de la mise à jour : {}"
+
+#: src/update_install.rs
+msgid "Não foi possível guardar uma cópia da versão atual: {}"
+msgstr "Impossible d'enregistrer une copie de la version actuelle : {}"
+
+#: src/update_check.rs src/update_install.rs
+msgid "Não foi possível identificar como o Colunas foi instalado."
+msgstr "Impossible d'identifier comment Colunas a été installé."
+
+#: src/update_install.rs
+msgid "Não foi possível ler o estado do repositório."
+msgstr "Impossible de lire l'état du dépôt."
+
+#: src/update_install.rs
+msgid "Não foi possível ler “{}”: {}"
+msgstr "Impossible de lire « {} » : {}"
+
+#: src/update_check.rs
+msgid "Não foi possível pôr a versão anterior de volta. A cópia dela está em “{}”."
+msgstr "Impossible de remettre la version précédente. Sa copie se trouve dans « {} »."
+
+#: src/update_install.rs
+msgid "Não foi possível preparar o pacote na pasta temporária do sistema."
+msgstr "Impossible de préparer le paquet dans le dossier temporaire du système."
+
+#: src/update_check.rs
+msgid "Não foi possível reiniciar o Colunas: {}. Feche e abra o Colunas para usar a nova versão."
+msgstr "Impossible de redémarrer Colunas : {}. Fermez et rouvrez Colunas pour utiliser la nouvelle version."
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa."
+msgstr "Impossible de remplacer le programme."
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa: {}"
+msgstr "Impossible de remplacer le programme : {}"
+
+#: src/update_check.rs
+msgid "não há o registro do install.sh (rodar ./install.sh uma vez cria esse registro)."
+msgstr "il n'y a pas d'enregistrement d'install.sh (lancer ./install.sh une fois le crée)."
+
+#: src/update_install.rs
+msgid "Não há um agente de autenticação rodando para pedir a senha de administrador."
+msgstr "Aucun agent d'authentification n'est en cours d'exécution pour demander le mot de passe administrateur."
+
+#: src/update_check.rs
+msgid "não identificada"
+msgstr "non identifiée"
+
+#: src/update_install.rs
+msgid "O arquivo baixado está diferente do publicado (SHA-256 não confere). Pode ter sido corrompido no caminho."
+msgstr "Le fichier téléchargé diffère de celui publié (le SHA-256 ne correspond pas). Il a peut-être été corrompu en route."
+
+#: src/update_install.rs
+msgid "O arquivo do programa está em uso e não pôde ser trocado."
+msgstr "Le fichier du programme est utilisé et n'a pas pu être remplacé."
+
+#: src/update_check.rs
+msgid "o arquivo do programa pertence ao pacote “{}” do sistema."
+msgstr "le fichier du programme appartient au paquet système « {} »."
+
+#: src/update_install.rs
+msgid "O arquivo mudou depois de conferido; a troca foi interrompida por segurança."
+msgstr "Le fichier a changé après sa vérification ; le remplacement a été interrompu par sécurité."
+
+#: src/update_install.rs
+msgid "O arquivo “{}” não está na lista assinada do Release."
+msgstr "Le fichier « {} » ne figure pas dans la liste signée de la Release."
+
+#: src/update_install.rs
+msgid "O arquivo .tar.gz está danificado: {}"
+msgstr "Le fichier .tar.gz est endommagé : {}"
+
+#: src/update_install.rs
+msgid "O cargo não conseguiu baixar as bibliotecas do projeto (sem conexão?)."
+msgstr "cargo n'a pas pu télécharger les bibliothèques du projet (pas de connexion ?)."
+
+#: src/update_check.rs
+msgid "o Colunas está rodando da pasta de compilação (target)."
+msgstr "Colunas s'exécute depuis le dossier de compilation (target)."
+
+#: src/update_check.rs
+msgid "O Colunas foi atualizado para a versão {}"
+msgstr "Colunas a été mis à jour vers la version {}"
+
+#: src/update_install.rs
+msgid "O download de “{}” terminou incompleto."
+msgstr "Le téléchargement de « {} » s'est terminé incomplet."
+
+#: src/update_install.rs
+msgid "O download falhou."
+msgstr "Le téléchargement a échoué."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes encontrou um conflito com outro pacote instalado."
+msgstr "Le gestionnaire de paquets a trouvé un conflit avec un autre paquet installé."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes informou um erro."
+msgstr "Le gestionnaire de paquets a signalé une erreur."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não conseguiu baixar as dependências (sem conexão com os repositórios do sistema)."
+msgstr "Le gestionnaire de paquets n'a pas pu télécharger les dépendances (pas de connexion aux dépôts du système)."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não encontrou uma dependência da nova versão. A lista de pacotes do sistema pode estar desatualizada."
+msgstr "Le gestionnaire de paquets n'a pas trouvé une dépendance de la nouvelle version. La liste des paquets du système est peut-être obsolète."
+
+#: src/update_check.rs
+msgid "o gerenciador de pacotes {} não foi encontrado."
+msgstr "le gestionnaire de paquets {} est introuvable."
+
+#: src/update_check.rs
+msgid "O gerenciador de pacotes não terminou. Veja em Detalhes em que ponto ele parou."
+msgstr "Le gestionnaire de paquets n'a pas terminé. Voir Détails pour savoir où il s'est arrêté."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes terminou, mas a versão registrada é “{}”, não {}."
+msgstr "Le gestionnaire de paquets a terminé, mais la version enregistrée est « {} », et non {}."
+
+#: src/update_install.rs
+msgid "O pacote baixado é da versão “{}”, não da {}."
+msgstr "Le paquet téléchargé est en version « {} », et non {}."
+
+#: src/update_install.rs
+msgid "O pacote baixado não é um pacote do Colunas."
+msgstr "Le paquet téléchargé n'est pas un paquet de Colunas."
+
+#: src/update_install.rs
+msgid "O pacote mudou depois de conferido; a instalação foi interrompida por segurança."
+msgstr "Le paquet a changé après sa vérification ; l'installation a été interrompue par sécurité."
+
+#: src/window.rs
+msgid "Operação em andamento: {}"
+msgstr "Opération en cours : {}"
+
+#: src/update_install.rs
+msgid "O programa dentro do .tar.gz não é um arquivo comum."
+msgstr "Le programme dans le .tar.gz n'est pas un fichier ordinaire."
+
+#: src/update_install.rs
+msgid "O programa instalado não é um arquivo comum; a troca foi recusada."
+msgstr "Le programme installé n'est pas un fichier ordinaire ; le remplacement a été refusé."
+
+#: src/update_install.rs
+msgid "O programa não foi encontrado dentro do .tar.gz."
+msgstr "Le programme est introuvable dans le .tar.gz."
+
+#: src/update_check.rs
+msgid "o programa veio de um pacote {}, mas não está registrado no gerenciador de pacotes."
+msgstr "le programme provient d'un paquet {}, mais il n'est pas enregistré dans le gestionnaire de paquets."
+
+#: src/update_install.rs
+msgid "O Release {} não traz o arquivo esperado para esta instalação: {}"
+msgstr "La Release {} ne contient pas le fichier attendu pour cette installation : {}"
+
+#: src/update_install.rs
+msgid "O repositório em “{}” não está numa branch (HEAD solto)."
+msgstr "Le dépôt dans « {} » n'est sur aucune branche (HEAD détaché)."
+
+#: src/update_install.rs
+msgid "O repositório em “{}” tem alterações locais. Para não mexer nelas, a atualização foi recusada."
+msgstr "Le dépôt dans « {} » contient des modifications locales. Pour ne pas y toucher, la mise à jour a été refusée."
+
+#: src/update_install.rs
+msgid "O repositório ficou na versão nova; o programa instalado não mudou."
+msgstr "Le dépôt est resté sur la nouvelle version ; le programme installé n'a pas changé."
+
+#: src/update_install.rs
+msgid "O repositório não aponta para o projeto oficial do Colunas ({}); a atualização foi recusada."
+msgstr "Le dépôt ne pointe pas vers le projet officiel de Colunas ({}) ; la mise à jour a été refusée."
+
+#: src/update_install.rs
+msgid "O Rust instalado é antigo demais para compilar a nova versão."
+msgstr "Le Rust installé est trop ancien pour compiler la nouvelle version."
+
+#: src/update_install.rs
+msgid "O servidor recusou o download do arquivo (ele pode ter sido removido do Release)."
+msgstr "Le serveur a refusé le téléchargement du fichier (il a peut-être été retiré de la Release)."
+
+#: src/update_install.rs
+msgid "O tamanho do arquivo baixado não confere com o publicado."
+msgstr "La taille du fichier téléchargé ne correspond pas à celle publiée."
+
+#: src/update_install.rs
+msgid "Outro programa está instalando ou atualizando pacotes. Espere ele terminar e tente de novo."
+msgstr "Un autre programme installe ou met à jour des paquets. Attendez qu'il termine et réessayez."
+
+#: src/update_check.rs
+msgid "pacote .deb (apt)"
+msgstr "paquet .deb (apt)"
+
+#: src/update_check.rs
+msgid "pacote do Arch (pacman)"
+msgstr "paquet Arch (pacman)"
+
+#: src/update_check.rs
+msgid "pacote .rpm (dnf)"
+msgstr "paquet .rpm (dnf)"
+
+#: src/update_check.rs
+msgid "pacote .rpm (zypper)"
+msgstr "paquet .rpm (zypper)"
+
+#: src/update_install.rs
+msgid "Para atualizar é preciso ter o curl ou o wget instalado."
+msgstr "Pour mettre à jour, curl ou wget doit être installé."
+
+#: src/update_check.rs
+msgid "Para usar a nova versão, feche e abra o Colunas. Até lá, continua aberta a versão que já estava rodando."
+msgstr "Pour utiliser la nouvelle version, fermez et rouvrez Colunas. D'ici là, la version déjà lancée reste ouverte."
+
+#: src/update_install.rs
+msgid "Programa trocado: “{}”."
+msgstr "Programme remplacé : « {} »."
+
+#: src/update_check.rs
+msgid "Reiniciar o Colunas"
+msgstr "Redémarrer Colunas"
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior… O sistema vai pedir a senha de administrador."
+msgstr "Restauration de la version précédente… Le système va demander le mot de passe administrateur."
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior…"
+msgstr "Restauration de la version précédente…"
+
+#: src/update_check.rs
+msgid "Restaurando a versão {}…"
+msgstr "Restauration de la version {}…"
+
+#: src/update_check.rs
+msgid "Restaurar a versão anterior ({})"
+msgstr "Restaurer la version précédente ({})"
+
+#: src/update_install.rs
+msgid "Restaurar"
+msgstr "Restaurer"
+
+#: src/window.rs
+msgid "“{}” rodando no terminal"
+msgstr "« {} » en cours dans le terminal"
+
+#: src/update_install.rs
+msgid "Sem conexão com o servidor de atualizações. Confira a conexão com a internet."
+msgstr "Pas de connexion au serveur de mises à jour. Vérifiez la connexion à Internet."
+
+#: src/update_install.rs
+msgid "Sem permissão para trocar o programa na pasta dele."
+msgstr "Pas d'autorisation pour remplacer le programme dans son dossier."
+
+#: src/update_check.rs
+msgid "Sistema: {} · {} · glibc {}"
+msgstr "Système : {} · {} · glibc {}"
+
+#: src/update_check.rs
+msgid "só há pacotes publicados para x86_64 (este sistema é {})."
+msgstr "les paquets ne sont publiés que pour x86_64 (ce système est {})."
+
+#: src/update_check.rs
+msgid "Tentar de novo"
+msgstr "Réessayer"
+
+#: src/update_install.rs
+msgid "Trocando o programa… O sistema vai pedir a senha de administrador."
+msgstr "Remplacement du programme… Le système va demander le mot de passe administrateur."
+
+#: src/update_install.rs
+msgid "Trocando o programa…"
+msgstr "Remplacement du programme…"
+
+#: src/update_check.rs
+msgid "Uma atualização já foi instalada"
+msgstr "Une mise à jour a déjà été installée"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. O Colunas pode se atualizar sozinho, do mesmo jeito que foi instalado; depois, é preciso fechar e abrir o Colunas para usar a versão nova."
+msgstr "Une nouvelle version de Colunas a été publiée. Colunas peut se mettre à jour tout seul, de la même manière qu'il a été installé ; ensuite, il faut fermer et rouvrir Colunas pour utiliser la nouvelle version."
+
+#: src/window.rs
+msgid "Um programa rodando no terminal"
+msgstr "Un programme en cours dans le terminal"
+
+#: src/update_install.rs
+msgid "Verificar"
+msgstr "Vérifier"
+
+#: src/update_install.rs
+msgid "Versão {} restaurada em “{}”."
+msgstr "Version {} restaurée dans « {} »."

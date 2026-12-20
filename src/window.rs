@@ -190,6 +190,53 @@ pub fn rebuild_all(app: &gtk::Application) {
     schedule_session_save();
 }
 
+/// O que impede fechar o Colunas agora para reiniciar: operações em
+/// andamento, textos por salvar e programas no terminal embutido.
+pub fn restart_blockers() -> Vec<String> {
+    let mut list: Vec<String> = Vec::new();
+    for title in crate::jobs::pending_titles() {
+        list.push(tr!("Operação em andamento: {}", title));
+    }
+    for name in crate::editor_window::unsaved_names() {
+        list.push(tr!("Alterações não salvas em “{}”", name));
+    }
+    let windows: Vec<Rc<ColunasWindow>> = WINDOWS.with(|w| w.borrow().iter().filter_map(|x| x.upgrade()).collect());
+    for w in &windows {
+        for program in w.terminal.running_programs() {
+            list.push(if program.is_empty() {
+                tr!("Um programa rodando no terminal").to_string()
+            } else {
+                tr!("“{}” rodando no terminal", program)
+            });
+        }
+    }
+    list
+}
+
+/// Fecha todas as janelas (guardando a sessão com todas elas, como estão) e
+/// abre `exe` de novo assim que este processo terminar. Chamar só depois de
+/// `restart_blockers` vir vazio.
+pub fn restart(app: &gtk::Application, exe: &std::path::Path) -> std::io::Result<()> {
+    let windows: Vec<Rc<ColunasWindow>> = WINDOWS.with(|w| w.borrow().iter().filter_map(|x| x.upgrade()).collect());
+    for w in &windows {
+        w.save_settings();
+    }
+    let saved: Vec<settings::SavedWindow> = windows.iter().map(|w| w.snapshot()).filter(|s| !s.tabs.is_empty()).collect();
+    if !saved.is_empty() {
+        settings::save_session(&saved);
+    }
+    crate::update_install::spawn_relaunch(exe)?;
+    for w in &windows {
+        w.quicklook.close();
+    }
+    WINDOWS.with(|w| w.borrow_mut().clear());
+    for window in app.windows() {
+        unsafe { window.destroy() };
+    }
+    app.quit();
+    Ok(())
+}
+
 pub fn build(app: &gtk::Application, initial: Option<gio::File>) -> gtk::ApplicationWindow {
     let (start, select) = match initial {
         Some(file) => start_location(file),

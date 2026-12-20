@@ -225,7 +225,7 @@ The script builds in release mode, installs the program to
 `~/.local/bin/colunas` and creates the menu entry (no `sudo`
 needed). Then look for **Colunas** in the menu or run `~/.local/bin/colunas`.
 
-To update, get the new version (`git pull`) and run `./install.sh` again.
+To update, get the new version (`git pull`) and run `./install.sh` again. Or use **Help → Check for Updates → Update now**, which does the same (only when the repository has no local changes) and then offers to restart Colunas. `install.sh` leaves a record in `~/.local/share/colunas/` for this: if you installed with an older version of the script, run `./install.sh` once.
 
 ### Uninstall
 

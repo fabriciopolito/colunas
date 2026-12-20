@@ -67,6 +67,8 @@ mod transition;
 mod trash;
 mod undo;
 mod update_check;
+mod update_env;
+mod update_install;
 mod util;
 mod window;
 mod zoom;
@@ -77,6 +79,21 @@ use gtk::{gio, glib};
 const APP_ID: &str = "org.colunas.Colunas";
 
 fn main() -> glib::ExitCode {
+    // `colunas --version`: usado pela atualização automática para conferir
+    // que a versão nova abre neste sistema. Sai antes do GTK.
+    // `colunas --install-kind`: o tipo gravado na compilação (deb, rpm, arch,
+    // tarball ou source), para conferir os pacotes de um Release.
+    match std::env::args_os().nth(1).as_deref().and_then(|a| a.to_str()) {
+        Some("--version") => {
+            println!("Colunas {}", env!("CARGO_PKG_VERSION"));
+            return glib::ExitCode::SUCCESS;
+        }
+        Some("--install-kind") => {
+            println!("{}", update_env::BUILD_KIND.unwrap_or("source"));
+            return glib::ExitCode::SUCCESS;
+        }
+        _ => {}
+    }
     // Processo filho que só desenha um SVG (ver svg_preview): sai antes de
     // qualquer coisa do GTK.
     if let Some(code) = svg_preview::child_main_if_requested() {

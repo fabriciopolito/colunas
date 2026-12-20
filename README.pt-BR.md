@@ -227,7 +227,7 @@ O script compila em modo release, instala o programa em `~/.local/bin/colunas`
 e cria o atalho no menu (não precisa de `sudo`). Depois, procure
 por **Colunas** no menu ou rode `~/.local/bin/colunas`.
 
-Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo.
+Para atualizar, baixe a versão nova (`git pull`) e rode `./install.sh` de novo. Ou use **Ajuda → Verificar por atualizações → Atualizar agora**, que faz o mesmo (só com o repositório sem alterações locais) e depois oferece reiniciar o Colunas. O `install.sh` deixa um registro em `~/.local/share/colunas/` para isso: se você instalou com uma versão antiga do script, rode `./install.sh` uma vez.
 
 ### Desinstalar
 

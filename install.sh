@@ -32,7 +32,8 @@ if ! pkg-config --exists gstreamer-1.0 2>/dev/null; then
 fi
 
 echo "==> Compilando (modo release)… isso pode levar alguns minutos na primeira vez."
-cargo build --release
+# Sem COLUNAS_INSTALL_KIND: o programa se reconhece como compilado do código-fonte.
+env -u COLUNAS_INSTALL_KIND cargo build --release
 
 echo "==> Instalando o programa em ~/.local/bin/colunas"
 install -Dm755 target/release/colunas "$HOME/.local/bin/colunas"
@@ -49,6 +50,12 @@ chmod 644 "$HOME/.local/share/applications/colunas.desktop"
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 fi
+
+# Registro para a atualização automática (Ajuda → Verificar por
+# atualizações): de qual repositório veio e para onde foi copiado.
+data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/colunas"
+mkdir -p "$data_dir"
+printf 'repo=%s\nbin=%s\n' "$(pwd -P)" "$HOME/.local/bin/colunas" > "$data_dir/instalacao-codigo-fonte"
 
 echo
 echo "Pronto! Procure por “Colunas” no menu"

@@ -22,6 +22,21 @@ thread_local! {
     static WINDOWS: RefCell<HashMap<PathBuf, glib::WeakRef<gtk::Window>>> = RefCell::new(HashMap::new());
     /// Arquivos sendo conferidos (clique duplo no botão não abre duas janelas).
     static LOADING: RefCell<HashSet<PathBuf>> = RefCell::new(HashSet::new());
+    /// Editores abertos (para saber se há algo por salvar antes de reiniciar).
+    static EDITORS: RefCell<Vec<std::rc::Weak<Editor>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Nomes dos arquivos com alterações não salvas (ou salvando agora).
+pub fn unsaved_names() -> Vec<String> {
+    EDITORS.with(|e| {
+        let mut list = e.borrow_mut();
+        list.retain(|w| w.strong_count() > 0);
+        list.iter()
+            .filter_map(|w| w.upgrade())
+            .filter(|ed| ed.saving.get() || ed.is_changed())
+            .map(|ed| ed.name.clone())
+            .collect()
+    })
 }
 
 /// O que fazer depois de um salvamento que deu certo.
@@ -49,6 +64,7 @@ pub fn open(path: PathBuf, app: Option<gtk::Application>, on_blocked: impl FnOnc
         match result {
             Ok(Ok(opened)) => {
                 let editor = Editor::new(opened, app.as_ref());
+                EDITORS.with(|e| e.borrow_mut().push(Rc::downgrade(&editor)));
                 let weak = editor.window.downgrade();
                 WINDOWS.with(|w| w.borrow_mut().insert(path.clone(), weak));
                 editor.window.connect_destroy(move |_| {

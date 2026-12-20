@@ -5123,3 +5123,587 @@ msgid_plural "{} remotos"
 msgstr[0] "{} удалённый репозиторий"
 msgstr[1] "{} удалённых репозитория"
 msgstr[2] "{} удалённых репозиториев"
+
+#: src/update_install.rs
+msgid "A assinatura do Release está num formato inválido."
+msgstr "Подпись релиза имеет неверный формат."
+
+#: src/update_install.rs
+msgid "A assinatura do Release não confere com a chave do Colunas. A atualização foi recusada por segurança."
+msgstr "Подпись релиза не совпадает с ключом Colunas. Обновление отклонено в целях безопасности."
+
+#: src/update_install.rs
+msgid "A assinatura é válida, mas não é da versão {}. A atualização foi recusada por segurança."
+msgstr "Подпись верна, но относится не к версии {}. Обновление отклонено в целях безопасности."
+
+#: src/update_check.rs
+msgid "A atualização foi cancelada"
+msgstr "Обновление отменено"
+
+#: src/update_check.rs src/update_install.rs
+msgid "A atualização foi cancelada."
+msgstr "Обновление отменено."
+
+#: src/update_check.rs
+msgid "A atualização não foi concluída"
+msgstr "Обновление не завершено"
+
+#: src/update_install.rs
+msgid "A branch “{}” não está ligada a uma branch do servidor."
+msgstr "Ветка «{}» не связана с веткой на сервере."
+
+#: src/update_install.rs
+msgid "A branch “{}” tem commits que não estão no servidor; a atualização foi recusada para não mexer neles."
+msgstr "В ветке «{}» есть коммиты, которых нет на сервере; обновление отклонено, чтобы их не затронуть."
+
+#: src/update_install.rs
+msgid "A compilação falhou."
+msgstr "Сборка не удалась."
+
+#: src/update_install.rs
+msgid "A conexão ficou lenta demais ou caiu durante o download."
+msgstr "Соединение стало слишком медленным или оборвалось во время загрузки."
+
+#: src/update_install.rs
+msgid "A cópia guardada da versão anterior está danificada; nada foi alterado."
+msgstr "Сохранённая копия предыдущей версии повреждена; ничего не изменено."
+
+#: src/update_check.rs
+msgid "A instalação atual não foi alterada."
+msgstr "Текущая установка не изменена."
+
+#: src/update_check.rs
+msgid "A instalação vai pedir a senha de administrador."
+msgstr "При установке потребуется пароль администратора."
+
+#: src/window.rs
+msgid "Alterações não salvas em “{}”"
+msgstr "Несохранённые изменения в «{}»"
+
+#: src/update_install.rs
+msgid "A nova versão não abriu neste sistema."
+msgstr "Новая версия не запустилась в этой системе."
+
+#: src/update_install.rs
+msgid "A nova versão não abriu; restaurando a anterior…"
+msgstr "Новая версия не запустилась; восстанавливается предыдущая…"
+
+#: src/update_install.rs
+msgid "A nova versão não respondeu."
+msgstr "Новая версия не ответила."
+
+#: src/update_install.rs
+msgid "A nova versão precisa de uma glibc mais nova que a deste sistema ({})."
+msgstr "Новой версии нужна более новая glibc, чем в этой системе ({})."
+
+#: src/update_install.rs
+msgid "A nova versão se identificou como “{}”, não como {}."
+msgstr "Новая версия назвала себя «{}», а не {}."
+
+#: src/update_check.rs
+msgid "Antes de reiniciar, termine ou feche:"
+msgstr "Перед перезапуском завершите или закройте:"
+
+#: src/update_install.rs
+msgid "A senha de administrador não foi informada; nada foi instalado."
+msgstr "Пароль администратора не введён; ничего не установлено."
+
+#: src/update_install.rs
+msgid "Assinatura do SHA256SUMS conferida."
+msgstr "Подпись SHA256SUMS проверена."
+
+#: src/update_check.rs
+msgid "Atualização automática indisponível: {}"
+msgstr "Автоматическое обновление недоступно: {}"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas para a versão {}…"
+msgstr "Обновление Colunas до версии {}…"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas…"
+msgstr "Обновление Colunas…"
+
+#: src/update_check.rs
+msgid "Atualizar agora"
+msgstr "Обновить сейчас"
+
+#: src/update_install.rs
+msgid "Atualizar o código"
+msgstr "Обновить код"
+
+#: src/update_install.rs
+msgid "A versão {} ainda não está na branch “{}” do servidor."
+msgstr "Версии {} ещё нет в ветке «{}» на сервере."
+
+#: src/update_check.rs
+msgid "A versão anterior foi restaurada e continua instalada."
+msgstr "Предыдущая версия восстановлена и остаётся установленной."
+
+#: src/update_check.rs
+msgid "A versão {} foi restaurada"
+msgstr "Версия {} восстановлена"
+
+#: src/update_install.rs
+msgid "Baixando a versão {}…"
+msgstr "Загрузка версии {}…"
+
+#: src/update_install.rs
+msgid "Baixar"
+msgstr "Загрузка"
+
+#: src/update_check.rs
+msgid "binário do arquivo .tar.gz"
+msgstr "исполняемый файл из архива .tar.gz"
+
+#: src/update_install.rs
+msgid "Buscando a versão nova no servidor…"
+msgstr "Получение новой версии с сервера…"
+
+#: src/update_check.rs
+msgid "código-fonte, pelo install.sh (repositório em “{}”)"
+msgstr "исходный код, через install.sh (репозиторий в «{}»)"
+
+#: src/update_install.rs
+msgid "código {}"
+msgstr "код {}"
+
+#: src/update_install.rs
+msgid "Compilando… isso pode levar alguns minutos."
+msgstr "Сборка… это может занять несколько минут."
+
+#: src/update_install.rs
+msgid "Compilar"
+msgstr "Сборка"
+
+#: src/update_install.rs
+msgid "Conferindo a assinatura e a integridade dos arquivos…"
+msgstr "Проверка подписи и целостности файлов…"
+
+#: src/update_install.rs
+msgid "Conferindo a cópia guardada…"
+msgstr "Проверка сохранённой копии…"
+
+#: src/update_install.rs
+msgid "Conferindo a versão instalada…"
+msgstr "Проверка установленной версии…"
+
+#: src/update_install.rs
+msgid "Conferindo o repositório…"
+msgstr "Проверка репозитория…"
+
+#: src/update_install.rs
+msgid "Conferindo se a nova versão abre neste sistema…"
+msgstr "Проверка, что новая версия запускается в этой системе…"
+
+#: src/update_install.rs
+msgid "Conferir a cópia guardada"
+msgstr "Проверка копии"
+
+#: src/update_install.rs
+msgid "Cópia da versão {} guardada em “{}”."
+msgstr "Копия версии {} сохранена в «{}»."
+
+#: src/update_check.rs
+msgid "Depois clique em Reiniciar de novo, ou feche e abra o Colunas quando quiser."
+msgstr "Затем снова нажмите «Перезапустить» или закройте и откройте Colunas, когда захотите."
+
+#: src/update_check.rs
+msgid "Depois"
+msgstr "Позже"
+
+#: src/update_check.rs
+msgid "Detalhes"
+msgstr "Подробности"
+
+#: src/update_install.rs
+msgid "“{}” é grande demais."
+msgstr "«{}» слишком большой."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao conferir o arquivo."
+msgstr "Непредвиденная ошибка при проверке файла."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao extrair o arquivo."
+msgstr "Непредвиденная ошибка при распаковке файла."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao guardar a versão atual."
+msgstr "Непредвиденная ошибка при сохранении текущей версии."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao testar a nova versão."
+msgstr "Непредвиденная ошибка при проверке новой версии."
+
+#: src/update_install.rs
+msgid "Erro inesperado ao trocar o programa."
+msgstr "Непредвиденная ошибка при замене программы."
+
+#: src/update_check.rs
+msgid "Espere terminar: a instalação não pode ser interrompida nesta etapa."
+msgstr "Дождитесь завершения: на этом этапе установку нельзя прервать."
+
+#: src/update_install.rs
+msgid "Esta compilação do Colunas não tem a chave para conferir a assinatura das atualizações."
+msgstr "В этой сборке Colunas нет ключа для проверки подписи обновлений."
+
+#: src/update_check.rs
+msgid "esta compilação não tem a chave para conferir a assinatura das atualizações."
+msgstr "в этой сборке нет ключа для проверки подписи обновлений."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco na pasta do programa."
+msgstr "Недостаточно места на диске в папке программы."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para baixar a atualização."
+msgstr "Недостаточно места на диске для загрузки обновления."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para compilar."
+msgstr "Недостаточно места на диске для сборки."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para instalar o pacote."
+msgstr "Недостаточно места на диске для установки пакета."
+
+#: src/update_install.rs
+msgid "Falta espaço em disco: são precisos {} livres em “{}” e há {}."
+msgstr "Недостаточно места на диске: в «{1}» нужно {0} свободного места, а есть {2}."
+
+#: src/update_install.rs
+msgid "Faltam bibliotecas de desenvolvimento para compilar a nova versão."
+msgstr "Для сборки новой версии не хватает библиотек разработки."
+
+#: src/update_check.rs
+msgid "falta o programa {}."
+msgstr "отсутствует программа {}."
+
+#: src/update_check.rs
+msgid "Feche e abra o Colunas para começar a usar a nova versão."
+msgstr "Закройте и снова откройте Colunas, чтобы начать пользоваться новой версией."
+
+#: src/update_install.rs
+msgid "Guardando uma cópia da versão atual…"
+msgstr "Сохранение копии текущей версии…"
+
+#: src/update_check.rs
+msgid "Instalação: {} · {}"
+msgstr "Установка: {} · {}"
+
+#: src/update_install.rs
+msgid "Instalando com o {}… O sistema vai pedir a senha de administrador."
+msgstr "Установка с помощью {}… Система запросит пароль администратора."
+
+#: src/update_install.rs
+msgid "Instalar"
+msgstr "Установка"
+
+#: src/update_install.rs
+msgid "Não foi possível avançar o repositório para a versão nova."
+msgstr "Не удалось перевести репозиторий на новую версию."
+
+#: src/update_install.rs
+msgid "Não foi possível buscar a versão nova no servidor (git fetch)."
+msgstr "Не удалось получить новую версию с сервера (git fetch)."
+
+#: src/update_install.rs
+msgid "Não foi possível confirmar a identidade do servidor (certificado HTTPS). A atualização foi recusada por segurança."
+msgstr "Не удалось подтвердить подлинность сервера (сертификат HTTPS). Обновление отклонено в целях безопасности."
+
+#: src/update_install.rs
+msgid "Não foi possível criar a pasta temporária da atualização: {}"
+msgstr "Не удалось создать временную папку для обновления: {}"
+
+#: src/update_install.rs
+msgid "Não foi possível guardar uma cópia da versão atual: {}"
+msgstr "Не удалось сохранить копию текущей версии: {}"
+
+#: src/update_check.rs src/update_install.rs
+msgid "Não foi possível identificar como o Colunas foi instalado."
+msgstr "Не удалось определить, как был установлен Colunas."
+
+#: src/update_install.rs
+msgid "Não foi possível ler o estado do repositório."
+msgstr "Не удалось прочитать состояние репозитория."
+
+#: src/update_install.rs
+msgid "Não foi possível ler “{}”: {}"
+msgstr "Не удалось прочитать «{}»: {}"
+
+#: src/update_check.rs
+msgid "Não foi possível pôr a versão anterior de volta. A cópia dela está em “{}”."
+msgstr "Не удалось вернуть предыдущую версию. Её копия находится в «{}»."
+
+#: src/update_install.rs
+msgid "Não foi possível preparar o pacote na pasta temporária do sistema."
+msgstr "Не удалось подготовить пакет во временной папке системы."
+
+#: src/update_check.rs
+msgid "Não foi possível reiniciar o Colunas: {}. Feche e abra o Colunas para usar a nova versão."
+msgstr "Не удалось перезапустить Colunas: {}. Закройте и снова откройте Colunas, чтобы пользоваться новой версией."
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa."
+msgstr "Не удалось заменить программу."
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa: {}"
+msgstr "Не удалось заменить программу: {}"
+
+#: src/update_check.rs
+msgid "não há o registro do install.sh (rodar ./install.sh uma vez cria esse registro)."
+msgstr "нет записи install.sh (один запуск ./install.sh создаёт её)."
+
+#: src/update_install.rs
+msgid "Não há um agente de autenticação rodando para pedir a senha de administrador."
+msgstr "Не запущен агент аутентификации, который мог бы запросить пароль администратора."
+
+#: src/update_check.rs
+msgid "não identificada"
+msgstr "не определена"
+
+#: src/update_install.rs
+msgid "O arquivo baixado está diferente do publicado (SHA-256 não confere). Pode ter sido corrompido no caminho."
+msgstr "Загруженный файл отличается от опубликованного (SHA-256 не совпадает). Возможно, он повредился при передаче."
+
+#: src/update_install.rs
+msgid "O arquivo do programa está em uso e não pôde ser trocado."
+msgstr "Файл программы используется и не может быть заменён."
+
+#: src/update_check.rs
+msgid "o arquivo do programa pertence ao pacote “{}” do sistema."
+msgstr "файл программы принадлежит системному пакету «{}»."
+
+#: src/update_install.rs
+msgid "O arquivo mudou depois de conferido; a troca foi interrompida por segurança."
+msgstr "Файл изменился после проверки; замена прервана в целях безопасности."
+
+#: src/update_install.rs
+msgid "O arquivo “{}” não está na lista assinada do Release."
+msgstr "Файла «{}» нет в подписанном списке релиза."
+
+#: src/update_install.rs
+msgid "O arquivo .tar.gz está danificado: {}"
+msgstr "Файл .tar.gz повреждён: {}"
+
+#: src/update_install.rs
+msgid "O cargo não conseguiu baixar as bibliotecas do projeto (sem conexão?)."
+msgstr "cargo не смог загрузить библиотеки проекта (нет соединения?)."
+
+#: src/update_check.rs
+msgid "o Colunas está rodando da pasta de compilação (target)."
+msgstr "Colunas запущен из папки сборки (target)."
+
+#: src/update_check.rs
+msgid "O Colunas foi atualizado para a versão {}"
+msgstr "Colunas обновлён до версии {}"
+
+#: src/update_install.rs
+msgid "O download de “{}” terminou incompleto."
+msgstr "Загрузка «{}» завершилась не полностью."
+
+#: src/update_install.rs
+msgid "O download falhou."
+msgstr "Загрузка не удалась."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes encontrou um conflito com outro pacote instalado."
+msgstr "Менеджер пакетов обнаружил конфликт с другим установленным пакетом."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes informou um erro."
+msgstr "Менеджер пакетов сообщил об ошибке."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não conseguiu baixar as dependências (sem conexão com os repositórios do sistema)."
+msgstr "Менеджер пакетов не смог загрузить зависимости (нет соединения с репозиториями системы)."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não encontrou uma dependência da nova versão. A lista de pacotes do sistema pode estar desatualizada."
+msgstr "Менеджер пакетов не нашёл зависимость новой версии. Возможно, список пакетов системы устарел."
+
+#: src/update_check.rs
+msgid "o gerenciador de pacotes {} não foi encontrado."
+msgstr "менеджер пакетов {} не найден."
+
+#: src/update_check.rs
+msgid "O gerenciador de pacotes não terminou. Veja em Detalhes em que ponto ele parou."
+msgstr "Менеджер пакетов не завершил работу. В разделе «Подробности» видно, где он остановился."
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes terminou, mas a versão registrada é “{}”, não {}."
+msgstr "Менеджер пакетов завершил работу, но зарегистрирована версия «{}», а не {}."
+
+#: src/update_install.rs
+msgid "O pacote baixado é da versão “{}”, não da {}."
+msgstr "Загруженный пакет имеет версию «{}», а не {}."
+
+#: src/update_install.rs
+msgid "O pacote baixado não é um pacote do Colunas."
+msgstr "Загруженный пакет не является пакетом Colunas."
+
+#: src/update_install.rs
+msgid "O pacote mudou depois de conferido; a instalação foi interrompida por segurança."
+msgstr "Пакет изменился после проверки; установка прервана в целях безопасности."
+
+#: src/window.rs
+msgid "Operação em andamento: {}"
+msgstr "Выполняется операция: {}"
+
+#: src/update_install.rs
+msgid "O programa dentro do .tar.gz não é um arquivo comum."
+msgstr "Программа внутри .tar.gz не является обычным файлом."
+
+#: src/update_install.rs
+msgid "O programa instalado não é um arquivo comum; a troca foi recusada."
+msgstr "Установленная программа не является обычным файлом; замена отклонена."
+
+#: src/update_install.rs
+msgid "O programa não foi encontrado dentro do .tar.gz."
+msgstr "Программа не найдена внутри .tar.gz."
+
+#: src/update_check.rs
+msgid "o programa veio de um pacote {}, mas não está registrado no gerenciador de pacotes."
+msgstr "программа взята из пакета {}, но не зарегистрирована в менеджере пакетов."
+
+#: src/update_install.rs
+msgid "O Release {} não traz o arquivo esperado para esta instalação: {}"
+msgstr "Релиз {} не содержит файл, ожидаемый для этой установки: {}"
+
+#: src/update_install.rs
+msgid "O repositório em “{}” não está numa branch (HEAD solto)."
+msgstr "Репозиторий в «{}» не находится на ветке (отсоединённый HEAD)."
+
+#: src/update_install.rs
+msgid "O repositório em “{}” tem alterações locais. Para não mexer nelas, a atualização foi recusada."
+msgstr "В репозитории в «{}» есть локальные изменения. Чтобы их не затронуть, обновление отклонено."
+
+#: src/update_install.rs
+msgid "O repositório ficou na versão nova; o programa instalado não mudou."
+msgstr "Репозиторий остался на новой версии; установленная программа не изменилась."
+
+#: src/update_install.rs
+msgid "O repositório não aponta para o projeto oficial do Colunas ({}); a atualização foi recusada."
+msgstr "Репозиторий не указывает на официальный проект Colunas ({}); обновление отклонено."
+
+#: src/update_install.rs
+msgid "O Rust instalado é antigo demais para compilar a nova versão."
+msgstr "Установленный Rust слишком старый для сборки новой версии."
+
+#: src/update_install.rs
+msgid "O servidor recusou o download do arquivo (ele pode ter sido removido do Release)."
+msgstr "Сервер отказал в загрузке файла (возможно, его удалили из релиза)."
+
+#: src/update_install.rs
+msgid "O tamanho do arquivo baixado não confere com o publicado."
+msgstr "Размер загруженного файла не совпадает с опубликованным."
+
+#: src/update_install.rs
+msgid "Outro programa está instalando ou atualizando pacotes. Espere ele terminar e tente de novo."
+msgstr "Другая программа устанавливает или обновляет пакеты. Дождитесь её завершения и попробуйте снова."
+
+#: src/update_check.rs
+msgid "pacote .deb (apt)"
+msgstr "пакет .deb (apt)"
+
+#: src/update_check.rs
+msgid "pacote do Arch (pacman)"
+msgstr "пакет Arch (pacman)"
+
+#: src/update_check.rs
+msgid "pacote .rpm (dnf)"
+msgstr "пакет .rpm (dnf)"
+
+#: src/update_check.rs
+msgid "pacote .rpm (zypper)"
+msgstr "пакет .rpm (zypper)"
+
+#: src/update_install.rs
+msgid "Para atualizar é preciso ter o curl ou o wget instalado."
+msgstr "Для обновления нужен установленный curl или wget."
+
+#: src/update_check.rs
+msgid "Para usar a nova versão, feche e abra o Colunas. Até lá, continua aberta a versão que já estava rodando."
+msgstr "Чтобы пользоваться новой версией, закройте и снова откройте Colunas. До тех пор остаётся открытой уже запущенная версия."
+
+#: src/update_install.rs
+msgid "Programa trocado: “{}”."
+msgstr "Программа заменена: «{}»."
+
+#: src/update_check.rs
+msgid "Reiniciar o Colunas"
+msgstr "Перезапустить Colunas"
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior… O sistema vai pedir a senha de administrador."
+msgstr "Восстановление предыдущей версии… Система запросит пароль администратора."
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior…"
+msgstr "Восстановление предыдущей версии…"
+
+#: src/update_check.rs
+msgid "Restaurando a versão {}…"
+msgstr "Восстановление версии {}…"
+
+#: src/update_check.rs
+msgid "Restaurar a versão anterior ({})"
+msgstr "Восстановить предыдущую версию ({})"
+
+#: src/update_install.rs
+msgid "Restaurar"
+msgstr "Восстановление"
+
+#: src/window.rs
+msgid "“{}” rodando no terminal"
+msgstr "«{}» выполняется в терминале"
+
+#: src/update_install.rs
+msgid "Sem conexão com o servidor de atualizações. Confira a conexão com a internet."
+msgstr "Нет соединения с сервером обновлений. Проверьте подключение к интернету."
+
+#: src/update_install.rs
+msgid "Sem permissão para trocar o programa na pasta dele."
+msgstr "Нет прав на замену программы в её папке."
+
+#: src/update_check.rs
+msgid "Sistema: {} · {} · glibc {}"
+msgstr "Система: {} · {} · glibc {}"
+
+#: src/update_check.rs
+msgid "só há pacotes publicados para x86_64 (este sistema é {})."
+msgstr "пакеты публикуются только для x86_64 (эта система — {})."
+
+#: src/update_check.rs
+msgid "Tentar de novo"
+msgstr "Повторить"
+
+#: src/update_install.rs
+msgid "Trocando o programa… O sistema vai pedir a senha de administrador."
+msgstr "Замена программы… Система запросит пароль администратора."
+
+#: src/update_install.rs
+msgid "Trocando o programa…"
+msgstr "Замена программы…"
+
+#: src/update_check.rs
+msgid "Uma atualização já foi instalada"
+msgstr "Обновление уже установлено"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. O Colunas pode se atualizar sozinho, do mesmo jeito que foi instalado; depois, é preciso fechar e abrir o Colunas para usar a versão nova."
+msgstr "Опубликована новая версия Colunas. Colunas может обновиться сам, тем же способом, каким был установлен; затем нужно закрыть и снова открыть Colunas, чтобы пользоваться новой версией."
+
+#: src/window.rs
+msgid "Um programa rodando no terminal"
+msgstr "Программа, выполняющаяся в терминале"
+
+#: src/update_install.rs
+msgid "Verificar"
+msgstr "Проверка"
+
+#: src/update_install.rs
+msgid "Versão {} restaurada em “{}”."
+msgstr "Версия {} восстановлена в «{}»."

@@ -5007,3 +5007,587 @@ msgstr[0] "{} 个提交"
 msgid "{} remoto"
 msgid_plural "{} remotos"
 msgstr[0] "{} 个远程仓库"
+
+#: src/update_install.rs
+msgid "A assinatura do Release está num formato inválido."
+msgstr "发布版本的签名格式无效。"
+
+#: src/update_install.rs
+msgid "A assinatura do Release não confere com a chave do Colunas. A atualização foi recusada por segurança."
+msgstr "发布版本的签名与 Colunas 的密钥不符。为安全起见，已拒绝更新。"
+
+#: src/update_install.rs
+msgid "A assinatura é válida, mas não é da versão {}. A atualização foi recusada por segurança."
+msgstr "签名有效，但不属于版本 {}。为安全起见，已拒绝更新。"
+
+#: src/update_check.rs
+msgid "A atualização foi cancelada"
+msgstr "更新已取消"
+
+#: src/update_check.rs src/update_install.rs
+msgid "A atualização foi cancelada."
+msgstr "更新已取消。"
+
+#: src/update_check.rs
+msgid "A atualização não foi concluída"
+msgstr "更新未完成"
+
+#: src/update_install.rs
+msgid "A branch “{}” não está ligada a uma branch do servidor."
+msgstr "分支“{}”没有关联到服务器上的分支。"
+
+#: src/update_install.rs
+msgid "A branch “{}” tem commits que não estão no servidor; a atualização foi recusada para não mexer neles."
+msgstr "分支“{}”有服务器上没有的提交；为避免改动它们，已拒绝更新。"
+
+#: src/update_install.rs
+msgid "A compilação falhou."
+msgstr "编译失败。"
+
+#: src/update_install.rs
+msgid "A conexão ficou lenta demais ou caiu durante o download."
+msgstr "下载过程中连接过慢或已中断。"
+
+#: src/update_install.rs
+msgid "A cópia guardada da versão anterior está danificada; nada foi alterado."
+msgstr "保存的旧版本副本已损坏；未做任何更改。"
+
+#: src/update_check.rs
+msgid "A instalação atual não foi alterada."
+msgstr "当前安装未被更改。"
+
+#: src/update_check.rs
+msgid "A instalação vai pedir a senha de administrador."
+msgstr "安装时会要求输入管理员密码。"
+
+#: src/window.rs
+msgid "Alterações não salvas em “{}”"
+msgstr "“{}”中有未保存的更改"
+
+#: src/update_install.rs
+msgid "A nova versão não abriu neste sistema."
+msgstr "新版本无法在此系统上启动。"
+
+#: src/update_install.rs
+msgid "A nova versão não abriu; restaurando a anterior…"
+msgstr "新版本无法启动；正在恢复旧版本…"
+
+#: src/update_install.rs
+msgid "A nova versão não respondeu."
+msgstr "新版本没有响应。"
+
+#: src/update_install.rs
+msgid "A nova versão precisa de uma glibc mais nova que a deste sistema ({})."
+msgstr "新版本需要比本系统更新的 glibc（{}）。"
+
+#: src/update_install.rs
+msgid "A nova versão se identificou como “{}”, não como {}."
+msgstr "新版本标识为“{}”，而不是 {}。"
+
+#: src/update_check.rs
+msgid "Antes de reiniciar, termine ou feche:"
+msgstr "重新启动前，请完成或关闭："
+
+#: src/update_install.rs
+msgid "A senha de administrador não foi informada; nada foi instalado."
+msgstr "未输入管理员密码；未安装任何内容。"
+
+#: src/update_install.rs
+msgid "Assinatura do SHA256SUMS conferida."
+msgstr "SHA256SUMS 的签名已验证。"
+
+#: src/update_check.rs
+msgid "Atualização automática indisponível: {}"
+msgstr "无法自动更新：{}"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas para a versão {}…"
+msgstr "正在将 Colunas 更新到版本 {}…"
+
+#: src/update_check.rs
+msgid "Atualizando o Colunas…"
+msgstr "正在更新 Colunas…"
+
+#: src/update_check.rs
+msgid "Atualizar agora"
+msgstr "立即更新"
+
+#: src/update_install.rs
+msgid "Atualizar o código"
+msgstr "更新代码"
+
+#: src/update_install.rs
+msgid "A versão {} ainda não está na branch “{}” do servidor."
+msgstr "版本 {} 尚未进入服务器上的分支“{}”。"
+
+#: src/update_check.rs
+msgid "A versão anterior foi restaurada e continua instalada."
+msgstr "已恢复旧版本，它仍保持安装状态。"
+
+#: src/update_check.rs
+msgid "A versão {} foi restaurada"
+msgstr "已恢复版本 {}"
+
+#: src/update_install.rs
+msgid "Baixando a versão {}…"
+msgstr "正在下载版本 {}…"
+
+#: src/update_install.rs
+msgid "Baixar"
+msgstr "下载"
+
+#: src/update_check.rs
+msgid "binário do arquivo .tar.gz"
+msgstr ".tar.gz 压缩包中的程序"
+
+#: src/update_install.rs
+msgid "Buscando a versão nova no servidor…"
+msgstr "正在从服务器获取新版本…"
+
+#: src/update_check.rs
+msgid "código-fonte, pelo install.sh (repositório em “{}”)"
+msgstr "源代码，通过 install.sh（仓库位于“{}”）"
+
+#: src/update_install.rs
+msgid "código {}"
+msgstr "代码 {}"
+
+#: src/update_install.rs
+msgid "Compilando… isso pode levar alguns minutos."
+msgstr "正在编译…这可能需要几分钟。"
+
+#: src/update_install.rs
+msgid "Compilar"
+msgstr "编译"
+
+#: src/update_install.rs
+msgid "Conferindo a assinatura e a integridade dos arquivos…"
+msgstr "正在检查文件的签名和完整性…"
+
+#: src/update_install.rs
+msgid "Conferindo a cópia guardada…"
+msgstr "正在检查保存的副本…"
+
+#: src/update_install.rs
+msgid "Conferindo a versão instalada…"
+msgstr "正在检查已安装的版本…"
+
+#: src/update_install.rs
+msgid "Conferindo o repositório…"
+msgstr "正在检查仓库…"
+
+#: src/update_install.rs
+msgid "Conferindo se a nova versão abre neste sistema…"
+msgstr "正在检查新版本能否在此系统上启动…"
+
+#: src/update_install.rs
+msgid "Conferir a cópia guardada"
+msgstr "检查保存的副本"
+
+#: src/update_install.rs
+msgid "Cópia da versão {} guardada em “{}”."
+msgstr "版本 {} 的副本已保存到“{}”。"
+
+#: src/update_check.rs
+msgid "Depois clique em Reiniciar de novo, ou feche e abra o Colunas quando quiser."
+msgstr "然后再次点击“重新启动”，或在方便时关闭并重新打开 Colunas。"
+
+#: src/update_check.rs
+msgid "Depois"
+msgstr "稍后"
+
+#: src/update_check.rs
+msgid "Detalhes"
+msgstr "详细信息"
+
+#: src/update_install.rs
+msgid "“{}” é grande demais."
+msgstr "“{}”太大。"
+
+#: src/update_install.rs
+msgid "Erro inesperado ao conferir o arquivo."
+msgstr "检查文件时发生意外错误。"
+
+#: src/update_install.rs
+msgid "Erro inesperado ao extrair o arquivo."
+msgstr "解压文件时发生意外错误。"
+
+#: src/update_install.rs
+msgid "Erro inesperado ao guardar a versão atual."
+msgstr "保存当前版本时发生意外错误。"
+
+#: src/update_install.rs
+msgid "Erro inesperado ao testar a nova versão."
+msgstr "测试新版本时发生意外错误。"
+
+#: src/update_install.rs
+msgid "Erro inesperado ao trocar o programa."
+msgstr "替换程序时发生意外错误。"
+
+#: src/update_check.rs
+msgid "Espere terminar: a instalação não pode ser interrompida nesta etapa."
+msgstr "请等待完成：此阶段无法中断安装。"
+
+#: src/update_install.rs
+msgid "Esta compilação do Colunas não tem a chave para conferir a assinatura das atualizações."
+msgstr "此版本的 Colunas 没有用于验证更新签名的密钥。"
+
+#: src/update_check.rs
+msgid "esta compilação não tem a chave para conferir a assinatura das atualizações."
+msgstr "此版本没有用于验证更新签名的密钥。"
+
+#: src/update_install.rs
+msgid "Falta espaço em disco na pasta do programa."
+msgstr "程序所在文件夹的磁盘空间不足。"
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para baixar a atualização."
+msgstr "磁盘空间不足，无法下载更新。"
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para compilar."
+msgstr "磁盘空间不足，无法编译。"
+
+#: src/update_install.rs
+msgid "Falta espaço em disco para instalar o pacote."
+msgstr "磁盘空间不足，无法安装软件包。"
+
+#: src/update_install.rs
+msgid "Falta espaço em disco: são precisos {} livres em “{}” e há {}."
+msgstr "磁盘空间不足：“{1}”中需要 {0} 可用空间，现有 {2}。"
+
+#: src/update_install.rs
+msgid "Faltam bibliotecas de desenvolvimento para compilar a nova versão."
+msgstr "缺少编译新版本所需的开发库。"
+
+#: src/update_check.rs
+msgid "falta o programa {}."
+msgstr "缺少程序 {}。"
+
+#: src/update_check.rs
+msgid "Feche e abra o Colunas para começar a usar a nova versão."
+msgstr "关闭并重新打开 Colunas 即可开始使用新版本。"
+
+#: src/update_install.rs
+msgid "Guardando uma cópia da versão atual…"
+msgstr "正在保存当前版本的副本…"
+
+#: src/update_check.rs
+msgid "Instalação: {} · {}"
+msgstr "安装方式：{} · {}"
+
+#: src/update_install.rs
+msgid "Instalando com o {}… O sistema vai pedir a senha de administrador."
+msgstr "正在使用 {} 安装…系统会要求输入管理员密码。"
+
+#: src/update_install.rs
+msgid "Instalar"
+msgstr "安装"
+
+#: src/update_install.rs
+msgid "Não foi possível avançar o repositório para a versão nova."
+msgstr "无法将仓库前进到新版本。"
+
+#: src/update_install.rs
+msgid "Não foi possível buscar a versão nova no servidor (git fetch)."
+msgstr "无法从服务器获取新版本（git fetch）。"
+
+#: src/update_install.rs
+msgid "Não foi possível confirmar a identidade do servidor (certificado HTTPS). A atualização foi recusada por segurança."
+msgstr "无法确认服务器身份（HTTPS 证书）。为安全起见，已拒绝更新。"
+
+#: src/update_install.rs
+msgid "Não foi possível criar a pasta temporária da atualização: {}"
+msgstr "无法创建更新用的临时文件夹：{}"
+
+#: src/update_install.rs
+msgid "Não foi possível guardar uma cópia da versão atual: {}"
+msgstr "无法保存当前版本的副本：{}"
+
+#: src/update_check.rs src/update_install.rs
+msgid "Não foi possível identificar como o Colunas foi instalado."
+msgstr "无法确定 Colunas 的安装方式。"
+
+#: src/update_install.rs
+msgid "Não foi possível ler o estado do repositório."
+msgstr "无法读取仓库状态。"
+
+#: src/update_install.rs
+msgid "Não foi possível ler “{}”: {}"
+msgstr "无法读取“{}”：{}"
+
+#: src/update_check.rs
+msgid "Não foi possível pôr a versão anterior de volta. A cópia dela está em “{}”."
+msgstr "无法恢复旧版本。其副本位于“{}”。"
+
+#: src/update_install.rs
+msgid "Não foi possível preparar o pacote na pasta temporária do sistema."
+msgstr "无法在系统临时文件夹中准备软件包。"
+
+#: src/update_check.rs
+msgid "Não foi possível reiniciar o Colunas: {}. Feche e abra o Colunas para usar a nova versão."
+msgstr "无法重新启动 Colunas：{}。请关闭并重新打开 Colunas 以使用新版本。"
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa."
+msgstr "无法替换程序。"
+
+#: src/update_install.rs
+msgid "Não foi possível trocar o programa: {}"
+msgstr "无法替换程序：{}"
+
+#: src/update_check.rs
+msgid "não há o registro do install.sh (rodar ./install.sh uma vez cria esse registro)."
+msgstr "没有 install.sh 的记录（运行一次 ./install.sh 即可创建）。"
+
+#: src/update_install.rs
+msgid "Não há um agente de autenticação rodando para pedir a senha de administrador."
+msgstr "没有正在运行的身份验证代理来请求管理员密码。"
+
+#: src/update_check.rs
+msgid "não identificada"
+msgstr "无法识别"
+
+#: src/update_install.rs
+msgid "O arquivo baixado está diferente do publicado (SHA-256 não confere). Pode ter sido corrompido no caminho."
+msgstr "下载的文件与发布的文件不同（SHA-256 不符）。可能在传输途中损坏。"
+
+#: src/update_install.rs
+msgid "O arquivo do programa está em uso e não pôde ser trocado."
+msgstr "程序文件正在使用中，无法替换。"
+
+#: src/update_check.rs
+msgid "o arquivo do programa pertence ao pacote “{}” do sistema."
+msgstr "程序文件属于系统软件包“{}”。"
+
+#: src/update_install.rs
+msgid "O arquivo mudou depois de conferido; a troca foi interrompida por segurança."
+msgstr "文件在检查后发生了变化；为安全起见，已中止替换。"
+
+#: src/update_install.rs
+msgid "O arquivo “{}” não está na lista assinada do Release."
+msgstr "文件“{}”不在发布版本的签名列表中。"
+
+#: src/update_install.rs
+msgid "O arquivo .tar.gz está danificado: {}"
+msgstr ".tar.gz 文件已损坏：{}"
+
+#: src/update_install.rs
+msgid "O cargo não conseguiu baixar as bibliotecas do projeto (sem conexão?)."
+msgstr "cargo 无法下载项目的库（没有网络连接？）。"
+
+#: src/update_check.rs
+msgid "o Colunas está rodando da pasta de compilação (target)."
+msgstr "Colunas 正从编译文件夹（target）中运行。"
+
+#: src/update_check.rs
+msgid "O Colunas foi atualizado para a versão {}"
+msgstr "Colunas 已更新到版本 {}"
+
+#: src/update_install.rs
+msgid "O download de “{}” terminou incompleto."
+msgstr "“{}”的下载未完整完成。"
+
+#: src/update_install.rs
+msgid "O download falhou."
+msgstr "下载失败。"
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes encontrou um conflito com outro pacote instalado."
+msgstr "软件包管理器发现与另一个已安装的软件包冲突。"
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes informou um erro."
+msgstr "软件包管理器报告了一个错误。"
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não conseguiu baixar as dependências (sem conexão com os repositórios do sistema)."
+msgstr "软件包管理器无法下载依赖项（无法连接系统软件源）。"
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes não encontrou uma dependência da nova versão. A lista de pacotes do sistema pode estar desatualizada."
+msgstr "软件包管理器找不到新版本的某个依赖项。系统的软件包列表可能已过期。"
+
+#: src/update_check.rs
+msgid "o gerenciador de pacotes {} não foi encontrado."
+msgstr "找不到软件包管理器 {}。"
+
+#: src/update_check.rs
+msgid "O gerenciador de pacotes não terminou. Veja em Detalhes em que ponto ele parou."
+msgstr "软件包管理器没有完成。请在“详细信息”中查看它停在了哪一步。"
+
+#: src/update_install.rs
+msgid "O gerenciador de pacotes terminou, mas a versão registrada é “{}”, não {}."
+msgstr "软件包管理器已完成，但登记的版本是“{}”，而不是 {}。"
+
+#: src/update_install.rs
+msgid "O pacote baixado é da versão “{}”, não da {}."
+msgstr "下载的软件包版本是“{}”，而不是 {}。"
+
+#: src/update_install.rs
+msgid "O pacote baixado não é um pacote do Colunas."
+msgstr "下载的软件包不是 Colunas 的软件包。"
+
+#: src/update_install.rs
+msgid "O pacote mudou depois de conferido; a instalação foi interrompida por segurança."
+msgstr "软件包在检查后发生了变化；为安全起见，已中止安装。"
+
+#: src/window.rs
+msgid "Operação em andamento: {}"
+msgstr "正在进行的操作：{}"
+
+#: src/update_install.rs
+msgid "O programa dentro do .tar.gz não é um arquivo comum."
+msgstr ".tar.gz 中的程序不是普通文件。"
+
+#: src/update_install.rs
+msgid "O programa instalado não é um arquivo comum; a troca foi recusada."
+msgstr "已安装的程序不是普通文件；已拒绝替换。"
+
+#: src/update_install.rs
+msgid "O programa não foi encontrado dentro do .tar.gz."
+msgstr "在 .tar.gz 中找不到程序。"
+
+#: src/update_check.rs
+msgid "o programa veio de um pacote {}, mas não está registrado no gerenciador de pacotes."
+msgstr "程序来自 {} 软件包，但没有在软件包管理器中登记。"
+
+#: src/update_install.rs
+msgid "O Release {} não traz o arquivo esperado para esta instalação: {}"
+msgstr "发布版本 {} 没有此安装方式所需的文件：{}"
+
+#: src/update_install.rs
+msgid "O repositório em “{}” não está numa branch (HEAD solto)."
+msgstr "位于“{}”的仓库不在任何分支上（分离的 HEAD）。"
+
+#: src/update_install.rs
+msgid "O repositório em “{}” tem alterações locais. Para não mexer nelas, a atualização foi recusada."
+msgstr "位于“{}”的仓库有本地更改。为避免改动它们，已拒绝更新。"
+
+#: src/update_install.rs
+msgid "O repositório ficou na versão nova; o programa instalado não mudou."
+msgstr "仓库停留在新版本；已安装的程序没有变化。"
+
+#: src/update_install.rs
+msgid "O repositório não aponta para o projeto oficial do Colunas ({}); a atualização foi recusada."
+msgstr "仓库没有指向 Colunas 的官方项目（{}）；已拒绝更新。"
+
+#: src/update_install.rs
+msgid "O Rust instalado é antigo demais para compilar a nova versão."
+msgstr "已安装的 Rust 太旧，无法编译新版本。"
+
+#: src/update_install.rs
+msgid "O servidor recusou o download do arquivo (ele pode ter sido removido do Release)."
+msgstr "服务器拒绝下载该文件（它可能已从发布版本中移除）。"
+
+#: src/update_install.rs
+msgid "O tamanho do arquivo baixado não confere com o publicado."
+msgstr "下载文件的大小与发布的不符。"
+
+#: src/update_install.rs
+msgid "Outro programa está instalando ou atualizando pacotes. Espere ele terminar e tente de novo."
+msgstr "另一个程序正在安装或更新软件包。请等待它完成后再试。"
+
+#: src/update_check.rs
+msgid "pacote .deb (apt)"
+msgstr ".deb 软件包（apt）"
+
+#: src/update_check.rs
+msgid "pacote do Arch (pacman)"
+msgstr "Arch 软件包（pacman）"
+
+#: src/update_check.rs
+msgid "pacote .rpm (dnf)"
+msgstr ".rpm 软件包（dnf）"
+
+#: src/update_check.rs
+msgid "pacote .rpm (zypper)"
+msgstr ".rpm 软件包（zypper）"
+
+#: src/update_install.rs
+msgid "Para atualizar é preciso ter o curl ou o wget instalado."
+msgstr "更新需要安装 curl 或 wget。"
+
+#: src/update_check.rs
+msgid "Para usar a nova versão, feche e abra o Colunas. Até lá, continua aberta a versão que já estava rodando."
+msgstr "要使用新版本，请关闭并重新打开 Colunas。在此之前，已在运行的版本会继续保持打开。"
+
+#: src/update_install.rs
+msgid "Programa trocado: “{}”."
+msgstr "程序已替换：“{}”。"
+
+#: src/update_check.rs
+msgid "Reiniciar o Colunas"
+msgstr "重新启动 Colunas"
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior… O sistema vai pedir a senha de administrador."
+msgstr "正在恢复旧版本…系统会要求输入管理员密码。"
+
+#: src/update_install.rs
+msgid "Restaurando a versão anterior…"
+msgstr "正在恢复旧版本…"
+
+#: src/update_check.rs
+msgid "Restaurando a versão {}…"
+msgstr "正在恢复版本 {}…"
+
+#: src/update_check.rs
+msgid "Restaurar a versão anterior ({})"
+msgstr "恢复旧版本（{}）"
+
+#: src/update_install.rs
+msgid "Restaurar"
+msgstr "恢复"
+
+#: src/window.rs
+msgid "“{}” rodando no terminal"
+msgstr "“{}”正在终端中运行"
+
+#: src/update_install.rs
+msgid "Sem conexão com o servidor de atualizações. Confira a conexão com a internet."
+msgstr "无法连接更新服务器。请检查网络连接。"
+
+#: src/update_install.rs
+msgid "Sem permissão para trocar o programa na pasta dele."
+msgstr "没有权限替换程序所在文件夹中的程序。"
+
+#: src/update_check.rs
+msgid "Sistema: {} · {} · glibc {}"
+msgstr "系统：{} · {} · glibc {}"
+
+#: src/update_check.rs
+msgid "só há pacotes publicados para x86_64 (este sistema é {})."
+msgstr "仅发布了 x86_64 的软件包（本系统为 {}）。"
+
+#: src/update_check.rs
+msgid "Tentar de novo"
+msgstr "重试"
+
+#: src/update_install.rs
+msgid "Trocando o programa… O sistema vai pedir a senha de administrador."
+msgstr "正在替换程序…系统会要求输入管理员密码。"
+
+#: src/update_install.rs
+msgid "Trocando o programa…"
+msgstr "正在替换程序…"
+
+#: src/update_check.rs
+msgid "Uma atualização já foi instalada"
+msgstr "已经安装了一个更新"
+
+#: src/update_check.rs
+msgid "Uma nova versão do Colunas foi publicada. O Colunas pode se atualizar sozinho, do mesmo jeito que foi instalado; depois, é preciso fechar e abrir o Colunas para usar a versão nova."
+msgstr "Colunas 发布了新版本。Colunas 可以按照原来的安装方式自行更新；之后需要关闭并重新打开 Colunas 才能使用新版本。"
+
+#: src/window.rs
+msgid "Um programa rodando no terminal"
+msgstr "终端中正在运行的程序"
+
+#: src/update_install.rs
+msgid "Verificar"
+msgstr "验证"
+
+#: src/update_install.rs
+msgid "Versão {} restaurada em “{}”."
+msgstr "版本 {} 已恢复到“{}”。"

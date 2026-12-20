@@ -1287,13 +1287,18 @@ impl TerminalPanel {
 
     /// Fechar a janela: se há programas rodando em alguma aba de terminal,
     /// pergunta. `true` = a pergunta foi feita (não fechar agora).
+    /// Programas rodando nas abas do terminal (nome vazio se não souber).
+    pub fn running_programs(&self) -> Vec<String> {
+        let Some(vte) = vte() else { return Vec::new() };
+        self.sessions.borrow().iter().filter_map(|s| s.running_program(vte)).collect()
+    }
+
     pub fn ask_before_close(&self, window: &gtk::ApplicationWindow) -> bool {
         // Vale só para o fechamento que foi confirmado.
         if self.close_confirmed.replace(false) {
             return false;
         }
-        let Some(vte) = vte() else { return false };
-        let programs: Vec<String> = self.sessions.borrow().iter().filter_map(|s| s.running_program(vte)).collect();
+        let programs = self.running_programs();
         let primary = match programs.as_slice() {
             [] => return false,
             [one] if one.is_empty() => tr!("Um programa ainda está rodando no terminal").to_string(),
